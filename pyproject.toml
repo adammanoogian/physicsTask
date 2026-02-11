@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=68.0", "setuptools-scm>=8.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "physicsTask"
+version = "1.0.0"
+description = "Physics collision simulation for perception and psychophysics experiments"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.9"
+authors = [
+    {name = "Jonathan Robinson", email = "robin0025@flinders.edu.au"},
+    {name = "Adam Manoogian"},
+]
+keywords = [
+    "physics simulation",
+    "psychophysics",
+    "collision perception",
+    "Michotte",
+    "launching effect",
+    "experiment design",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+viz = ["pygame>=2.0"]
+gifs = ["matplotlib>=3.5", "pillow>=9.0", "tqdm>=4.0"]
+yaml = ["pyyaml>=6.0"]
+all = [
+    "pygame>=2.0",
+    "matplotlib>=3.5",
+    "pillow>=9.0",
+    "tqdm>=4.0",
+    "pyyaml>=6.0",
+    "openpyxl>=3.0",
+]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+]
+
+[project.scripts]
+physicstask-run = "physicsTask.scripts.run_from_config:main"
+physicstask-single = "physicsTask.scripts.run_single:main"
+physicstask-batch = "physicsTask.scripts.run_batch:main"
+physicstask-viz = "physicsTask.scripts.visualize:main"
+physicstask-gifs = "physicsTask.scripts.generate_gifs:main"
+
+[project.urls]
+Repository = "https://github.com/adammanoogian/physicsTask"
+
+[tool.setuptools.packages.find]
+include = ["physicsTask*"]
+
+[tool.setuptools.package-data]
+"physicsTask.config" = ["*.json", "*.yaml", "*.xlsx", "*.csv", "*.md"]
+"physicsTask.examples" = ["*.npy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

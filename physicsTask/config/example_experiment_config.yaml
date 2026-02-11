@@ -1,0 +1,193 @@
+# Example Experiment Configuration
+# Demonstrates different block types and condition combinations
+
+# ============================================================================
+# EXPERIMENT DESIGN
+# ============================================================================
+# This config creates trials with:
+# - 3 block types (michotte, michotte_angle, two_random) with equal numbers
+# - Single-factor manipulations: overlap, egress, temporal
+# - Two-factor combinations: overlap+egress, temporal+egress, size+mass, egress+size
+# ============================================================================
+
+experiment_name: "example_physics_task"
+design_type: "full_factorial"  # Options: full_factorial, random, latin_square
+n_trials: null  # For random sampling; null uses full factorial
+
+# ============================================================================
+# BLOCK TYPES (will be distributed evenly)
+# ============================================================================
+block_types:
+  - michotte          # Classic Michotte launching effect
+  - michotte_angle    # Angled collision variant
+  - two_random        # Two objects with random initial conditions
+
+# ============================================================================
+# CONDITION GROUPS
+# Each group tests specific hypotheses
+# ============================================================================
+
+condition_groups:
+
+  # --------------------------------------------------------------------------
+  # GROUP 1: Single-factor manipulations (baseline conditions)
+  # --------------------------------------------------------------------------
+
+  # 1a. Overlap only (spatial contact manipulation)
+  - name: "overlap_only"
+    block_types: ["michotte", "michotte_angle", "two_random"]
+    conditions:
+      overlap:
+        values: [0.5, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5]
+      egress:
+        values: [0.0]  # No egress deviation
+      temporal:
+        values: [0]    # Simultaneous
+      mass:
+        values: [1.0]  # Equal mass
+      size:
+        values: [1.0]  # Equal size
+
+  # 1b. Egress only (angular deviation manipulation)
+  - name: "egress_only"
+    block_types: ["michotte", "michotte_angle", "two_random"]
+    conditions:
+      overlap:
+        values: [1.0]  # Perfect contact
+      egress:
+        values: [-45.0, -30.0, -15.0, -7.5, 0.0, 7.5, 15.0, 30.0, 45.0]  # Degrees deviation
+      temporal:
+        values: [0]
+      mass:
+        values: [1.0]
+      size:
+        values: [1.0]
+
+  # 1c. Temporal only (asynchrony manipulation)
+  - name: "temporal_only"
+    block_types: ["michotte", "michotte_angle", "two_random"]
+    conditions:
+      overlap:
+        values: [1.0]
+      egress:
+        values: [0.0]
+      temporal:
+        values: [1, 2, 3, 4, 5]  # Frames of delay
+      mass:
+        values: [1.0]
+      size:
+        values: [1.0]
+
+  # --------------------------------------------------------------------------
+  # GROUP 2: Two-factor combinations
+  # --------------------------------------------------------------------------
+
+  # 2a. Overlap × Egress interaction
+  - name: "overlap_x_egress"
+    block_types: ["michotte", "michotte_angle", "two_random"]
+    conditions:
+      overlap:
+        values: [0.75, 1.25]  # Below, at, above contact
+      egress:
+        values: [-15.0, 15.0]  # Left, center, right deviation
+      temporal:
+        values: [0]
+      mass:
+        values: [1.0]
+      size:
+        values: [1.0]
+
+  # 2b. Temporal × Egress interaction
+  - name: "temporal_x_egress"
+    block_types: ["michotte", "michotte_angle", "two_random"]
+    conditions:
+      overlap:
+        values: [1.0]
+      egress:
+        values: [-15.0, 15.0]
+      temporal:
+        values: [2, 5]  # Synchronous, medium, high delay
+      mass:
+        values: [1.0]
+      size:
+        values: [1.0]
+
+  # 2c. Size × Mass interaction
+  - name: "size_x_mass"
+    block_types: ["michotte", "michotte_angle", "two_random"]
+    conditions:
+      overlap:
+        values: [1.0]
+      egress:
+        values: [0.0]
+      temporal:
+        values: [0]
+      mass:
+        values: [0.5, 1.0, 2.0]    # Light, medium, heavy
+      size:
+        values: [0.71, 1.0, 1.4]   # Small, medium, large
+
+  # 2d. Egress × Size interaction
+  - name: "egress_x_size"
+    block_types: ["michotte", "michotte_angle", "two_random"]
+    conditions:
+      overlap:
+        values: [1.0]
+      egress:
+        values: [-15.0, 15.0]
+      temporal:
+        values: [0]
+      mass:
+        values: [1.0]
+      size:
+        values: [0.71, 1.4]
+
+# ============================================================================
+# SIMULATION PARAMETERS
+# ============================================================================
+simulation:
+  frameN: 120                  # Total frames per trial
+  occlusion_range: [60, 80]   # Random cutoff between these frames
+  max_retries: 3               # Retry failed trials
+  seed: 42                     # For reproducibility
+
+# ============================================================================
+# OUTPUT SETTINGS
+# ============================================================================
+output:
+  directory: "data/example_experiment"
+  save_batch_data: true        # Save batch_data.npy
+  save_reduced_paths: true     # Save reduced_paths.csv for PsychoPy
+  save_full_paths: true        # Save full_paths.csv
+  save_design_excel: true      # Save experiment_design.xlsx
+
+# ============================================================================
+# ANALYSIS NOTES
+# ============================================================================
+# This design allows testing:
+#
+# 1. Main effects:
+#    - Does overlap affect physics perception?
+#    - Does egress angle affect physics perception?
+#    - Does temporal asynchrony affect physics perception?
+#
+# 2. Interactions:
+#    - Does egress effect depend on spatial contact (overlap)?
+#    - Does temporal delay interact with angular deviation?
+#    - Do size and mass cues combine for mass perception?
+#    - Does object size affect egress perception?
+#
+# 3. Block type differences:
+#    - Are effects consistent across michotte vs two_random?
+#    - Does michotte_angle produce different patterns?
+#
+# Total trials (approximate):
+#   - overlap_only: 6 conditions × 3 blocks = 18 trials
+#   - egress_only: 7 conditions × 3 blocks = 21 trials
+#   - temporal_only: 5 conditions × 3 blocks = 15 trials
+#   - overlap_x_egress: 3×3 = 9 conditions × 3 blocks = 27 trials
+#   - temporal_x_egress: 3×3 = 9 conditions × 3 blocks = 27 trials
+#   - size_x_mass: 3×3 = 9 conditions × 3 blocks = 27 trials
+#   - egress_x_size: 3×3 = 9 conditions × 3 blocks = 27 trials
+#   Total: ~162 trials (before randomization/control trials)
+# ============================================================================
