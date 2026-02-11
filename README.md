@@ -391,3 +391,25 @@ endpoints = [r['B_pos_final'] for r in data]
 **Memory issues with large batches**: Use `--max-retries` to limit retry attempts
 
 **Path issues on Windows**: Use forward slashes or raw strings for file paths
+
+## Related Projects
+
+This package is part of a three-component research ecosystem for studying physics intuition and hallucination-proneness:
+
+| Component | Description | Repository |
+|-----------|-------------|------------|
+| **physicsTask** (this repo) | Physics simulation engine | [GitHub](https://github.com/adammanoogian/physicsTask) |
+| **physics_dev** | Analysis pipeline (S00-S10) | [GitHub](https://github.com/adammanoogian/physics_dev) |
+| **physics_v4** | PsychoPy experiment (Pavlovia) | [Pavlovia](https://gitlab.pavlovia.org/amanoogian/physics_v4) |
+
+### Data Flow
+1. **physicsTask** generates stimulus data (`batch_data.npy`, `reduced_paths.csv`, `trial_metadata.csv`)
+2. **physics_v4** presents stimuli to participants via PsychoPy/Pavlovia using the generated CSV resources
+3. **physics_dev** processes behavioral responses through the analysis pipeline
+
+### Installation
+```bash
+pip install physicsTask                    # from PyPI (when published)
+pip install git+https://github.com/adammanoogian/physicsTask.git  # from GitHub
+pip install -e .                           # development mode (from cloned repo)
+```
