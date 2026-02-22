@@ -2,16 +2,19 @@
 Coordinate calculation utilities for setting up physics simulations.
 """
 
-import random
+from __future__ import annotations
+
 import math
-from typing import Tuple, Optional
+import random
 
 
-def angle_starting_coordinates(angle_deg: float,
-                              target_x: float = 0.5,
-                              target_y: float = 0.5,
-                              start_y: float = 0.1,
-                              flight_time: int = 50) -> dict:
+def angle_starting_coordinates(
+    angle_deg: float,
+    target_x: float = 0.5,
+    target_y: float = 0.5,
+    start_y: float = 0.1,
+    flight_time: int = 50,
+) -> dict:
     """
     Calculate starting position and velocity for a projectile to hit target at given angle.
 
@@ -34,17 +37,14 @@ def angle_starting_coordinates(angle_deg: float,
     # Calculate starting x position
     start_x1 = target_x - vx1 * flight_time
 
-    return {
-        'start_x1': start_x1,
-        'start_y1': start_y,
-        'vx1': vx1,
-        'vy1': vy1
-    }
+    return {"start_x1": start_x1, "start_y1": start_y, "vx1": vx1, "vy1": vy1}
 
 
-def type_3_collision_starting_coordinates(start_x1: Optional[float] = None,
-                                         start_x2: Optional[float] = None,
-                                         flight_time: int = 50) -> dict:
+def type_3_collision_starting_coordinates(
+    start_x1: float | None = None,
+    start_x2: float | None = None,
+    flight_time: int = 50,
+) -> dict:
     """
     Calculate starting coordinates for Type 3 collision (object A from left, object B from right).
     Ensures proper approach angles for realistic collision.
@@ -78,21 +78,23 @@ def type_3_collision_starting_coordinates(start_x1: Optional[float] = None,
     vy2 = (target_y2 - start_y2) / flight_time
 
     return {
-        'start_x1': start_x1,
-        'start_y1': start_y1,
-        'vx1': vx1,
-        'vy1': vy1,
-        'start_x2': start_x2,
-        'start_y2': start_y2,
-        'vx2': vx2,
-        'vy2': vy2
+        "start_x1": start_x1,
+        "start_y1": start_y1,
+        "vx1": vx1,
+        "vy1": vy1,
+        "start_x2": start_x2,
+        "start_y2": start_y2,
+        "vx2": vx2,
+        "vy2": vy2,
     }
 
 
-def michotte_collision_coordinates(angle_A: float = -30,
-                                  angle_B: float = 30,
-                                  collision_point: Tuple[float, float] = (0.5, 0.5),
-                                  flight_time: int = 50) -> dict:
+def michotte_collision_coordinates(
+    angle_A: float = -30,
+    angle_B: float = 30,
+    collision_point: tuple[float, float] = (0.5, 0.5),
+    flight_time: int = 50,
+) -> dict:
     """
     Calculate starting coordinates for Michotte-style collision with specific approach angles.
 
@@ -129,19 +131,20 @@ def michotte_collision_coordinates(angle_A: float = -30,
     vy2 = (collision_point[1] - start_y2) / flight_time
 
     return {
-        'start_x1': start_x1,
-        'start_y1': start_y1,
-        'vx1': vx1,
-        'vy1': vy1,
-        'start_x2': start_x2,
-        'start_y2': start_y2,
-        'vx2': vx2,
-        'vy2': vy2
+        "start_x1": start_x1,
+        "start_y1": start_y1,
+        "vx1": vx1,
+        "vy1": vy1,
+        "start_x2": start_x2,
+        "start_y2": start_y2,
+        "vx2": vx2,
+        "vy2": vy2,
     }
 
 
-def random_collision_coordinates(min_speed: float = 0.01,
-                                max_speed: float = 0.05) -> dict:
+def random_collision_coordinates(
+    min_speed: float = 0.01, max_speed: float = 0.05
+) -> dict:
     """
     Generate random starting coordinates that will likely produce a collision.
 
@@ -178,18 +181,18 @@ def random_collision_coordinates(min_speed: float = 0.01,
     vy2 = (dy2 / mag2) * speed2
 
     return {
-        'start_x1': start_x1,
-        'start_y1': start_y1,
-        'vx1': vx1,
-        'vy1': vy1,
-        'start_x2': start_x2,
-        'start_y2': start_y2,
-        'vx2': vx2,
-        'vy2': vy2
+        "start_x1": start_x1,
+        "start_y1": start_y1,
+        "vx1": vx1,
+        "vy1": vy1,
+        "start_x2": start_x2,
+        "start_y2": start_y2,
+        "vx2": vx2,
+        "vy2": vy2,
     }
 
 
-def validate_coordinates(coords: dict, bounds: Tuple[float, float] = (0, 1)) -> bool:
+def validate_coordinates(coords: dict, bounds: tuple[float, float] = (0, 1)) -> bool:
     """
     Validate that starting coordinates are within bounds.
 
@@ -203,11 +206,11 @@ def validate_coordinates(coords: dict, bounds: Tuple[float, float] = (0, 1)) -> 
     min_bound, max_bound = bounds
 
     # Check all position values
-    for key in ['start_x1', 'start_y1', 'start_x2', 'start_y2']:
+    for key in ["start_x1", "start_y1", "start_x2", "start_y2"]:
         if key in coords:
             val = coords[key]
             # Allow y values to go below 0 (objects can start below visible area)
-            if 'y' in key:
+            if "y" in key:
                 if val > max_bound:
                     return False
             else:

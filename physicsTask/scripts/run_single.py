@@ -7,6 +7,8 @@ Usage:
     python -m physicsTask.scripts.run_single --config trial_config.json --save results.json
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import sys
@@ -26,7 +28,7 @@ from physicsTask.visualization.display import SimulationDisplay
 
 def main():
     parser = argparse.ArgumentParser(
-        description='Run a single physics simulation trial',
+        description="Run a single physics simulation trial",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -41,75 +43,94 @@ Examples:
 
   # Save results
   python -m physicsTask.scripts.run_single --overlap 0.9 --save results.json
-        """
+        """,
     )
 
     # Physics conditions
-    parser.add_argument('--overlap', type=float, default=1.0,
-                       help='Overlap condition (default: 1.0)')
-    parser.add_argument('--egress', type=float, default=0.0,
-                       help='Egress angle in degrees (default: 0.0)')
-    parser.add_argument('--temporal', type=int, default=0,
-                       help='Temporal delay in frames (default: 0)')
-    parser.add_argument('--mass', type=float, default=1.0,
-                       help='Mass ratio (default: 1.0)')
-    parser.add_argument('--size', type=float, default=1.0,
-                       help='Size ratio (default: 1.0)')
+    parser.add_argument(
+        "--overlap", type=float, default=1.0, help="Overlap condition (default: 1.0)"
+    )
+    parser.add_argument(
+        "--egress",
+        type=float,
+        default=0.0,
+        help="Egress angle in degrees (default: 0.0)",
+    )
+    parser.add_argument(
+        "--temporal", type=int, default=0, help="Temporal delay in frames (default: 0)"
+    )
+    parser.add_argument(
+        "--mass", type=float, default=1.0, help="Mass ratio (default: 1.0)"
+    )
+    parser.add_argument(
+        "--size", type=float, default=1.0, help="Size ratio (default: 1.0)"
+    )
 
     # Block type
-    parser.add_argument('--block-type', type=str, default='michotte',
-                       choices=['michotte', 'michotte_angle', 'two_random', 'psychophysics'],
-                       help='Block type (default: michotte)')
+    parser.add_argument(
+        "--block-type",
+        type=str,
+        default="michotte",
+        choices=["michotte", "michotte_angle", "two_random", "psychophysics"],
+        help="Block type (default: michotte)",
+    )
 
     # Configuration
-    parser.add_argument('--config', type=str,
-                       help='Load configuration from JSON or YAML file')
+    parser.add_argument(
+        "--config", type=str, help="Load configuration from JSON or YAML file"
+    )
 
     # Output options
-    parser.add_argument('--visualize', action='store_true',
-                       help='Show PyGame visualization')
-    parser.add_argument('--save', type=str,
-                       help='Save results to file (JSON format)')
+    parser.add_argument(
+        "--visualize", action="store_true", help="Show PyGame visualization"
+    )
+    parser.add_argument("--save", type=str, help="Save results to file (JSON format)")
 
     # Other options
-    parser.add_argument('--seed', type=int,
-                       help='Random seed for reproducibility')
-    parser.add_argument('--frames', type=int, default=120,
-                       help='Number of frames to simulate (default: 120)')
-    parser.add_argument('--quiet', action='store_true',
-                       help='Suppress output messages')
+    parser.add_argument("--seed", type=int, help="Random seed for reproducibility")
+    parser.add_argument(
+        "--frames",
+        type=int,
+        default=120,
+        help="Number of frames to simulate (default: 120)",
+    )
+    parser.add_argument("--quiet", action="store_true", help="Suppress output messages")
 
     args = parser.parse_args()
 
     # Set random seed if provided
     if args.seed:
         import random
+
         import numpy as np
+
         random.seed(args.seed)
         np.random.seed(args.seed)
 
     # Load config if provided
     if args.config:
-        with open(args.config, 'r') as f:
-            if args.config.endswith('.yaml') or args.config.endswith('.yml'):
+        with open(args.config) as f:
+            if args.config.endswith(".yaml") or args.config.endswith(".yml"):
                 if yaml is None:
-                    print("Error: PyYAML required for .yaml configs. Install with: pip install pyyaml")
+                    print(
+                        "Error: PyYAML required for .yaml configs. Install with: pip install pyyaml"
+                    )
                     sys.exit(1)
                 config = yaml.safe_load(f)
             else:
                 config = json.load(f)
 
         # Override with config values
-        physics_conditions = config.get('physics_conditions', {})
-        block_type = config.get('block_type', args.block_type)
+        physics_conditions = config.get("physics_conditions", {})
+        block_type = config.get("block_type", args.block_type)
     else:
         # Use command line arguments
         physics_conditions = {
-            'overlap': args.overlap,
-            'egress': args.egress,
-            'temporal': args.temporal,
-            'mass': args.mass,
-            'size': args.size
+            "overlap": args.overlap,
+            "egress": args.egress,
+            "temporal": args.temporal,
+            "mass": args.mass,
+            "size": args.size,
         }
         block_type = args.block_type
 
@@ -119,7 +140,7 @@ Examples:
         block_type=block_type,
         physics_conditions=physics_conditions,
         frameN=args.frames,
-        verbose=not args.quiet
+        verbose=not args.quiet,
     )
 
     # Run single trial
@@ -141,7 +162,7 @@ Examples:
         print("\nResults:")
         print(f"  Run index: {result['run_index']}")
         print(f"  Cutoff frame: {result['cutoff_index']}")
-        print(f"  Final positions:")
+        print("  Final positions:")
         print(f"    A (violating): {result['A_pos_final']}")
         print(f"    B (violating): {result['B_pos_final']}")
         print(f"    C (aligned):   {result['C_pos_final']}")
@@ -164,7 +185,7 @@ Examples:
 
         result_json = convert_arrays(result)
 
-        with open(args.save, 'w') as f:
+        with open(args.save, "w") as f:
             json.dump(result_json, f, indent=2)
         if not args.quiet:
             print(f"\nResults saved to {args.save}")
@@ -177,23 +198,21 @@ Examples:
 
         # Show physics-violating trajectory
         display.display_run(
-            result['A_pos'],
-            result['B_pos'],
-            title=f"Physics-Violating (Egress: {physics_conditions['egress']}°)"
+            result["A_pos"],
+            result["B_pos"],
+            title=f"Physics-Violating (Egress: {physics_conditions['egress']}°)",
         )
 
         # Optionally show physics-aligned trajectory
         response = input("\nShow physics-aligned trajectory? (y/n): ")
-        if response.lower() == 'y':
+        if response.lower() == "y":
             display.display_run(
-                result['C_pos'],
-                result['D_pos'],
-                title="Physics-Aligned (Control)"
+                result["C_pos"], result["D_pos"], title="Physics-Aligned (Control)"
             )
 
     if not args.quiet:
         print("\nDone!")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

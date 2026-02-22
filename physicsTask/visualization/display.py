@@ -2,18 +2,21 @@
 PyGame visualization for physics simulations.
 """
 
+from __future__ import annotations
+
 import pygame
-import sys
-from typing import List, Tuple, Optional
 
 
 class SimulationDisplay:
     """Display physics simulations using PyGame."""
 
-    def __init__(self, screen_size: int = 600,
-                 fps: int = 10,
-                 show_grid: bool = True,
-                 show_catch_zone: bool = True):
+    def __init__(
+        self,
+        screen_size: int = 600,
+        fps: int = 10,
+        show_grid: bool = True,
+        show_catch_zone: bool = True,
+    ):
         """
         Initialize display.
 
@@ -35,11 +38,14 @@ class SimulationDisplay:
         self.cube1_color = (200, 0, 0)
         self.cube2_color = (0, 0, 200)
 
-    def display_run(self, cube1_positions: List[List[float]],
-                   cube2_positions: List[List[float]],
-                   cube1_diameter: float = 0.2,
-                   cube2_diameter: float = 0.2,
-                   title: str = "Physics Simulation"):
+    def display_run(
+        self,
+        cube1_positions: list[list[float]],
+        cube2_positions: list[list[float]],
+        cube1_diameter: float = 0.2,
+        cube2_diameter: float = 0.2,
+        title: str = "Physics Simulation",
+    ):
         """
         Display a single simulation run.
 
@@ -80,7 +86,10 @@ class SimulationDisplay:
                         running = False
                     elif event.key == pygame.K_LEFT and frame_idx > 0:
                         frame_idx -= 1
-                    elif event.key == pygame.K_RIGHT and frame_idx < len(cube1_positions) - 1:
+                    elif (
+                        event.key == pygame.K_RIGHT
+                        and frame_idx < len(cube1_positions) - 1
+                    ):
                         frame_idx += 1
 
             if not paused and frame_idx < len(cube1_positions) - 1:
@@ -91,7 +100,9 @@ class SimulationDisplay:
 
             # Draw catch zone
             if self.show_catch_zone:
-                catch_surface = pygame.Surface((self.screen_size, catch_thickness), pygame.SRCALPHA)
+                catch_surface = pygame.Surface(
+                    (self.screen_size, catch_thickness), pygame.SRCALPHA
+                )
                 catch_surface.fill(self.catch_color)
                 screen.blit(catch_surface, (0, 0))
 
@@ -99,10 +110,18 @@ class SimulationDisplay:
             if self.show_grid:
                 grid_interval = 50
                 for line_pos in range(0, self.screen_size, grid_interval):
-                    pygame.draw.line(screen, self.grid_color,
-                                   (0, line_pos), (self.screen_size, line_pos))
-                    pygame.draw.line(screen, self.grid_color,
-                                   (line_pos, 0), (line_pos, self.screen_size))
+                    pygame.draw.line(
+                        screen,
+                        self.grid_color,
+                        (0, line_pos),
+                        (self.screen_size, line_pos),
+                    )
+                    pygame.draw.line(
+                        screen,
+                        self.grid_color,
+                        (line_pos, 0),
+                        (line_pos, self.screen_size),
+                    )
 
             # Convert positions and draw objects
             # Handle centered coordinates ([-0.5, 0.5] -> [0, screen_size])
@@ -111,7 +130,9 @@ class SimulationDisplay:
 
             # Skip if NaN (occluded)
             if pos1[0] != pos1[0] or pos2[0] != pos2[0]:  # NaN check
-                frame_text = font.render(f"Frame: {frame_idx} (OCCLUDED)", True, (0, 0, 0))
+                frame_text = font.render(
+                    f"Frame: {frame_idx} (OCCLUDED)", True, (0, 0, 0)
+                )
             else:
                 # Convert from centered coords to screen coords
                 x1 = int((pos1[0] + 0.5) * self.screen_size)
@@ -127,7 +148,9 @@ class SimulationDisplay:
             # Display frame counter and controls
             screen.blit(frame_text, (10, 10))
 
-            controls_text = font.render("Space: Pause | Arrows: Step | Esc: Exit", True, (100, 100, 100))
+            controls_text = font.render(
+                "Space: Pause | Arrows: Step | Esc: Exit", True, (100, 100, 100)
+            )
             screen.blit(controls_text, (10, self.screen_size - 30))
 
             if paused:
@@ -139,8 +162,7 @@ class SimulationDisplay:
 
         pygame.quit()
 
-    def display_batch(self, batch_results: List[dict],
-                     interactive: bool = True):
+    def display_batch(self, batch_results: list[dict], interactive: bool = True):
         """
         Display multiple simulation runs.
 
@@ -152,14 +174,14 @@ class SimulationDisplay:
             print(f"Displaying run {run.get('run_index', i)} of {len(batch_results)}")
 
             # Get positions (handle both violating and aligned)
-            if 'A_pos' in run:
-                cube1_pos = run['A_pos']
-                cube2_pos = run['B_pos']
+            if "A_pos" in run:
+                cube1_pos = run["A_pos"]
+                cube2_pos = run["B_pos"]
             else:
                 continue
 
             # Display title with conditions
-            conditions = run.get('physics_conditions', {})
+            conditions = run.get("physics_conditions", {})
             title = f"Run {run.get('run_index', i)}"
             if conditions:
                 title += f" | Egress: {conditions.get('egress', 0)}°"
@@ -169,14 +191,16 @@ class SimulationDisplay:
 
             if interactive:
                 response = input("Press Enter for next run, 'q' to quit: ")
-                if response.lower() == 'q':
+                if response.lower() == "q":
                     break
 
 
-def run_pygame_simulation(cube1_positions: List[List[float]],
-                         cube2_positions: List[List[float]],
-                         cube1_diameter: float = 0.2,
-                         cube2_diameter: float = 0.2):
+def run_pygame_simulation(
+    cube1_positions: list[list[float]],
+    cube2_positions: list[list[float]],
+    cube1_diameter: float = 0.2,
+    cube2_diameter: float = 0.2,
+):
     """
     Legacy function for backward compatibility.
 
@@ -187,5 +211,6 @@ def run_pygame_simulation(cube1_positions: List[List[float]],
         cube2_diameter: Diameter of object 2
     """
     display = SimulationDisplay()
-    display.display_run(cube1_positions, cube2_positions,
-                       cube1_diameter, cube2_diameter)
+    display.display_run(
+        cube1_positions, cube2_positions, cube1_diameter, cube2_diameter
+    )

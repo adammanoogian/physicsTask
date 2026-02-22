@@ -2,13 +2,15 @@
 Analysis utilities for physics simulations.
 """
 
+from __future__ import annotations
+
 import math
+from typing import Any
+
 import numpy as np
-from pathlib import Path
-from typing import Any, Dict, List, Tuple, Optional
 
 
-def load_batch_data(filepath: str) -> List[Dict[str, Any]]:
+def load_batch_data(filepath: str) -> list[dict[str, Any]]:
     """Load batch simulation data from .npy file.
 
     Args:
@@ -29,7 +31,7 @@ def load_batch_data(filepath: str) -> List[Dict[str, Any]]:
         raise ValueError(f"Unexpected data format in {filepath}")
 
 
-def calculate_distance_travelled(positions: List[List[float]]) -> float:
+def calculate_distance_travelled(positions: list[list[float]]) -> float:
     """
     Calculate total distance travelled from position history.
 
@@ -41,15 +43,16 @@ def calculate_distance_travelled(positions: List[List[float]]) -> float:
     """
     dist = 0
     for i in range(1, len(positions)):
-        if positions[i] is not None and positions[i-1] is not None:
-            dx = positions[i][0] - positions[i-1][0]
-            dy = positions[i][1] - positions[i-1][1]
+        if positions[i] is not None and positions[i - 1] is not None:
+            dx = positions[i][0] - positions[i - 1][0]
+            dy = positions[i][1] - positions[i - 1][1]
             dist += math.sqrt(dx**2 + dy**2)
     return dist
 
 
-def count_collisions(collision_array1: List[Optional[str]],
-                    collision_array2: List[Optional[str]]) -> Tuple[int, int, int, bool]:
+def count_collisions(
+    collision_array1: list[str | None], collision_array2: list[str | None]
+) -> tuple[int, int, int, bool]:
     """
     Count different types of collisions from collision history.
 
@@ -70,18 +73,18 @@ def count_collisions(collision_array1: List[Optional[str]],
     catch = False
     combined = collision_array1 + collision_array2
     for col in combined:
-        if col == 'circ':
+        if col == "circ":
             circ += 1
-        elif col == 'side':
+        elif col == "side":
             side += 1
-        elif col == 'vert':
+        elif col == "vert":
             vert += 1
-        elif col == 'catch':
+        elif col == "catch":
             catch = True
     return circ, side, vert, catch
 
 
-def check_overlap(cubeA, cubeB) -> Tuple[bool, float]:
+def check_overlap(cubeA, cubeB) -> tuple[bool, float]:
     """
     Check if two entities overlap.
 
@@ -98,10 +101,12 @@ def check_overlap(cubeA, cubeB) -> Tuple[bool, float]:
     return distance < combined_radius, distance
 
 
-def analyze_collision_point(cubeA_pos: List[List[float]],
-                          cubeB_pos: List[List[float]],
-                          cubeA_col: List[Optional[str]],
-                          cubeB_col: List[Optional[str]]) -> dict:
+def analyze_collision_point(
+    cubeA_pos: list[list[float]],
+    cubeB_pos: list[list[float]],
+    cubeA_col: list[str | None],
+    cubeB_col: list[str | None],
+) -> dict:
     """
     Analyze collision point and characteristics.
 
@@ -115,17 +120,17 @@ def analyze_collision_point(cubeA_pos: List[List[float]],
     # Find first circular collision
     first_circ_idx = None
     for i, (colA, colB) in enumerate(zip(cubeA_col, cubeB_col)):
-        if colA == 'circ' or colB == 'circ':
+        if colA == "circ" or colB == "circ":
             first_circ_idx = i
             break
 
     if first_circ_idx is None:
         return {
-            'collision_occurred': False,
-            'collision_frame': None,
-            'collision_position': None,
-            'pre_collision_velocity': None,
-            'post_collision_velocity': None
+            "collision_occurred": False,
+            "collision_frame": None,
+            "collision_position": None,
+            "pre_collision_velocity": None,
+            "post_collision_velocity": None,
         }
 
     # Calculate velocities before and after collision
@@ -142,19 +147,20 @@ def analyze_collision_point(cubeA_pos: List[List[float]],
         post_vel_A = (dx, dy)
 
     return {
-        'collision_occurred': True,
-        'collision_frame': first_circ_idx,
-        'collision_position': {
-            'A': cubeA_pos[first_circ_idx],
-            'B': cubeB_pos[first_circ_idx]
+        "collision_occurred": True,
+        "collision_frame": first_circ_idx,
+        "collision_position": {
+            "A": cubeA_pos[first_circ_idx],
+            "B": cubeB_pos[first_circ_idx],
         },
-        'pre_collision_velocity': {'A': pre_vel_A},
-        'post_collision_velocity': {'A': post_vel_A}
+        "pre_collision_velocity": {"A": pre_vel_A},
+        "post_collision_velocity": {"A": post_vel_A},
     }
 
 
-def calculate_angle_change(pre_vel: Tuple[float, float],
-                          post_vel: Tuple[float, float]) -> float:
+def calculate_angle_change(
+    pre_vel: tuple[float, float], post_vel: tuple[float, float]
+) -> float:
     """
     Calculate angle change between pre and post collision velocities.
 
@@ -184,8 +190,9 @@ def calculate_angle_change(pre_vel: Tuple[float, float],
     return math.degrees(angle_diff)
 
 
-def extract_endpoint_data(positions: List[List[float]],
-                         velocities: List[List[float]]) -> dict:
+def extract_endpoint_data(
+    positions: list[list[float]], velocities: list[list[float]]
+) -> dict:
     """
     Extract endpoint position and velocity.
 
@@ -201,18 +208,20 @@ def extract_endpoint_data(positions: List[List[float]],
     final_vel = None
 
     for i in range(len(positions) - 1, -1, -1):
-        if positions[i] is not None and not any(math.isnan(x) if x is not None else True for x in positions[i]):
+        if positions[i] is not None and not any(
+            math.isnan(x) if x is not None else True for x in positions[i]
+        ):
             final_pos = positions[i]
             if velocities and i < len(velocities):
                 final_vel = velocities[i]
             break
 
     return {
-        'position_x': final_pos[0] if final_pos else None,
-        'position_y': final_pos[1] if final_pos else None,
-        'velocity_x': final_vel[0] if final_vel else None,
-        'velocity_y': final_vel[1] if final_vel else None,
-        'frame': i if final_pos else None
+        "position_x": final_pos[0] if final_pos else None,
+        "position_y": final_pos[1] if final_pos else None,
+        "velocity_x": final_vel[0] if final_vel else None,
+        "velocity_y": final_vel[1] if final_vel else None,
+        "frame": i if final_pos else None,
     }
 
 
@@ -235,7 +244,7 @@ def compute_velocity_from_positions(positions: np.ndarray) -> np.ndarray:
     diffs = np.diff(positions, axis=0)
 
     # Compute velocity magnitudes
-    velocities = np.sqrt(diffs[:, 0]**2 + diffs[:, 1]**2)
+    velocities = np.sqrt(diffs[:, 0] ** 2 + diffs[:, 1] ** 2)
 
     # Prepend 0 for first frame (no previous position)
     velocities = np.concatenate([[0.0], velocities])
@@ -267,7 +276,9 @@ def compute_velocity_change(velocities: np.ndarray) -> np.ndarray:
     return velocity_changes
 
 
-def compute_angle_from_positions(positions: np.ndarray, degrees: bool = True) -> np.ndarray:
+def compute_angle_from_positions(
+    positions: np.ndarray, degrees: bool = True
+) -> np.ndarray:
     """
     Compute angle (direction) from position array.
 
@@ -317,8 +328,12 @@ def compute_angle_change(angles: np.ndarray, degrees: bool = True) -> np.ndarray
         angle_diffs = np.where(angle_diffs < -180, angle_diffs + 360, angle_diffs)
     else:
         # Normalize to [-pi, pi]
-        angle_diffs = np.where(angle_diffs > np.pi, angle_diffs - 2*np.pi, angle_diffs)
-        angle_diffs = np.where(angle_diffs < -np.pi, angle_diffs + 2*np.pi, angle_diffs)
+        angle_diffs = np.where(
+            angle_diffs > np.pi, angle_diffs - 2 * np.pi, angle_diffs
+        )
+        angle_diffs = np.where(
+            angle_diffs < -np.pi, angle_diffs + 2 * np.pi, angle_diffs
+        )
 
     # Prepend 0 for first frame
     angle_diffs = np.concatenate([[0.0], angle_diffs])
@@ -346,8 +361,8 @@ def compute_trajectory_metrics(positions: np.ndarray) -> dict:
     angle_changes = compute_angle_change(angles, degrees=True)
 
     return {
-        'velocity': velocities,
-        'velocity_change': velocity_changes,
-        'angle': angles,
-        'angle_change': angle_changes
+        "velocity": velocities,
+        "velocity_change": velocity_changes,
+        "angle": angles,
+        "angle_change": angle_changes,
     }

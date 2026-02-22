@@ -11,21 +11,24 @@ Quick start:
 See README.md for full documentation.
 """
 
-__version__ = '1.0.0'
+from __future__ import annotations
+
+__version__ = "1.0.0"
 
 # Core imports (always available)
+from physicsTask.experiment.conditions import ConditionSet, ExperimentDesign
 from physicsTask.experiment.runner import ExperimentRunner
-from physicsTask.experiment.conditions import ExperimentDesign, ConditionSet
 
 __all__ = [
-    'ExperimentRunner',
-    'ExperimentDesign',
-    'ConditionSet',
+    "ExperimentRunner",
+    "ExperimentDesign",
+    "ConditionSet",
 ]
 
 # Optional: visualization requires pygame
 try:
-    from physicsTask.visualization.display import SimulationDisplay
-    __all__.append('SimulationDisplay')
+    from physicsTask.visualization.display import SimulationDisplay  # noqa: F401
+
+    __all__.append("SimulationDisplay")
 except ImportError:
     pass
