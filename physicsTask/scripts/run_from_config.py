@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import random
 import sys
 from itertools import product
@@ -25,6 +26,8 @@ except ImportError:
     HAS_YAML = False
 
 from physicsTask.experiment.runner import ExperimentRunner
+
+log = logging.getLogger(__name__)
 
 
 def load_config(config_path: str) -> dict:
@@ -70,11 +73,11 @@ def generate_trials_from_groups(config: dict) -> pd.DataFrame:
         no_randomize = group.get("no_randomize", False)
         fixed_speed_factor = group.get("fixed_speed_factor", None)
 
-        print(f"\nProcessing group: {group_name}")
+        log.info(f"\nProcessing group: {group_name}")
         if no_randomize:
-            print("  (Fixed order - will not be randomized)")
+            log.info("  (Fixed order - will not be randomized)")
         if fixed_speed_factor is not None:
-            print(f"  (Fixed speed factor: {fixed_speed_factor})")
+            log.info(f"  (Fixed speed factor: {fixed_speed_factor})")
 
         # Get all condition values
         overlap_vals = conditions.get("overlap", {}).get("values", [1.0])
@@ -95,7 +98,7 @@ def generate_trials_from_groups(config: dict) -> pd.DataFrame:
 
             if sample_mode == "sample_without_replacement":
                 # Sample from angle pool without replacement, replenish when exhausted
-                print(
+                log.info(
                     f"  Using angle sampling design: {n_repeats} trials per condition, sampling from {angle_vector}"
                 )
 
@@ -154,7 +157,7 @@ def generate_trials_from_groups(config: dict) -> pd.DataFrame:
                         all_trials.append(trial)
             else:
                 # Original behavior: repeat entire angle vector n_repeats times
-                print(
+                log.info(
                     f"  Using angle vector design: {angle_vector} × {n_repeats} repeats"
                 )
 
@@ -239,14 +242,14 @@ def generate_trials_from_groups(config: dict) -> pd.DataFrame:
                     }
                     all_trials.append(trial)
 
-        print(
+        log.info(
             f"  Generated {len(all_trials) - len([t for t in all_trials if t['condition_group'] != group_name])} trials"
         )
 
     # Convert to DataFrame
     df = pd.DataFrame(all_trials)
 
-    print(f"\nTotal base trials generated: {len(df)}")
+    log.info(f"\nTotal base trials generated: {len(df)}")
 
     # Balanced random assignment of speed factors (if configured)
     sim_config = config.get("simulation", {})
@@ -277,36 +280,36 @@ def generate_trials_from_groups(config: dict) -> pd.DataFrame:
         # Assign speeds to trials
         df["speed_factor"] = speed_array
 
-        print("\nBalanced random speed assignment:")
-        print(f"  Total trials: {n_trials}")
-        print(f"  Speed factors: {speed_factors}")
-        print("\nSpeed factor distribution:")
+        log.info("\nBalanced random speed assignment:")
+        log.info(f"  Total trials: {n_trials}")
+        log.info(f"  Speed factors: {speed_factors}")
+        log.info("\nSpeed factor distribution:")
         speed_counts = df["speed_factor"].value_counts().sort_index()
         print(speed_counts)
         for speed in speed_factors:
             count = speed_counts.get(speed, 0)
             percentage = (count / n_trials) * 100
-            print(f"  Speed {speed}: {count} trials ({percentage:.1f}%)")
+            log.info(f"  Speed {speed}: {count} trials ({percentage:.1f}%)")
 
     # Override speeds for trials with fixed_speed_factor
     if "fixed_speed_factor" in df.columns:
         fixed_speed_trials = df["fixed_speed_factor"].notna()
         if fixed_speed_trials.any():
-            print("\nOverriding speeds for trials with fixed_speed_factor:")
+            log.info("\nOverriding speeds for trials with fixed_speed_factor:")
             for group_name in df[fixed_speed_trials]["condition_group"].unique():
                 group_mask = (df["condition_group"] == group_name) & fixed_speed_trials
                 fixed_speed = df[group_mask]["fixed_speed_factor"].iloc[0]
                 df.loc[group_mask, "speed_factor"] = fixed_speed
                 count = group_mask.sum()
-                print(
+                log.info(
                     f"  {group_name}: {count} trials set to speed_factor={fixed_speed}"
                 )
 
     # Show distribution
-    print("\nBlock type distribution:")
+    log.info("\nBlock type distribution:")
     print(df["block_type"].value_counts().sort_index())
 
-    print("\nCondition group distribution:")
+    log.info("\nCondition group distribution:")
     print(df["condition_group"].value_counts())
 
     return df
@@ -320,19 +323,17 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
         config_path: Path to YAML config file
         output_dir: Optional output directory override
     """
-    print("=" * 70)
-    print("RUNNING EXPERIMENT FROM CONFIG")
-    print("=" * 70)
+    log.info("RUNNING EXPERIMENT FROM CONFIG")
 
     # Load config
-    print(f"\n1. Loading configuration from: {config_path}")
+    log.info(f"\n1. Loading configuration from: {config_path}")
     config = load_config(config_path)
 
     experiment_name = config.get("experiment_name", "experiment")
-    print(f"   Experiment: {experiment_name}")
+    log.info(f"   Experiment: {experiment_name}")
 
     # Generate trial design
-    print("\n2. Generating trial design...")
+    log.info("\n2. Generating trial design...")
     df_design = generate_trials_from_groups(config)
 
     # Add run indices (temporary, will be reassigned after ordering)
@@ -342,7 +343,7 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
     sim_config = config.get("simulation", {})
     seed = sim_config.get("seed", None)
     if seed is not None:
-        print(f"\n3. Randomizing trial order (seed={seed})...")
+        log.info(f"\n3. Randomizing trial order (seed={seed})...")
 
         # Get list of no_randomize groups in config order
         no_randomize_groups = []
@@ -373,14 +374,14 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
             df_design = pd.concat(df_parts, ignore_index=True)
 
             total_fixed = len(first_group) + sum(len(df) for df in end_groups)
-            print(f"   Randomized {len(randomizable_trials)} trials")
-            print(f"   Fixed {total_fixed} trials in config order:")
-            print(
+            log.info(f"   Randomized {len(randomizable_trials)} trials")
+            log.info(f"   Fixed {total_fixed} trials in config order:")
+            log.info(
                 f"     - {no_randomize_groups[0]}: {len(first_group)} trials (at start)"
             )
             for i, group_name in enumerate(no_randomize_groups[1:]):
                 count = len(end_groups[i])
-                print(f"     - {group_name}: {count} trials (at end)")
+                log.info(f"     - {group_name}: {count} trials (at end)")
         else:
             # No special ordering - randomize all
             df_design = df_design.sample(frac=1, random_state=seed).reset_index(
@@ -398,18 +399,18 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
 
-    print(f"\n4. Output directory: {output_path}")
+    log.info(f"\n4. Output directory: {output_path}")
 
     # Save design
     if output_config.get("save_design_excel", True):
         design_path = output_path / "experiment_design.xlsx"
         df_design.to_excel(design_path, index=False)
-        print(f"   Saved design: {design_path}")
+        log.info(f"   Saved design: {design_path}")
 
     # Run experiments
-    print(f"\n5. Running {len(df_design)} trials...")
-    print(f"   Frame count: {sim_config.get('frameN', 120)}")
-    print(f"   Max retries: {sim_config.get('max_retries', 3)}")
+    log.info(f"\n5. Running {len(df_design)} trials...")
+    log.info(f"   Frame count: {sim_config.get('frameN', 120)}")
+    log.info(f"   Max retries: {sim_config.get('max_retries', 3)}")
 
     try:
         from tqdm import tqdm
@@ -417,7 +418,7 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
         use_tqdm = True
     except ImportError:
         use_tqdm = False
-        print("   (Install tqdm for progress bar: pip install tqdm)")
+        log.info("   (Install tqdm for progress bar: pip install tqdm)")
 
     runner = ExperimentRunner(
         df_design=df_design,
@@ -471,18 +472,18 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
     else:
         results = runner.run_experiments()
 
-    print(f"\n   Completed: {len(results)} / {len(df_design)} trials")
+    log.info(f"\n   Completed: {len(results)} / {len(df_design)} trials")
 
     # Save results
-    print("\n6. Saving results...")
+    log.info("\n6. Saving results...")
 
     if output_config.get("save_batch_data", True):
         batch_path = output_path / "batch_data.npy"
         np.save(batch_path, results)
-        print(f"   SAVED: {batch_path}")
+        log.info(f"   SAVED: {batch_path}")
 
     # Process results and create mapping for successful trials only
-    print("   Processing successful trials and creating mappings...")
+    log.info("   Processing successful trials and creating mappings...")
     trial_mapping = []  # Track original_trial -> path_number mapping
     metadata = []  # Track metadata for successful trials only
     reduced_data = {}
@@ -492,7 +493,7 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
     for idx, run in enumerate(results):
         # Debug: Check what type run is
         if not isinstance(run, dict):
-            print(f"Warning: result {idx} is type {type(run)}, skipping...")
+            log.warning("Result %d is type %s, skipping...", idx, type(run))
             continue
 
         try:
@@ -501,8 +502,10 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
             objB_reduced = run.get("B_pos_reduced", [])
 
             if not objA_reduced or not objB_reduced:
-                print(
-                    f"Warning: result {idx} (trial {original_trial}) missing trajectory data, skipping..."
+                log.warning(
+                    "Result %d (trial %s) missing trajectory data, skipping...",
+                    idx,
+                    original_trial,
                 )
                 continue
 
@@ -545,7 +548,7 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
             path_counter += 1
 
         except Exception as e:
-            print(f"Warning: Error processing result {idx}: {e}")
+            log.warning("Error processing result %d: %s", idx, e)
             continue
 
     # Save reduced paths
@@ -553,29 +556,29 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
         df_reduced = pd.DataFrame(reduced_data)
         reduced_path = output_path / "reduced_paths.csv"
         df_reduced.to_csv(reduced_path, index=False)
-        print(f"   Saved: {reduced_path}")
+        log.info(f"   Saved: {reduced_path}")
 
     # Save trial mapping for PsychoPy to use
     df_mapping = pd.DataFrame(trial_mapping)
     mapping_path = output_path / "trial_index_mapping.csv"
     df_mapping.to_csv(mapping_path, index=False)
-    print(f"   Saved: {mapping_path} ({len(trial_mapping)} valid trials)")
+    log.info(f"   Saved: {mapping_path} ({len(trial_mapping)} valid trials)")
 
     # Save metadata (only for successful trials, with sequential path numbers)
     df_metadata = pd.DataFrame(metadata)
     metadata_path = output_path / "trial_metadata.csv"
     df_metadata.to_csv(metadata_path, index=False)
-    print(f"   Saved: {metadata_path}")
+    log.info(f"   Saved: {metadata_path}")
 
     if output_config.get("save_full_paths", True):
-        print("   Saving full paths...")
+        log.info("   Saving full paths...")
         full_data = {}
         full_path_counter = 0  # Sequential numbering for full paths too
 
         for idx, run in enumerate(results):
             # Debug: Check what type run is
             if not isinstance(run, dict):
-                print(f"Warning: result {idx} is type {type(run)}, skipping...")
+                log.warning("Result %d is type %s, skipping...", idx, type(run))
                 continue
 
             try:
@@ -583,7 +586,7 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
                 objB_full = run.get("B_pos", [])
 
                 if not objA_full or not objB_full:
-                    print(f"Warning: result {idx} missing trajectory data, skipping...")
+                    log.warning("Result %d missing trajectory data, skipping...", idx)
                     continue
 
                 # Use sequential numbering (must match reduced_paths)
@@ -602,13 +605,13 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
                 full_path_counter += 1
 
             except Exception as e:
-                print(f"Warning: Error processing result {idx}: {e}")
+                log.warning("Error processing result %d: %s", idx, e)
                 continue
 
         df_full = pd.DataFrame(dict([(k, pd.Series(v)) for k, v in full_data.items()]))
         full_path = output_path / "full_paths.csv"
         df_full.to_csv(full_path, index=False)
-        print(f"   Saved: {full_path}")
+        log.info(f"   Saved: {full_path}")
 
     # Save failed trials log if enabled and there are failures
     if (
@@ -636,18 +639,18 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
         failed_log_path = output_path / "failed_trials_log.json"
         with open(failed_log_path, "w") as f:
             json.dump(failed_trials_native, f, indent=2)
-        print(
+        log.info(
             f"\n   WARNING: {len(runner.failed_trials)} trials failed after max retries"
         )
-        print(f"   Failed trials logged to: {failed_log_path}")
+        log.info(f"   Failed trials logged to: {failed_log_path}")
 
-    print("\n" + "=" * 70)
-    print("EXPERIMENT COMPLETE!")
-    print("=" * 70)
-    print(f"\nResults saved to: {output_path}")
-    print(f"Total trials: {len(results)}")
-    print("\nTo visualize results:")
-    print(f"  python -m physicsTask.scripts.visualize {output_path / 'batch_data.npy'}")
+    log.info("EXPERIMENT COMPLETE!")
+    log.info(f"\nResults saved to: {output_path}")
+    log.info(f"Total trials: {len(results)}")
+    log.info("\nTo visualize results:")
+    log.info(
+        f"  python -m physicsTask.scripts.visualize {output_path / 'batch_data.npy'}"
+    )
 
     return results, df_design
 
@@ -665,9 +668,7 @@ def run_quick_demo(output_dir: str = None, generate_gifs: bool = False):
     """
     import random
 
-    print("=" * 60)
-    print("QUICK DEMO - Physics Simulation")
-    print("=" * 60)
+    log.info("QUICK DEMO - Physics Simulation")
 
     # Fixed seed for reproducibility
     random.seed(42)
@@ -727,14 +728,14 @@ def run_quick_demo(output_dir: str = None, generate_gifs: bool = False):
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
 
-    print(f"\nGenerating {len(demo_trials)} demo trials...")
-    print(f"Output: {output_path}\n")
+    log.info(f"\nGenerating {len(demo_trials)} demo trials...")
+    log.info(f"Output: {output_path}\n")
 
     results = []
     for i, trial in enumerate(demo_trials):
         label = trial.pop("label")
         block_type = trial.pop("block_type")
-        print(f"  [{i + 1}/{len(demo_trials)}] {label}...")
+        log.info(f"  [{i + 1}/{len(demo_trials)}] {label}...")
 
         runner = ExperimentRunner(
             num_runs=1,
@@ -749,18 +750,18 @@ def run_quick_demo(output_dir: str = None, generate_gifs: bool = False):
             r = trial_results[0]
             r["run_index"] = i
             results.append(r)
-            print(f"         OK (cutoff frame {r.get('cutoff_index', '?')})")
+            log.info(f"         OK (cutoff frame {r.get('cutoff_index', '?')})")
         else:
-            print("         FAILED (skipping)")
+            log.info("         FAILED (skipping)")
 
     # Save batch data
     batch_path = output_path / "batch_data.npy"
     np.save(batch_path, results)
-    print(f"\nSaved {len(results)} trials to {batch_path}")
+    log.info(f"\nSaved {len(results)} trials to {batch_path}")
 
     # Generate GIFs if requested
     if generate_gifs:
-        print("\nGenerating GIFs...")
+        log.info("\nGenerating GIFs...")
         try:
             from physicsTask.scripts.generate_gifs import generate_from_batch
 
@@ -768,22 +769,20 @@ def run_quick_demo(output_dir: str = None, generate_gifs: bool = False):
             gif_dir.mkdir(exist_ok=True)
             generate_from_batch(str(batch_path), gif_dir, fps=10)
         except Exception as e:
-            print(f"GIF generation failed: {e}")
-            print("You can generate GIFs manually with:")
-            print(f"  python -m physicsTask.scripts.generate_gifs {batch_path}")
+            log.info(f"GIF generation failed: {e}")
+            log.info("You can generate GIFs manually with:")
+            log.info(f"  python -m physicsTask.scripts.generate_gifs {batch_path}")
 
-    print("\n" + "=" * 60)
-    print("DEMO COMPLETE")
-    print("=" * 60)
-    print(f"\nFiles in {output_path}:")
-    print(f"  batch_data.npy - Simulation data ({len(results)} trials)")
+    log.info("DEMO COMPLETE")
+    log.info(f"\nFiles in {output_path}:")
+    log.info(f"  batch_data.npy - Simulation data ({len(results)} trials)")
     if generate_gifs:
-        print("  gifs/          - Animated GIFs")
-    print("\nNext steps:")
-    print("  # Visualize interactively (requires pygame)")
-    print(f"  python -m physicsTask.scripts.visualize {batch_path}")
-    print("  # Generate GIFs")
-    print(f"  python -m physicsTask.scripts.generate_gifs {batch_path}")
+        log.info("  gifs/          - Animated GIFs")
+    log.info("\nNext steps:")
+    log.info("  # Visualize interactively (requires pygame)")
+    log.info(f"  python -m physicsTask.scripts.visualize {batch_path}")
+    log.info("  # Generate GIFs")
+    log.info(f"  python -m physicsTask.scripts.generate_gifs {batch_path}")
 
     return results
 
@@ -839,6 +838,8 @@ Examples:
 
     args = parser.parse_args()
 
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+
     if args.quick_demo:
         run_quick_demo(output_dir=args.output, generate_gifs=args.gifs)
         return
@@ -849,17 +850,17 @@ Examples:
 
     # Check config file exists
     if not Path(args.config).exists():
-        print(f"Error: Config file not found: {args.config}")
+        log.error("Config file not found: %s", args.config)
         sys.exit(1)
 
     if args.dry_run:
         # Just show what would be generated
-        print("DRY RUN - Generating trial design without running simulations")
+        log.info("DRY RUN - Generating trial design without running simulations")
         config = load_config(args.config)
         df_design = generate_trials_from_groups(config)
-        print("\nFirst 10 trials:")
+        log.info("\nFirst 10 trials:")
         print(df_design.head(10))
-        print("\nLast 10 trials:")
+        log.info("\nLast 10 trials:")
         print(df_design.tail(10))
     else:
         # Run full experiment

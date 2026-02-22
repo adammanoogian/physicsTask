@@ -11,11 +11,14 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import logging
 import sys
 from pathlib import Path
 
 from physicsTask.utils.analysis import load_batch_data
 from physicsTask.visualization.display import SimulationDisplay
+
+log = logging.getLogger(__name__)
 
 
 def filter_runs(runs: list[dict], filter_expr: str) -> list[dict]:
@@ -55,7 +58,7 @@ def filter_runs(runs: list[dict], filter_expr: str) -> list[dict]:
 
 def display_stats(runs: list[dict]):
     """Display statistics about the loaded runs."""
-    print(f"\nLoaded {len(runs)} simulation runs")
+    log.info("Loaded %d simulation runs", len(runs))
 
     if not runs:
         return
@@ -75,15 +78,19 @@ def display_stats(runs: list[dict]):
             if key in conditions:
                 conditions_stats[key].append(conditions[key])
 
-    print("\nCondition ranges:")
+    log.info("Condition ranges:")
     for key, values in conditions_stats.items():
         if values:
             unique_vals = sorted(set(values))
             if len(unique_vals) <= 5:
-                print(f"  {key}: {unique_vals}")
+                log.info("  %s: %s", key, unique_vals)
             else:
-                print(
-                    f"  {key}: {min(values):.2f} to {max(values):.2f} ({len(unique_vals)} unique)"
+                log.info(
+                    "  %s: %.2f to %.2f (%d unique)",
+                    key,
+                    min(values),
+                    max(values),
+                    len(unique_vals),
                 )
 
 
@@ -163,22 +170,24 @@ Examples:
 
     args = parser.parse_args()
 
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+
     # Check file exists
     if not Path(args.datafile).exists():
-        print(f"Error: File '{args.datafile}' not found")
+        log.error("File '%s' not found", args.datafile)
         sys.exit(1)
 
     # Load data
-    print(f"Loading data from {args.datafile}...")
+    log.info("Loading data from %s...", args.datafile)
     try:
         runs = load_batch_data(args.datafile)
     except Exception as e:
-        print(f"Error loading data: {e}")
+        log.error("Error loading data: %s", e)
         sys.exit(1)
 
     # Filter runs if requested
     if args.filter:
-        print(f"Applying filter: {args.filter}")
+        log.info("Applying filter: %s", args.filter)
         runs = filter_runs(runs, args.filter)
 
     # Select range
@@ -191,7 +200,7 @@ Examples:
                 found = True
                 break
         if not found:
-            print(f"Run index {args.run_index} not found")
+            log.error("Run index %d not found", args.run_index)
             sys.exit(1)
     else:
         # Apply range
@@ -205,14 +214,15 @@ Examples:
 
     # List runs if requested
     if args.list_only:
-        print("\nAvailable runs:")
+        log.info("Available runs:")
         for i, run in enumerate(runs):
             conditions = run.get("physics_conditions", {})
-            print(
-                f"  Run {run.get('run_index', i)}: "
-                f"egress={conditions.get('egress', 0):.1f}°, "
-                f"mass={conditions.get('mass', 1.0):.1f}, "
-                f"overlap={conditions.get('overlap', 1.0):.2f}"
+            log.info(
+                "  Run %s: egress=%.1f°, mass=%.1f, overlap=%.2f",
+                run.get("run_index", i),
+                conditions.get("egress", 0),
+                conditions.get("mass", 1.0),
+                conditions.get("overlap", 1.0),
             )
         sys.exit(0)
 
@@ -225,12 +235,12 @@ Examples:
     )
 
     # Display runs
-    print(f"\nDisplaying {len(runs)} run(s)")
-    print("Controls: Space=Pause, Arrows=Step, Esc=Exit")
-    print("Between runs: Enter=Next, q=Quit\n")
+    log.info("Displaying %d run(s)", len(runs))
+    log.info("Controls: Space=Pause, Arrows=Step, Esc=Exit")
+    log.info("Between runs: Enter=Next, q=Quit")
 
     for i, run in enumerate(runs):
-        print(f"Displaying run {run.get('run_index', i)} ({i + 1}/{len(runs)})")
+        log.info("Displaying run %s (%d/%d)", run.get("run_index", i), i + 1, len(runs))
 
         # Get conditions for title
         conditions = run.get("physics_conditions", {})
@@ -273,7 +283,7 @@ Examples:
                 if response.lower() == "q":
                     break
 
-    print("\nVisualization complete!")
+    log.info("Visualization complete!")
 
 
 if __name__ == "__main__":

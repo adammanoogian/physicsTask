@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
 from pathlib import Path
 
@@ -26,6 +27,8 @@ from tqdm import tqdm
 
 from physicsTask.experiment.runner import ExperimentRunner
 from physicsTask.utils.analysis import load_batch_data
+
+log = logging.getLogger(__name__)
 
 
 def create_gif_for_trial(run: dict, output_path: Path, fps: int = 10):
@@ -234,11 +237,11 @@ def create_gif_for_trial(run: dict, output_path: Path, fps: int = 10):
 
 def generate_from_batch(datafile: str, output_dir: Path, fps: int = 10):
     """Generate GIFs for all trials in a batch_data.npy file."""
-    print(f"Loading data from {datafile}...")
+    log.info("Loading data from %s...", datafile)
     runs = load_batch_data(datafile)
 
-    print(f"Found {len(runs)} trials")
-    print(f"Generating GIFs to {output_dir}...")
+    log.info("Found %d trials", len(runs))
+    log.info("Generating GIFs to %s...", output_dir)
 
     for run in tqdm(runs, desc="Creating GIFs"):
         run_idx = run.get("run_index", 0)
@@ -247,10 +250,10 @@ def generate_from_batch(datafile: str, output_dir: Path, fps: int = 10):
         try:
             create_gif_for_trial(run, gif_path, fps=fps)
         except Exception as e:
-            print(f"\nError creating GIF for trial {run_idx}: {e}")
+            log.warning("Error creating GIF for trial %d: %s", run_idx, e)
             continue
 
-    print(f"\nComplete! Generated {len(runs)} GIFs in {output_dir}")
+    log.info("Complete! Generated %d GIFs in %s", len(runs), output_dir)
 
 
 def generate_from_failures(
@@ -259,25 +262,25 @@ def generate_from_failures(
     """Re-simulate failed trials without quality checks and generate GIFs."""
     log_path = Path(failed_log)
 
-    print(f"Loading failed trials from {log_path}...")
+    log.info("Loading failed trials from %s...", log_path)
     with open(log_path) as f:
         failed_trials = json.load(f)
 
     if max_trials:
         failed_trials = failed_trials[:max_trials]
 
-    print(f"Found {len(failed_trials)} failed trials")
+    log.info("Found %d failed trials", len(failed_trials))
 
     # Load design to get speed_factor
     design_path = log_path.parent / "experiment_design.xlsx"
     if design_path.exists():
-        print(f"Loading design from {design_path} for speed factors...")
+        log.info("Loading design from %s for speed factors...", design_path)
         df_design = pd.read_excel(design_path)
     else:
-        print(f"Warning: Could not find {design_path}, assuming speed_factor=1.0")
+        log.warning("Could not find %s, assuming speed_factor=1.0", design_path)
         df_design = None
 
-    print("Re-simulating WITHOUT quality checks to see what went wrong...")
+    log.info("Re-simulating WITHOUT quality checks to see what went wrong...")
 
     runner = ExperimentRunner(
         num_runs=1,
@@ -318,12 +321,14 @@ def generate_from_failures(
         if result is not None:
             results.append(result)
         else:
-            print(f"\n  Warning: Trial {run_idx} failed even without quality checks!")
+            log.warning("Trial %d failed even without quality checks!", run_idx)
 
     runner.skip_criteria = original_skip
 
-    print(f"\nSuccessfully re-simulated {len(results)} / {len(failed_trials)} trials")
-    print("Generating failure mode GIFs...")
+    log.info(
+        "Successfully re-simulated %d / %d trials", len(results), len(failed_trials)
+    )
+    log.info("Generating failure mode GIFs...")
 
     for result in tqdm(results, desc="Creating GIFs"):
         run_idx = result["run_index"]
@@ -332,11 +337,11 @@ def generate_from_failures(
         try:
             create_gif_for_trial(result, gif_path, fps=fps)
         except Exception as e:
-            print(f"\nError creating GIF for trial {run_idx}: {e}")
+            log.warning("Error creating GIF for trial %d: %s", run_idx, e)
             continue
 
-    print(f"\nComplete! Generated {len(results)} failure mode GIFs in {output_dir}")
-    print(
+    log.info("Complete! Generated %d failure mode GIFs in %s", len(results), output_dir)
+    log.info(
         "These GIFs show what the simulation looked like for trials that failed quality checks."
     )
 
@@ -390,10 +395,12 @@ Examples:
 
     args = parser.parse_args()
 
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+
     # Check file exists
     data_path = Path(args.datafile)
     if not data_path.exists():
-        print(f"Error: File '{args.datafile}' not found")
+        log.error("File '%s' not found", args.datafile)
         sys.exit(1)
 
     # Setup output directory
@@ -404,7 +411,7 @@ Examples:
         output_dir = Path(args.output)
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    print(f"FPS: {args.fps}")
+    log.info("FPS: %d", args.fps)
 
     if args.failures:
         generate_from_failures(

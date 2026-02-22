@@ -11,6 +11,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import logging
 from pathlib import Path
 
 try:
@@ -25,6 +26,8 @@ except ImportError:
 
 from physicsTask.experiment.conditions import ExperimentDesign
 from physicsTask.experiment.runner import ExperimentRunner
+
+log = logging.getLogger(__name__)
 
 
 def main():
@@ -163,6 +166,11 @@ Examples:
 
     args = parser.parse_args()
 
+    logging.basicConfig(
+        level=logging.WARNING if args.quiet else logging.INFO,
+        format="%(message)s",
+    )
+
     # Set random seed if provided
     if args.seed:
         import random
@@ -175,17 +183,17 @@ Examples:
     # Create experiment design
     if args.excel:
         # Load from Excel
-        print(f"Loading design from {args.excel}")
+        log.info("Loading design from %s", args.excel)
         design = ExperimentDesign.from_excel(args.excel)
 
     elif args.conditions:
         # Load from config file
-        print(f"Loading conditions from {args.conditions}")
+        log.info("Loading conditions from %s", args.conditions)
         design = ExperimentDesign.from_config(args.conditions)
 
     elif args.quick_test:
         # Quick test design
-        print("Creating quick test design...")
+        log.info("Creating quick test design...")
         design = ExperimentDesign(
             {
                 "egress": [0, 15],
@@ -199,7 +207,7 @@ Examples:
 
     else:
         # Programmatic generation
-        print("Generating experiment design...")
+        log.info("Generating experiment design...")
 
         # Build conditions dictionary
         conditions = {}
@@ -253,7 +261,7 @@ Examples:
 
     # Add control trials
     if args.n_control > 0:
-        print(f"Adding {args.n_control} control trials...")
+        log.info("Adding %d control trials...", args.n_control)
         design.add_control_trials(args.n_control)
 
     # Randomize order
@@ -263,13 +271,13 @@ Examples:
         design.randomize()
 
     # Display design summary
-    print("\n" + design.summary())
+    log.info("\n%s", design.summary())
 
     # Save design
     output_path = Path(args.output)
     output_path.mkdir(parents=True, exist_ok=True)
     design.to_excel(output_path / "experiment_design.xlsx")
-    print(f"Design saved to {output_path / 'experiment_design.xlsx'}")
+    log.info("Design saved to %s", output_path / "experiment_design.xlsx")
 
     # Create runner
     runner = ExperimentRunner(
@@ -289,14 +297,14 @@ Examples:
         progress_callback = None
 
     # Run experiments
-    print(f"\nRunning {len(design.trials)} trials...")
+    log.info("Running %d trials...", len(design.trials))
     results = runner.run_experiments(progress_callback=progress_callback)
 
     if not args.quiet and tqdm is not None:
         pbar.close()
 
     # Save results
-    print(f"\nSaving results to {output_path}/")
+    log.info("Saving results to %s/", output_path)
     runner.save_results(str(output_path))
 
     # Summary statistics
@@ -304,18 +312,15 @@ Examples:
     n_attempted = len(design.trials)
     success_rate = (n_successful / n_attempted * 100) if n_attempted > 0 else 0
 
-    print("\n" + "=" * 60)
-    print("BATCH RUN COMPLETE")
-    print("=" * 60)
-    print(f"Trials attempted: {n_attempted}")
-    print(f"Trials successful: {n_successful}")
-    print(f"Success rate: {success_rate:.1f}%")
-    print("\nOutput files:")
-    print(f"  - {output_path}/experiment_design.xlsx")
-    print(f"  - {output_path}/batch_data.npy")
-    print(f"  - {output_path}/reduced_paths.csv")
-    print(f"  - {output_path}/full_paths.csv")
-    print("=" * 60)
+    log.info("BATCH RUN COMPLETE")
+    log.info("Trials attempted: %d", n_attempted)
+    log.info("Trials successful: %d", n_successful)
+    log.info("Success rate: %.1f%%", success_rate)
+    log.info("Output files:")
+    log.info("  - %s/experiment_design.xlsx", output_path)
+    log.info("  - %s/batch_data.npy", output_path)
+    log.info("  - %s/reduced_paths.csv", output_path)
+    log.info("  - %s/full_paths.csv", output_path)
 
 
 if __name__ == "__main__":

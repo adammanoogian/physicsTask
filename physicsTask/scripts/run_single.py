@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
-from pathlib import Path
 
 try:
     import yaml
@@ -21,6 +21,8 @@ except ImportError:
 
 from physicsTask.experiment.runner import ExperimentRunner
 from physicsTask.visualization.display import SimulationDisplay
+
+log = logging.getLogger(__name__)
 
 
 def main():
@@ -95,6 +97,11 @@ Examples:
 
     args = parser.parse_args()
 
+    logging.basicConfig(
+        level=logging.WARNING if args.quiet else logging.INFO,
+        format="%(message)s",
+    )
+
     # Set random seed if provided
     if args.seed:
         import random
@@ -109,8 +116,8 @@ Examples:
         with open(args.config) as f:
             if args.config.endswith(".yaml") or args.config.endswith(".yml"):
                 if yaml is None:
-                    print(
-                        "Error: PyYAML required for .yaml configs. Install with: pip install pyyaml"
+                    log.error(
+                        "PyYAML required for .yaml configs. Install with: pip install pyyaml"
                     )
                     sys.exit(1)
                 config = yaml.safe_load(f)
@@ -141,29 +148,27 @@ Examples:
     )
 
     # Run single trial
-    if not args.quiet:
-        print("Running simulation...")
-        print(f"  Block type: {block_type}")
-        print(f"  Conditions: {physics_conditions}")
+    log.info("Running simulation...")
+    log.info("  Block type: %s", block_type)
+    log.info("  Conditions: %s", physics_conditions)
 
     results = runner.run_experiments()
 
     if not results:
-        print("Simulation failed - no valid trials generated")
+        log.error("Simulation failed - no valid trials generated")
         sys.exit(1)
 
     result = results[0]
 
     # Display summary
-    if not args.quiet:
-        print("\nResults:")
-        print(f"  Run index: {result['run_index']}")
-        print(f"  Cutoff frame: {result['cutoff_index']}")
-        print("  Final positions:")
-        print(f"    A (violating): {result['A_pos_final']}")
-        print(f"    B (violating): {result['B_pos_final']}")
-        print(f"    C (aligned):   {result['C_pos_final']}")
-        print(f"    D (aligned):   {result['D_pos_final']}")
+    log.info("Results:")
+    log.info("  Run index: %s", result["run_index"])
+    log.info("  Cutoff frame: %s", result["cutoff_index"])
+    log.info("  Final positions:")
+    log.info("    A (violating): %s", result["A_pos_final"])
+    log.info("    B (violating): %s", result["B_pos_final"])
+    log.info("    C (aligned):   %s", result["C_pos_final"])
+    log.info("    D (aligned):   %s", result["D_pos_final"])
 
     # Save if requested
     if args.save:
@@ -184,13 +189,11 @@ Examples:
 
         with open(args.save, "w") as f:
             json.dump(result_json, f, indent=2)
-        if not args.quiet:
-            print(f"\nResults saved to {args.save}")
+        log.info("Results saved to %s", args.save)
 
     # Visualize if requested
     if args.visualize:
-        if not args.quiet:
-            print("\nLaunching visualization...")
+        log.info("Launching visualization...")
         display = SimulationDisplay()
 
         # Show physics-violating trajectory
@@ -207,8 +210,7 @@ Examples:
                 result["C_pos"], result["D_pos"], title="Physics-Aligned (Control)"
             )
 
-    if not args.quiet:
-        print("\nDone!")
+    log.info("Done!")
 
 
 if __name__ == "__main__":
