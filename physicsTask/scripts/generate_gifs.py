@@ -24,9 +24,6 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-# Add parent directory to path
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
-
 from physicsTask.experiment.runner import ExperimentRunner
 from physicsTask.utils.analysis import load_batch_data
 

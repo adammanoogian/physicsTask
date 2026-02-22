@@ -14,9 +14,6 @@ import argparse
 import sys
 from pathlib import Path
 
-# Allow running directly without pip install
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
-
 from physicsTask.utils.analysis import load_batch_data
 from physicsTask.visualization.display import SimulationDisplay
 
