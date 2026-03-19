@@ -53,6 +53,24 @@ python -m physicsTask.scripts.generate_gifs data/batch_data.npy --output gifs/
 
 All CLI scripts support `--help` for full usage details.
 
+## Examples
+
+Each trial shows side-by-side the full trajectory (left) and the occluded participant view (right). Conditions are labeled as O=overlap, E=egress angle, T=temporal delay, M=mass ratio, S=size ratio.
+
+**Baseline** — physics-aligned collision (E:0°, no delay, equal mass):
+
+![Baseline trial](examples/example_gifs/trial_000.gif)
+
+**Egress deviation** — post-collision trajectory deviates 15° from the physics-aligned path:
+
+![Egress deviation trial](examples/example_gifs/trial_001.gif)
+
+**Temporal delay** — 3-frame gap between contact and launch, breaking causal continuity:
+
+![Temporal delay trial](examples/example_gifs/trial_004.gif)
+
+Generate your own with `python -m physicsTask.scripts.run_from_config --quick-demo --gifs`.
+
 ## Configuration
 
 ### YAML Configuration
