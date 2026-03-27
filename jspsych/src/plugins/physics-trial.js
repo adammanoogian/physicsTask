@@ -358,8 +358,10 @@ class PhysicsTrialPlugin {
         }
       }
 
-      // PREDICTING: left click inside catch zone ends the trial
-      if (phase === PHASE.PREDICTING && leftClickedThisFrame) {
+      // ANIMATING or PREDICTING: left click inside catch zone ends the trial.
+      // The catch zone is active as soon as the animation starts (Ball A clicked),
+      // so participants can respond at any time during or after the animation.
+      if ((phase === PHASE.ANIMATING || phase === PHASE.PREDICTING) && leftClickedThisFrame) {
         if (hitTestRect(mNormX, mNormY, CZ.x, CZ.y, CZ.w, CZ.h)) {
           predictionNormX = mNormX;
           predictionNormY = mNormY;
@@ -417,8 +419,8 @@ export function createConfidenceSlider(trialIndex) {
       trial_index: trialIndex,
     },
     on_finish(data) {
-      // Convert rt from milliseconds to seconds for PsychoPy compatibility
-      data['slider.response'] = data.response;
+      // Rescale 0-1000 → 1-5 for PsychoPy compatibility, and ms → seconds
+      data['slider.response'] = 1 + (data.response / 1000) * 4;
       data['slider.rt']       = data.rt / 1000;
     },
   };

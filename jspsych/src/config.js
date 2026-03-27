@@ -17,12 +17,16 @@ export const CONFIG = {
   NUM_FRAMES: 300,
 
   // ----- Ball sizes (height units) -----
+  // Change these to resize balls. Catch zone height tracks BALL_DIAMETER.
+  BALL_DIAMETER: 0.125,
   CUE_SIZE_A: 0.125,
   CUE_SIZE_B: 0.125,
 
   // ----- Catch zone (height units, center-based) -----
   // Rectangle at the bottom of the screen where predictions are made.
-  CATCH_ZONE: { x: 0, y: 0.45, w: 1.0, h: 0.2 },
+  // Height matches BALL_DIAMETER so the zone is one ball-height tall.
+  // To change ball size everywhere: update BALL_DIAMETER, CUE_SIZE_A, CUE_SIZE_B.
+  CATCH_ZONE: { x: 0, y: 0.45, w: 1.0, h: 0.125 }, // h should match BALL_DIAMETER
 
   // ----- Cue reminder messages -----
   // Shown as interstitial screens at these trial numbers (1-indexed).
@@ -39,11 +43,15 @@ export const CONFIG = {
   MAX_INSTRUCTION_ATTEMPTS: 3,
 
   // ----- Confidence slider -----
+  // jsPsych html-slider-response casts step to INT, so we use min=0,
+  // max=1000, step=1 for effectively continuous output. Labels are
+  // evenly spaced along the track. Stored value is 0-1000; divide by
+  // 250 to recover the original 0-4 scale (or by 200 for 0-5).
   CONFIDENCE_SLIDER: {
-    min: 1,
-    max: 5,
-    step: 0.001,
-    start: 3,
+    min: 0,
+    max: 1000,
+    step: 1,
+    start: 500,
     labels: ['not at all', 'a little', 'maybe', 'probably', 'yes'],
     prompt: 'Do you believe that the red ball caused the movement of the blue ball?',
   },

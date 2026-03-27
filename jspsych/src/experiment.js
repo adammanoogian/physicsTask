@@ -31,7 +31,8 @@
 import { CONFIG } from './config.js';
 import { loadAllTrialData } from './utils/csv-loader.js';
 import PhysicsTrialPlugin, { createConfidenceSlider } from './plugins/physics-trial.js';
-import { initSurveyTrials } from './surveys/survey-trials.js';
+// Surveys temporarily disabled for testing — uncomment when ready
+// import { initSurveyTrials } from './surveys/survey-trials.js';
 
 // ─── jsPsych initialisation ───────────────────────────────────────────────────
 //
@@ -71,11 +72,12 @@ jsPsych.data.addProperties({
 
 // ─── Timeline builder (async — CSV and survey loading are async) ──────────────
 async function buildTimeline() {
-  // Load precomputed path data and trial metadata in parallel with surveys.
-  const [{ paths, metadata }, { preTaskSurveys, debriefTrial }] = await Promise.all([
-    loadAllTrialData(CONFIG.PATHS_CSV_URL, CONFIG.METADATA_CSV_URL),
-    initSurveyTrials(),
-  ]);
+  // Load precomputed path data and trial metadata.
+  // Surveys temporarily disabled for testing.
+  const { paths, metadata } = await loadAllTrialData(
+    CONFIG.PATHS_CSV_URL, CONFIG.METADATA_CSV_URL
+  );
+  // const { preTaskSurveys, debriefTrial } = await initSurveyTrials();
 
   const timeline = [];
 
@@ -95,7 +97,8 @@ async function buildTimeline() {
   });
 
   // ── Pre-task surveys (PIS, consent, demographics, PDI, SPQ-BRU, CAPE) ───
-  timeline.push(...preTaskSurveys);
+  // Temporarily disabled for testing:
+  // timeline.push(...preTaskSurveys);
 
   // ── Instruction loop with retry ──────────────────────────────────────────
   //
@@ -231,7 +234,8 @@ async function buildTimeline() {
   }
 
   // ── Debrief survey ───────────────────────────────────────────────────────
-  timeline.push(debriefTrial);
+  // Temporarily disabled for testing:
+  // timeline.push(debriefTrial);
 
   // ── Exit fullscreen ──────────────────────────────────────────────────────
   timeline.push({
