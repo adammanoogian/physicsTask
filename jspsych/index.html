@@ -4,10 +4,40 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Physics Prediction Task</title>
+
+    <!-- jsPsych core CSS -->
     <link rel="stylesheet" href="node_modules/jspsych/css/jspsych.css" />
+    <!-- Survey plugin CSS (SurveyJS) -->
+    <link rel="stylesheet" href="node_modules/@jspsych/plugin-survey/css/survey.css" />
   </head>
   <body>
+
+    <!-- PapaParse: exposes window.Papa (used by csv-loader.js) -->
     <script src="node_modules/papaparse/papaparse.min.js"></script>
+
+    <!-- jsPsych core: exposes jsPsychModule namespace and initJsPsych global -->
+    <script src="node_modules/jspsych/dist/index.browser.js"></script>
+
+    <!--
+      Alias jsPsych to jsPsychModule so custom ES-module plugins can reference
+      jsPsych.ParameterType (used in PhysicsTrialPlugin.info static field).
+      Must run AFTER jspsych core is loaded and BEFORE any plugin script tags.
+    -->
+    <script>
+      // jsPsychModule is set by the jspsych browser build above.
+      // Override window.jsPsych (migration shim) with the full module namespace.
+      window.jsPsych = jsPsychModule;
+    </script>
+
+    <!-- jsPsych plugins: each exposes its own global (e.g. jsPsychSurvey) -->
+    <script src="node_modules/@jspsych/plugin-preload/dist/index.browser.js"></script>
+    <script src="node_modules/@jspsych/plugin-fullscreen/dist/index.browser.js"></script>
+    <script src="node_modules/@jspsych/plugin-html-keyboard-response/dist/index.browser.js"></script>
+    <script src="node_modules/@jspsych/plugin-html-slider-response/dist/index.browser.js"></script>
+    <script src="node_modules/@jspsych/plugin-survey/dist/index.browser.js"></script>
+
+    <!-- Experiment entry point (ES module — can import other ES modules) -->
     <script type="module" src="src/experiment.js"></script>
+
   </body>
 </html>

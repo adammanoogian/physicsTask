@@ -1,0 +1,260 @@
+/**
+ * experiment.js
+ *
+ * Main experiment timeline for the Physics Prediction Task.
+ *
+ * Connects all components built in Plans 01-04:
+ *   - config.js          — experiment constants (trial count, cue reminders, etc.)
+ *   - csv-loader.js      — loads precomputed ball paths and trial metadata
+ *   - physics-trial.js   — custom jsPsych canvas plugin + confidence slider helper
+ *   - survey-trials.js   — loads and wraps all 7 SurveyJS JSON files
+ *
+ * No-bundler project: all jsPsych globals (initJsPsych, jsPsychPreload, etc.)
+ * are loaded via <script> tags in index.html before this module runs.
+ *
+ * Timeline order (matches PsychoPy experiment):
+ *   preload
+ *   → fullscreen (enter)
+ *   → PIS → consent → demographics → PDI → SPQ-BRU → CAPE  (6 pre-task surveys)
+ *   → instruction loop (up to CONFIG.MAX_INSTRUCTION_ATTEMPTS retries)
+ *       [instructions screen → example trial → confidence slider → continue/retry prompt]
+ *   → 81 physics trials, each preceded by an optional cue reminder
+ *       [optional cue reminder → physics trial → confidence slider]
+ *   → debrief survey
+ *   → fullscreen (exit)
+ *
+ * Data saving:
+ *   - on_finish: downloads data as CSV (local testing)
+ *   - Prolific redirect triggered if PROLIFIC_PID URL parameter is present
+ */
+
+import { CONFIG } from './config.js';
+import { loadAllTrialData } from './utils/csv-loader.js';
+import PhysicsTrialPlugin, { createConfidenceSlider } from './plugins/physics-trial.js';
+import { initSurveyTrials } from './surveys/survey-trials.js';
+
+// ─── jsPsych initialisation ───────────────────────────────────────────────────
+//
+// initJsPsych is a global set by node_modules/jspsych/dist/index.browser.js
+// (loaded via <script> tag in index.html before this module).
+//
+const jsPsych = initJsPsych({
+  on_finish() {
+    // ── Download CSV for local testing ──────────────────────────────────────
+    const csvData = jsPsych.data.get().csv();
+    const blob    = new Blob([csvData], { type: 'text/csv' });
+    const url     = URL.createObjectURL(blob);
+    const a       = document.createElement('a');
+    a.href        = url;
+    a.download    = `participant_${Date.now()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    // ── Prolific redirect (if applicable) ────────────────────────────────────
+    const prolificId = jsPsych.data.getURLVariable('PROLIFIC_PID');
+    if (prolificId) {
+      // Replace COMPLETION_CODE with your actual Prolific completion code.
+      window.location = 'https://app.prolific.co/submissions/complete?cc=COMPLETION_CODE';
+    }
+  },
+});
+
+// ─── Capture URL parameters (Prolific / SONA) ────────────────────────────────
+jsPsych.data.addProperties({
+  PROLIFIC_PID: jsPsych.data.getURLVariable('PROLIFIC_PID'),
+  STUDY_ID:     jsPsych.data.getURLVariable('STUDY_ID'),
+  SESSION_ID:   jsPsych.data.getURLVariable('SESSION_ID'),
+  sona_id:      jsPsych.data.getURLVariable('sona_id'),
+});
+
+// ─── Timeline builder (async — CSV and survey loading are async) ──────────────
+async function buildTimeline() {
+  // Load precomputed path data and trial metadata in parallel with surveys.
+  const [{ paths, metadata }, { preTaskSurveys, debriefTrial }] = await Promise.all([
+    loadAllTrialData(CONFIG.PATHS_CSV_URL, CONFIG.METADATA_CSV_URL),
+    initSurveyTrials(),
+  ]);
+
+  const timeline = [];
+
+  // ── Preload ball images ──────────────────────────────────────────────────
+  timeline.push({
+    type: jsPsychPreload,
+    images: ['assets/ball_red.png', 'assets/ball_blue.png'],
+    data: { trial_part: 'preload' },
+  });
+
+  // ── Enter fullscreen ─────────────────────────────────────────────────────
+  timeline.push({
+    type: jsPsychFullscreen,
+    fullscreen_mode: true,
+    message: '<p>The experiment will now switch to fullscreen mode.</p><p>Press the button below to continue.</p>',
+    data: { trial_part: 'fullscreen_enter' },
+  });
+
+  // ── Pre-task surveys (PIS, consent, demographics, PDI, SPQ-BRU, CAPE) ───
+  timeline.push(...preTaskSurveys);
+
+  // ── Instruction loop with retry ──────────────────────────────────────────
+  //
+  // Participants see instructions, an example trial, a practice confidence
+  // slider, then a continue/retry prompt.
+  //
+  // loop_function: returns true (repeat) if last response was 'r' and
+  // instructionAttempts < MAX_INSTRUCTION_ATTEMPTS; returns false (exit) if
+  // last response was 'g' or ' '.
+
+  let instructionAttempts = 0;
+
+  const instructionBlock = {
+    timeline: [
+      // ── Instruction screen ─────────────────────────────────────────────
+      {
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: `
+          <div style="max-width:800px; margin:0 auto; text-align:left; padding:20px;">
+            <h2>Task Instructions</h2>
+            <p>In this task you will see two balls on a black screen:</p>
+            <ul>
+              <li>A <strong style="color:#ff4444">red ball</strong> (Ball A)</li>
+              <li>A <strong style="color:#4444ff">blue ball</strong> (Ball B)</li>
+            </ul>
+            <p><strong>Step 1:</strong> Click the <strong style="color:#ff4444">red ball</strong> to start the animation.</p>
+            <p><strong>Step 2:</strong> Watch the balls move. After the animation, the balls will disappear and a <span style="color:#00b400">green rectangle</span> will appear at the bottom of the screen.</p>
+            <p><strong>Step 3:</strong> Click inside the green rectangle where you think the <strong style="color:#4444ff">blue ball</strong> will land.</p>
+            <p><strong>Step 4:</strong> Rate your confidence that the red ball <em>caused</em> the blue ball to move.</p>
+            <hr/>
+            <p>You will now see an example trial.</p>
+            <p>Press <strong>'g'</strong> or <strong>Space</strong> to proceed when you are ready to start the real experiment,
+               or press <strong>'r'</strong> to repeat the example.</p>
+          </div>`,
+        choices: ['g', 'r', ' '],
+        data: { trial_part: 'instructions' },
+      },
+
+      // ── Example physics trial (trial 0, tagged as example) ────────────
+      {
+        type: PhysicsTrialPlugin,
+        trial_index: 0,
+        path_number:  metadata[0] ? (metadata[0].path_number ?? 0) : 0,
+        path_data:    paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0],
+        cue_size_a:   metadata[0] ? metadata[0].cueSizeA : CONFIG.CUE_SIZE_A,
+        cue_size_b:   metadata[0] ? metadata[0].cueSizeB : CONFIG.CUE_SIZE_B,
+        ball_a_image: 'assets/ball_red.png',
+        ball_b_image: 'assets/ball_blue.png',
+        canvas_width:  window.innerWidth,
+        canvas_height: window.innerHeight,
+        data: { trial_part: 'example' },
+      },
+
+      // ── Example confidence slider ──────────────────────────────────────
+      createConfidenceSlider(0),
+
+      // ── Continue / retry prompt ────────────────────────────────────────
+      {
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: `
+          <div style="max-width:800px; margin:0 auto; text-align:center; padding:40px;">
+            <p>Press <strong>'g'</strong> or <strong>Space</strong> to start the main experiment.</p>
+            <p>Press <strong>'r'</strong> to repeat the example.</p>
+          </div>`,
+        choices: ['g', 'r', ' '],
+        data: { trial_part: 'instruction_gate' },
+      },
+    ],
+
+    loop_function(data) {
+      // data is the DataCollection for the most recent iteration of the loop.
+      // The last trial in the loop is the continue/retry prompt.
+      const lastResponse = data.last(1).values()[0].response;
+
+      // 'g' or space → exit loop, start main experiment
+      if (lastResponse === 'g' || lastResponse === ' ') {
+        return false;
+      }
+
+      // 'r' → repeat instructions (if attempts remain)
+      instructionAttempts += 1;
+      return instructionAttempts < CONFIG.MAX_INSTRUCTION_ATTEMPTS;
+    },
+  };
+
+  timeline.push(instructionBlock);
+
+  // ── Main trial block: 81 trials ──────────────────────────────────────────
+  //
+  // For each trial index i (0–80):
+  //   1. Optional cue reminder interstitial at CONFIG.CUE_REMINDER_TRIALS positions
+  //   2. Physics trial (type: PhysicsTrialPlugin)
+  //   3. Confidence slider (createConfidenceSlider)
+
+  for (let i = 0; i < CONFIG.NUM_TRIALS; i++) {
+    // Resolve path number from metadata (metadata indexed by path_number).
+    // Fall back to trial index if metadata is missing for this trial.
+    const trialMeta   = metadata[i];
+    const pathNumber  = trialMeta ? (trialMeta.path_number ?? i) : i;
+    const cueSizeA    = trialMeta ? trialMeta.cueSizeA : CONFIG.CUE_SIZE_A;
+    const cueSizeB    = trialMeta ? trialMeta.cueSizeB : CONFIG.CUE_SIZE_B;
+
+    // ── Cue reminder (at specific trial indices) ────────────────────────
+    if (CONFIG.CUE_REMINDER_TRIALS.includes(i)) {
+      timeline.push({
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: `
+          <div style="max-width:800px; margin:0 auto; text-align:center; padding:40px;">
+            <p>${CONFIG.CUE_REMINDER_MESSAGES[i]}</p>
+          </div>`,
+        choices: [' '],
+        data: { trial_part: 'cue_reminder', trial_index: i },
+      });
+    }
+
+    // ── Physics trial ───────────────────────────────────────────────────
+    timeline.push({
+      type: PhysicsTrialPlugin,
+      trial_index:   i,
+      path_number:   pathNumber,
+      path_data:     paths[pathNumber],
+      cue_size_a:    cueSizeA,
+      cue_size_b:    cueSizeB,
+      ball_a_image:  'assets/ball_red.png',
+      ball_b_image:  'assets/ball_blue.png',
+      canvas_width:  window.innerWidth,
+      canvas_height: window.innerHeight,
+      data: { trial_part: 'physics_trial' },
+    });
+
+    // ── Confidence slider ───────────────────────────────────────────────
+    timeline.push(createConfidenceSlider(i));
+  }
+
+  // ── Debrief survey ───────────────────────────────────────────────────────
+  timeline.push(debriefTrial);
+
+  // ── Exit fullscreen ──────────────────────────────────────────────────────
+  timeline.push({
+    type: jsPsychFullscreen,
+    fullscreen_mode: false,
+    data: { trial_part: 'fullscreen_exit' },
+  });
+
+  return timeline;
+}
+
+// ─── Run the experiment ───────────────────────────────────────────────────────
+buildTimeline()
+  .then((timeline) => {
+    jsPsych.run(timeline);
+  })
+  .catch((err) => {
+    console.error('Experiment failed to load:', err);
+    document.body.innerHTML = `
+      <div style="max-width:600px; margin:60px auto; font-family:sans-serif; color:#c00;">
+        <h2>Experiment failed to load</h2>
+        <p>${err.message}</p>
+        <pre style="background:#f5f5f5; padding:12px; font-size:12px; overflow:auto;">${err.stack || ''}</pre>
+        <p>Please reload the page or contact the researcher.</p>
+      </div>`;
+  });
