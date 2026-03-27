@@ -10,16 +10,16 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 ## Current Position
 
 Phase: 1 of 4 (Precomputed Paths)
-Plan: 4 of 5 in current phase
-Status: In progress
-Last activity: 2026-03-27 — Completed 01-03-PLAN.md (physics trial plugin with canvas animation and state machine)
+Plan: 5 of 5 in current phase (awaiting human-verify checkpoint)
+Status: Checkpoint — awaiting human verification of full experiment flow
+Last activity: 2026-03-27 — Task 1 of 01-05-PLAN.md complete (experiment.js + index.html assembled); checkpoint reached
 
-Progress: [████░░░░░░] 33% (4/12 plans)
+Progress: [████░░░░░░] 38% (4.5/12 plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 4
+- Total plans completed: 4 (plan 5 at checkpoint)
 - Average duration: 5 min
 - Total execution time: 0.4 hours
 
@@ -27,10 +27,10 @@ Progress: [████░░░░░░] 33% (4/12 plans)
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-precomputed-paths | 4/5 | 21 min | 5 min |
+| 01-precomputed-paths | 4.5/5 | 24 min | 5 min |
 
 **Recent Trend:**
-- Last 5 plans: 11 min, 3 min, 3 min, 4 min
+- Last 5 plans: 11 min, 3 min, 3 min, 4 min, 3 min
 - Trend: fast execution, small focused plans
 
 *Updated after each plan completion*
@@ -56,10 +56,14 @@ Recent decisions affecting current work:
 - All 7 mouse arrays pushed together in single rAF callback block to guarantee equal length throughout trial
 - jsPsychHtmlSliderResponse referenced as global in createConfidenceSlider (script tag loaded, not imported)
 - endTrial inner function .bind(this) to preserve plugin instance reference inside trial() closure
+- window.jsPsych = jsPsychModule alias required in index.html: browser build sets migration shim, ES module plugins need full namespace for ParameterType
+- Promise.all([loadAllTrialData, initSurveyTrials]) at startup: both are async/independent, parallel loading reduces startup time
+- path_number resolved from metadata[i].path_number ?? i: defensive fallback in case metadata keyed differently
+- Prolific completion code left as 'COMPLETION_CODE' placeholder — must be replaced before deployment
 
 ### Pending Todos
 
-None.
+- Replace 'COMPLETION_CODE' placeholder in experiment.js on_finish with real Prolific completion code before deployment.
 
 ### Blockers/Concerns
 
@@ -67,6 +71,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-03-27T09:33:05Z
-Stopped at: Completed 01-03-PLAN.md
+Last session: 2026-03-27T09:43:28Z
+Stopped at: 01-05-PLAN.md Task 1 complete, awaiting human-verify checkpoint (Task 2)
 Resume file: None
