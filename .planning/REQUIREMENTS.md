@@ -96,24 +96,24 @@ Deferred to future milestones. Tracked but not in current roadmap.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SCAF-01 | Phase 1 | Pending |
-| SCAF-02 | Phase 1 | Pending |
-| SCAF-03 | Phase 1 | Pending |
-| SCAF-04 | Phase 1 | Pending |
-| TRIAL-01 | Phase 1 | Pending |
-| TRIAL-02 | Phase 1 | Pending |
-| TRIAL-03 | Phase 1 | Pending |
+| SCAF-01 | Phase 1 | Complete |
+| SCAF-02 | Phase 1 | Complete |
+| SCAF-03 | Phase 1 | Complete |
+| SCAF-04 | Phase 1 | Complete |
+| TRIAL-01 | Phase 1 | Complete |
+| TRIAL-02 | Phase 1 | Complete |
+| TRIAL-03 | Phase 1 | Complete |
 | TRIAL-04 | Phase 2 | Pending |
 | TRIAL-05 | Phase 2 | Pending |
 | TRIAL-06 | Phase 3 | Pending |
 | TRIAL-07 | Phase 4 | Pending |
-| SURV-01 | Phase 1 | Pending |
-| SURV-02 | Phase 1 | Pending |
-| SURV-03 | Phase 1 | Pending |
-| FLOW-01 | Phase 1 | Pending |
-| FLOW-02 | Phase 1 | Pending |
-| FLOW-03 | Phase 1 | Pending |
-| FLOW-04 | Phase 1 | Pending |
+| SURV-01 | Phase 1 | Complete |
+| SURV-02 | Phase 1 | Complete |
+| SURV-03 | Phase 1 | Complete |
+| FLOW-01 | Phase 1 | Complete |
+| FLOW-02 | Phase 1 | Complete |
+| FLOW-03 | Phase 1 | Complete |
+| FLOW-04 | Phase 1 | Complete |
 | ENGN-01 | Phase 2 | Pending |
 | ENGN-02 | Phase 2 | Pending |
 | ENGN-03 | Phase 2 | Pending |
@@ -130,8 +130,8 @@ Deferred to future milestones. Tracked but not in current roadmap.
 | MOBJ-02 | Phase 4 | Pending |
 | MOBJ-03 | Phase 4 | Pending |
 | MOBJ-04 | Phase 4 | Pending |
-| HOST-01 | Phase 1 | Pending |
-| HOST-02 | Phase 1 | Pending |
+| HOST-01 | Phase 1 | Complete |
+| HOST-02 | Phase 1 | Complete |
 
 **Coverage:**
 - v1 requirements: 36 total
@@ -140,4 +140,4 @@ Deferred to future milestones. Tracked but not in current roadmap.
 
 ---
 *Requirements defined: 2026-03-27*
-*Last updated: 2026-03-27 after roadmap creation*
+*Last updated: 2026-03-27 after Phase 1 completion*

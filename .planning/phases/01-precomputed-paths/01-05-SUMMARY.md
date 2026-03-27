@@ -67,7 +67,7 @@ completed: 2026-03-27
 - **Duration:** 3 min
 - **Started:** 2026-03-27T09:40:31Z
 - **Completed:** 2026-03-27T09:43:28Z
-- **Tasks:** 1 of 2 (Task 2 is human-verify checkpoint — awaiting user verification)
+- **Tasks:** 2 of 2 (human verification complete)
 - **Files modified:** 2
 
 ## Accomplishments
@@ -81,7 +81,7 @@ completed: 2026-03-27
 
 1. **Task 1: Assemble main experiment timeline and update index.html** - `5808a56` (feat)
 
-*Task 2 (human-verify checkpoint) pending user approval.*
+*Task 2 (human-verify): Approved with fixes — catch zone active during animation, continuous slider (0-1000 range), BALL_DIAMETER config. Commit: 5a2c9ed.*
 
 ## Files Created/Modified
 

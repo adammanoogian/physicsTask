@@ -10,7 +10,7 @@ This roadmap delivers a jsPsych 7.x web experiment that replicates the existing 
 - Integer phases (1, 2, 3, 4): Planned milestone work
 - Decimal phases (e.g., 2.1): Urgent insertions (marked with INSERTED)
 
-- [ ] **Phase 1: Precomputed Paths** - Working jsPsych experiment replaying Python-generated trajectories
+- [x] **Phase 1: Precomputed Paths** - Working jsPsych experiment replaying Python-generated trajectories
 - [ ] **Phase 2: Live Physics Engine** - JS engine port validated against Python to +/-0.001 tolerance
 - [ ] **Phase 3: Feedback & Reward** - Post-trial feedback visualization and scoring system
 - [ ] **Phase 4: Multi-Object** - N-ball extension with independent physics per entity
@@ -30,11 +30,11 @@ This roadmap delivers a jsPsych 7.x web experiment that replicates the existing 
 **Plans**: 5 plans
 
 Plans:
-- [ ] 01-01-PLAN.md -- Project scaffold, npm dependencies, coordinate utilities, asset copying
-- [ ] 01-02-PLAN.md -- CSV loader for reduced_paths.csv and trial_metadata.csv
-- [ ] 01-03-PLAN.md -- Physics trial plugin (canvas animation, mouse recording, confidence slider)
-- [ ] 01-04-PLAN.md -- Survey trial definitions (PIS, consent, demographics, PDI, SPQ-BRU, CAPE, debrief)
-- [ ] 01-05-PLAN.md -- Experiment timeline assembly, instruction loop, cue reminders, hosting
+- [x] 01-01-PLAN.md -- Project scaffold, npm dependencies, coordinate utilities, asset copying
+- [x] 01-02-PLAN.md -- CSV loader for reduced_paths.csv and trial_metadata.csv
+- [x] 01-03-PLAN.md -- Physics trial plugin (canvas animation, mouse recording, confidence slider)
+- [x] 01-04-PLAN.md -- Survey trial definitions (PIS, consent, demographics, PDI, SPQ-BRU, CAPE, debrief)
+- [x] 01-05-PLAN.md -- Experiment timeline assembly, instruction loop, cue reminders, hosting
 
 ### Phase 2: Live Physics Engine
 **Goal**: The experiment can run physics simulations in the browser that produce trajectories numerically identical to the Python engine
@@ -87,7 +87,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Precomputed Paths | 0/5 | Planned | - |
+| 1. Precomputed Paths | 5/5 | Complete | 2026-03-27 |
 | 2. Live Physics Engine | 0/3 | Not started | - |
 | 3. Feedback & Reward | 0/2 | Not started | - |
 | 4. Multi-Object | 0/2 | Not started | - |
