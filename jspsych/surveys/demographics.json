@@ -1,0 +1,85 @@
+{
+  "pages": [
+    {
+      "name": "page1",
+      "elements": [
+        {
+          "type": "html",
+          "name": "instructions",
+          "html": "<p>Please answer the following questions about yourself. All questions are required.</p>"
+        },
+        {
+          "type": "comment",
+          "name": "age",
+          "title": "What is your age in years?",
+          "isRequired": true
+        },
+        {
+          "type": "comment",
+          "name": "location",
+          "title": "What is your location (city, state/country)?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "handedness",
+          "title": "What is your dominant hand?",
+          "isRequired": true,
+          "autoGenerate": false,
+          "rateValues": [
+            {"value": 1, "text": "Right-handed"},
+            {"value": 2, "text": "Left-handed"},
+            {"value": 3, "text": "Ambidextrous"}
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "vision",
+          "title": "Do you have any vision issues?",
+          "isRequired": true,
+          "autoGenerate": false,
+          "rateValues": [
+            {"value": 1, "text": "No vision issues"},
+            {"value": 2, "text": "Corrected to normal (glasses/contacts)"},
+            {"value": 3, "text": "Uncorrected vision problems"},
+            {"value": 4, "text": "Color blindness"},
+            {"value": 5, "text": "Other vision condition"}
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "gender",
+          "title": "What is your gender?",
+          "isRequired": true,
+          "autoGenerate": false,
+          "rateValues": [
+            {"value": 1, "text": "Male"},
+            {"value": 2, "text": "Female"},
+            {"value": 3, "text": "Non-binary"},
+            {"value": 4, "text": "Transgender"},
+            {"value": 5, "text": "Other"},
+            {"value": 6, "text": "Prefer not to say"}
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "education",
+          "title": "What is your highest level of education completed?",
+          "isRequired": true,
+          "autoGenerate": false,
+          "rateValues": [
+            {"value": 1, "text": "Less than high school"},
+            {"value": 2, "text": "High school diploma/GED"},
+            {"value": 3, "text": "Some college"},
+            {"value": 4, "text": "Associate's degree"},
+            {"value": 5, "text": "Bachelor's degree"},
+            {"value": 6, "text": "Master's degree"},
+            {"value": 7, "text": "Doctoral degree (PhD, EdD, etc.)"},
+            {"value": 8, "text": "Professional degree (MD, JD, etc.)"}
+          ]
+        }
+      ]
+    }
+  ],
+  "headerView": "advanced"
+}

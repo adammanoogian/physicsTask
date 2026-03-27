@@ -1,0 +1,2234 @@
+{
+  "pages": [
+    {
+      "name": "page1",
+      "elements": [
+        {
+          "type": "comment",
+          "name": "description_textbox",
+          "title": "This questionnaire asks questions about sensations and perceptions you may have experienced.\n\nSome of the experiences are unusual, some of them are more everyday.\n\nWe realise some answers may not always represent your experience as accurately as you might like.\n\nThe only experiences we are not interested in are those that may have occurred whilst under the influence of drugs.\n\nFor the questions you answer YES to, we are interested in:\n(a) how distressing these experiences are\n(b) how distracting you find them\n(c) how often this experience occurs",
+          "readOnly": true
+        },
+        {
+          "type": "boolean",
+          "name": "q1",
+          "title": "Do you ever notice that sounds are much louder than they normally would be ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q1_a",
+          "visibleIf": "{q1} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q1} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q1_b",
+          "visibleIf": "{q1} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q1} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q1_c",
+          "visibleIf": "{q1} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q1} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q2",
+          "title": "Do you ever sense the presence of another being, despite being unable to see any evidence ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q2_a",
+          "visibleIf": "{q2} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q2} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q2_b",
+          "visibleIf": "{q2} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q2} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q2_c",
+          "visibleIf": "{q2} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q2} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q3",
+          "title": "Do you ever hear your own thoughts repeated or echoed ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q3_a",
+          "visibleIf": "{q3} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q3} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q3_b",
+          "visibleIf": "{q3} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q3} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q3_c",
+          "visibleIf": "{q3} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q3} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q4",
+          "title": "Do you ever see shapes, lights or colours even though there is nothing really there ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q4_a",
+          "visibleIf": "{q4} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q4} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q4_b",
+          "visibleIf": "{q4} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q4} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q4_c",
+          "visibleIf": "{q4} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q4} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q5",
+          "title": "Do you ever experience unusual burning sensations or other strange feelings in or on your body ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q5_a",
+          "visibleIf": "{q5} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q5} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q5_b",
+          "visibleIf": "{q5} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q5} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q5_c",
+          "visibleIf": "{q5} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q5} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q6",
+          "title": "Do you ever hear noises or sounds when there is nothing about to explain them ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q6_a",
+          "visibleIf": "{q6} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q6} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q6_b",
+          "visibleIf": "{q6} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q6} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q6_c",
+          "visibleIf": "{q6} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q6} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q7",
+          "title": "Do you ever hear your own thoughts spoken aloud in your head, so that someone near might be able to hear them ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q7_a",
+          "visibleIf": "{q7} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q7} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q7_b",
+          "visibleIf": "{q7} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q7} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q7_c",
+          "visibleIf": "{q7} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q7} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q8",
+          "title": "Do you ever detect smells which don’t seem to come from your surroundings ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q8_a",
+          "visibleIf": "{q8} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q8} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q8_b",
+          "visibleIf": "{q8} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q8} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q8_c",
+          "visibleIf": "{q8} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q8} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q9",
+          "title": "Do you ever have the sensation that your body, or a part of it, is changing or has changed shape ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q9_a",
+          "visibleIf": "{q9} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q9} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q9_b",
+          "visibleIf": "{q9} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q9} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q9_c",
+          "visibleIf": "{q9} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q9} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q10",
+          "title": "Do you ever have the sensation that your limbs might not be your own or might not be properly connected to your body?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q10_a",
+          "visibleIf": "{q10} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q10} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q10_b",
+          "visibleIf": "{q10} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q10} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q10_c",
+          "visibleIf": "{q10} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q10} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q11",
+          "title": "Do you ever hear voices commenting on what you are thinking or doing ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q11_a",
+          "visibleIf": "{q11} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q11} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q11_b",
+          "visibleIf": "{q11} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q11} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q11_c",
+          "visibleIf": "{q11} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q11} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q12",
+          "title": "Do you ever feel that someone is touching you, but when you look nobody is there ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q12_a",
+          "visibleIf": "{q12} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q12} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q12_b",
+          "visibleIf": "{q12} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q12} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q12_c",
+          "visibleIf": "{q12} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q12} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q13",
+          "title": "Do you ever hear voices saying words or sentences when there is no-one around that might account for it ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q13_a",
+          "visibleIf": "{q13} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q13} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q13_b",
+          "visibleIf": "{q13} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q13} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q13_c",
+          "visibleIf": "{q13} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q13} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q14",
+          "title": "Do you ever experience unexplained tastes in your mouth ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q14_a",
+          "visibleIf": "{q14} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q14} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q14_b",
+          "visibleIf": "{q14} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q14} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q14_c",
+          "visibleIf": "{q14} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q14} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q15",
+          "title": "Do you ever find that sensations happen all at once and flood you with information ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q15_a",
+          "visibleIf": "{q15} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q15} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q15_b",
+          "visibleIf": "{q15} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q15} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q15_c",
+          "visibleIf": "{q15} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q15} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q16",
+          "title": "Do you ever find that sounds are distorted in strange or unusual ways ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q16_a",
+          "visibleIf": "{q16} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q16} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q16_b",
+          "visibleIf": "{q16} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q16} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q16_c",
+          "visibleIf": "{q16} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q16} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q17",
+          "title": "Do you ever have difficulty distinguishing one sensation from another ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q17_a",
+          "visibleIf": "{q17} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q17} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q17_b",
+          "visibleIf": "{q17} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q17} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q17_c",
+          "visibleIf": "{q17} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q17} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q18",
+          "title": "Do you ever smell everyday odours and think that they are unusually strong ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q18_a",
+          "visibleIf": "{q18} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q18} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q18_b",
+          "visibleIf": "{q18} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q18} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q18_c",
+          "visibleIf": "{q18} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q18} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q19",
+          "title": "Do you ever find the appearance of things or people seems to change in a puzzling way, e.g. distorted shapes or sizes or colour ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q19_a",
+          "visibleIf": "{q19} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q19} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q19_b",
+          "visibleIf": "{q19} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q19} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q19_c",
+          "visibleIf": "{q19} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q19} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q20",
+          "title": "Do you ever find that your skin is more sensitive to touch, heat or cold than usual ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q20_a",
+          "visibleIf": "{q20} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q20} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q20_b",
+          "visibleIf": "{q20} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q20} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q20_c",
+          "visibleIf": "{q20} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q20} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q21",
+          "title": "Do you ever think that food or drink tastes much stronger than it normally would ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q21_a",
+          "visibleIf": "{q21} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q21} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q21_b",
+          "visibleIf": "{q21} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q21} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q21_c",
+          "visibleIf": "{q21} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q21} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q22",
+          "title": "Do you ever look in the mirror and think that your face seems different from usual ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q22_a",
+          "visibleIf": "{q22} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q22} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q22_b",
+          "visibleIf": "{q22} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q22} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q22_c",
+          "visibleIf": "{q22} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q22} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q23",
+          "title": "Do you ever have days where lights or colours seem brighter or more intense than usual ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q23_a",
+          "visibleIf": "{q23} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q23} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q23_b",
+          "visibleIf": "{q23} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q23} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q23_c",
+          "visibleIf": "{q23} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q23} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q24",
+          "title": "Do you ever have the feeling that of being uplifted, as if driving or rolling over a road while sitting quietly ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q24_a",
+          "visibleIf": "{q24} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q24} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q24_b",
+          "visibleIf": "{q24} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q24} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q24_c",
+          "visibleIf": "{q24} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q24} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q25",
+          "title": "Do you ever find that common smells sometimes seem unusually different ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q25_a",
+          "visibleIf": "{q25} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q25} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q25_b",
+          "visibleIf": "{q25} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q25} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q25_c",
+          "visibleIf": "{q25} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q25} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q26",
+          "title": "Do you ever think that everyday things look abnormal to you ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q26_a",
+          "visibleIf": "{q26} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q26} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q26_b",
+          "visibleIf": "{q26} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q26} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q26_c",
+          "visibleIf": "{q26} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q26} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q27",
+          "title": "Do you ever find that your experience of time changes dramatically ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q27_a",
+          "visibleIf": "{q27} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q27} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q27_b",
+          "visibleIf": "{q27} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q27} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q27_c",
+          "visibleIf": "{q27} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q27} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q28",
+          "title": "Have you ever heard two or more unexplained voices talking with each other ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q28_a",
+          "visibleIf": "{q28} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q28} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q28_b",
+          "visibleIf": "{q28} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q28} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q28_c",
+          "visibleIf": "{q28} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q28} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q29",
+          "title": "Do you ever notice smells or odours that people next to you seem unaware of ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q29_a",
+          "visibleIf": "{q29} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q29} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q29_b",
+          "visibleIf": "{q29} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q29} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q29_c",
+          "visibleIf": "{q29} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q29} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q30",
+          "title": "Do you ever notice that food or drink seems to have an unusual taste ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q30_a",
+          "visibleIf": "{q30} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q30} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q30_b",
+          "visibleIf": "{q30} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q30} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q30_c",
+          "visibleIf": "{q30} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q30} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q31",
+          "title": "Do you ever see things that other people cannot ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q31_a",
+          "visibleIf": "{q31} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q31} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q31_b",
+          "visibleIf": "{q31} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q31} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q31_c",
+          "visibleIf": "{q31} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q31} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q32",
+          "title": "Do you ever hear sounds or music that people near you don’t hear ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q32_a",
+          "visibleIf": "{q32} = true",
+          "title": "a) How distressing are these experiences?",
+          "requiredIf": "{q32} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q32_b",
+          "visibleIf": "{q32} = true",
+          "title": "b) How distracting did you find it?",
+          "requiredIf": "{q32} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distracting - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Completely intrusive - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q32_c",
+          "visibleIf": "{q32} = true",
+          "title": "c) How often does this experience occur?",
+          "requiredIf": "{q32} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly happens at all - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Happens all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "followup",
+          "title": "Would you like to provide any additional comments or feedback about your experiences?"
+        },
+        {
+          "type": "comment",
+          "name": "followup_comments",
+          "visibleIf": "{followup} = true",
+          "title": "Please share your comments or feedback here."
+        }
+      ]
+    }
+  ]
+}

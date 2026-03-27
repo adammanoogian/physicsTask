@@ -1,0 +1,34 @@
+{
+  "pages": [
+    {
+      "name": "page1",
+      "elements": [
+        {
+          "type": "html",
+          "name": "consent_information",
+          "html": "<h1>CONSENT FORM</h1>\n<h2>[G–60–2024-12-10] - Interactions between Social Perception, Geography and Media Exposure in Belief Formation</h2>\n<p>Online Consent: Please tick each box and then click the button below to indicate your consent.</p>"
+        },
+        {
+          "type": "checkbox",
+          "name": "consent_checkboxes",
+          "title": "Please confirm your consent by ticking all the boxes below:",
+          "isRequired": true,
+          "choices": [
+            "I agree to participate in the research project being conducted by Adam Manoogian (adam.manoogian@uts.edu.au).",
+            "I have read the Participant Information Sheet or someone has read it to me in language that I understand.",
+            "I understand the purposes, procedures and risks of the research as described in the Participant Information Sheet.",
+            "I freely agree to participate in this research project as described and understand that I am free to withdraw at any time without affecting my relationship with the researchers or the University of Technology Sydney.",
+            "I understand that my data will be securely stored in non-identifiable format.",
+            "I understand that I should download a copy of this information and consent form through contacting the researchers.",
+            "I am aware that I can contact the researchers on the contact details provided if I have any concerns about the research."
+          ]
+        },
+        {
+          "type": "html",
+          "name": "submit_button",
+          "html": "<button type='button'>Submit Consent</button>"
+        }
+      ]
+    }
+  ]
+}

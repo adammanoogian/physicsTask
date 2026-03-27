@@ -1,0 +1,62 @@
+{
+  "pages": [
+    {
+      "name": "page1",
+      "elements": [
+        {
+          "type": "comment",
+          "name": "description_textbox",
+          "title": "Please rate how much you agree with each statement.",
+          "readOnly": true
+        },
+  {"type":"rating","name":"q1","title":"I sometimes feel that people are talking about me.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q2","title":"I sometimes feel that other people are watching me.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q3","title":"When shopping, I get the feeling that other people are taking notice of me.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q4","title":"I often feel that others have it in for me.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q5","title":"I sometimes get concerned that friends or co-workers are not really loyal or trustworthy.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q6","title":"I often have to keep an eye out to stop people from taking advantage of me.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q7","title":"I feel that I cannot get 'close' to people.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q8","title":"I find it hard to be emotionally close to other people.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]}
+      ]
+    },
+    {
+      "name": "page2",
+      "elements": [
+  {"type":"rating","name":"q9","title":"I feel that there is no one I am really close to outside of my immediate family, or people I can confide in or talk to about personal problems.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q10","title":"I tend to keep my feelings to myself.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q11","title":"I rarely laugh and smile.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q12","title":"I am not good at expressing my true feelings by the way I talk and look.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q13","title":"Other people see me as slightly eccentric (odd).","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q14","title":"I am an odd, unusual person","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q15","title":"I have some eccentric (odd) habits.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q16","title":"People sometimes comment on my unusual mannerisms and habits.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]}
+      ]
+    },
+    {
+      "name": "page3",
+      "elements": [
+  {"type":"rating","name":"q17","title":"I often feel nervous when I am in a group of unfamiliar people.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q18","title":"I get anxious when meeting people for the first time.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q19","title":"I feel very uncomfortable in social situations involving unfamiliar people.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q20","title":"I sometimes avoid going to places where there will be many people because I will get anxious.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q21","title":"I believe in telepathy (mind-reading).","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q22","title":"I believe in clairvoyance (psychic forces, fortune telling).","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q23","title":"I have had experiences with astrology, seeing the future, UFO's, ESP, or a sixth sense.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q24","title":"I have felt that I was communicating with another person telepathically (by mind-reading).","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]}
+      ]
+    },
+    {
+      "name": "page4",
+      "elements": [
+  {"type":"rating","name":"q25","title":"I sometimes jump quickly from one topic to another when speaking.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q26","title":"I tend to wander off the topic when having a conversation.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q27","title":"I often ramble on too much when speaking.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q28","title":"I sometimes forget what I am trying to say.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q29","title":"I often hear a voice speaking my thoughts aloud.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q30","title":"When I look at a person or at myself in a mirror, I have seen the face change right before my eyes.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q31","title":"My thoughts are sometimes so strong that I can almost hear them.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]},
+  {"type":"rating","name":"q32","title":"Everyday things seem unusually large or small.","isRequired":true,"rateCount":5,"rateValues":[{"value":0,"text":"strongly disagree"},{"value":1,"text":"disagree"},{"value":2,"text":"neutral"},{"value":3,"text":"agree"},{"value":4,"text":"strongly agree"}]}
+      ]
+    }
+  ]
+}

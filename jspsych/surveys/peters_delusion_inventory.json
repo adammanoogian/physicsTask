@@ -1,0 +1,1464 @@
+{
+  "pages": [
+    {
+      "name": "page1",
+      "elements": [
+        {
+          "type": "comment",
+          "name": "description_textbox",
+          "title": "This questionnaire is designed to measure beliefs and vivid mental experiences. We believe that they are much more\r\ncommon than has previously been supposed, and that most people have had some such experiences during their lives.\n\r\nPlease answer the following questions as honestly as you can. There are no right or wrong answers, and there are no trick\r\nquestions.\n\r\nPlease note that we are NOT interested in experiences you may have had when under the influence of drugs.\n\nFor the questions you answer YES to, we are interested in:\n(a) how distressing these beliefs or experiences are\n(b) how often you think about them; and\n(c) how true you believe them to be.",
+          "readOnly": true
+        },
+        {
+          "type": "boolean",
+          "name": "q1",
+          "title": "Do you ever feel as if people\nseem to drop hints about you or say\nthings with a double meaning ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q1_a",
+          "visibleIf": "{q1} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q1} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q1_b",
+          "visibleIf": "{q1} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q1} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q1_c",
+          "visibleIf": "{q1} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q1} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q2",
+          "title": "Do you ever feel as if things in\nmagazines or on TV were written\nespecially for you ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q2_a",
+          "visibleIf": "{q2} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q2} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q2_b",
+          "visibleIf": "{q2} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q2} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q2_c",
+          "visibleIf": "{q2} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q2} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q3",
+          "title": "Do you ever feel as if some\npeople are not what they seem to\nbe?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q3_a",
+          "visibleIf": "{q3} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q3} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q3_b",
+          "visibleIf": "{q3} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q3} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q3_c",
+          "visibleIf": "{q3} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q3} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q4",
+          "title": "Do you ever feel as if you are\nbeing persecuted in some way ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q4_a",
+          "visibleIf": "{q4} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q4} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q4_b",
+          "visibleIf": "{q4} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q4} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q4_c",
+          "visibleIf": "{q4} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q4} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q5",
+          "title": "Do you ever feel as if there is a\nconspiracy against you ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q5_a",
+          "visibleIf": "{q5} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q5} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q5_b",
+          "visibleIf": "{q5} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q5} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q5_c",
+          "visibleIf": "{q5} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q5} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q6",
+          "title": "Do you ever feel as if you are, or\ndestined to be someone very\nimportant ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q6_a",
+          "visibleIf": "{q6} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q6} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q6_b",
+          "visibleIf": "{q6} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q6} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q6_c",
+          "visibleIf": "{q6} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q6} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q7",
+          "title": "Do you ever feel that you are a\nvery special or unusual person ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q7_a",
+          "visibleIf": "{q7} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q7} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q7_b",
+          "visibleIf": "{q7} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q7} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q7_c",
+          "visibleIf": "{q7} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q7} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q8",
+          "title": "Do you ever feel that you are\nesspecially close to God ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q8_a",
+          "visibleIf": "{q8} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q8} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q8_b",
+          "visibleIf": "{q8} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q8} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q8_c",
+          "visibleIf": "{q8} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q8} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q9",
+          "title": "Do you ever think people can\ncommunicate telepathically ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q9_a",
+          "visibleIf": "{q9} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q9} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q9_b",
+          "visibleIf": "{q9} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q9} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q9_c",
+          "visibleIf": "{q9} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q9} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q10",
+          "title": "Do you ever feel as if electrical\ndevices such as computers can\ninfluence the way you think ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q10_a",
+          "visibleIf": "{q10} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q10} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q10_b",
+          "visibleIf": "{q10} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q10} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q10_c",
+          "visibleIf": "{q10} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q10} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q11",
+          "title": "Do you ever feel as if you have\nbeen chosen by God in some way ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q11_a",
+          "visibleIf": "{q11} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q11} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q11_b",
+          "visibleIf": "{q11} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q11} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q11_c",
+          "visibleIf": "{q11} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q11} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q12",
+          "title": "Do you believe in the power of\nwitchcraft, voodoo or the occult ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q12_a",
+          "visibleIf": "{q12} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q12} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q12_b",
+          "visibleIf": "{q12} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q12} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q12_c",
+          "visibleIf": "{q12} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q12} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q13",
+          "title": "Are you often worried that your\npartner may be unfaithful ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q13_a",
+          "visibleIf": "{q13} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q13} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q13_b",
+          "visibleIf": "{q13} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q13} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q13_c",
+          "visibleIf": "{q13} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q13} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q14",
+          "title": "Do you ever feel that you have\nsinned more than the average\nperson?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q14_a",
+          "visibleIf": "{q14} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q14} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q14_b",
+          "visibleIf": "{q14} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q14} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q14_c",
+          "visibleIf": "{q14} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q14} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q15",
+          "title": "Do you ever feel that people\nlook at you oddly because of your\nappearance ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q15_a",
+          "visibleIf": "{q15} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q15} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q15_b",
+          "visibleIf": "{q15} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q15} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q15_c",
+          "visibleIf": "{q15} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q15} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q16",
+          "title": "Do you ever feel as if you had\nno thoughts in your head at all ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q16_a",
+          "visibleIf": "{q16} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q16} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q16_b",
+          "visibleIf": "{q16} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q16} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q16_c",
+          "visibleIf": "{q16} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q16} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q17",
+          "title": "Do you ever feel as if the world\nis about to end ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q17_a",
+          "visibleIf": "{q17} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q17} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q17_b",
+          "visibleIf": "{q17} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q17} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q17_c",
+          "visibleIf": "{q17} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q17} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q18",
+          "title": "Do your thoughts ever feel alien\nto you in some way ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q18_a",
+          "visibleIf": "{q18} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q18} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q18_b",
+          "visibleIf": "{q18} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q18} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q18_c",
+          "visibleIf": "{q18} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q18} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q19",
+          "title": "Have your thoughts ever been so\nvivid that you were worried other\npeople would hear them ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q19_a",
+          "visibleIf": "{q19} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q19} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q19_b",
+          "visibleIf": "{q19} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q19} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q19_c",
+          "visibleIf": "{q19} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q19} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q20",
+          "title": "Do you ever feel as if your own\nthoughts were being echoed back to\nyou?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q20_a",
+          "visibleIf": "{q20} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q20} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q20_b",
+          "visibleIf": "{q20} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q20} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q20_c",
+          "visibleIf": "{q20} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q20} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        },
+        {
+          "type": "boolean",
+          "name": "q21",
+          "title": "Do you ever feel as if you are a\nrobot or zombie without a will of\nyour own ?",
+          "isRequired": true
+        },
+        {
+          "type": "rating",
+          "name": "q21_a",
+          "visibleIf": "{q21} = true",
+          "title": "a) How distressing are these beliefs or experiences? ",
+          "requiredIf": "{q21} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Not at all distressing - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Very distressing - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q21_b",
+          "visibleIf": "{q21} = true",
+          "title": "b) How often do you think about them? ",
+          "requiredIf": "{q21} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Hardly ever think about it - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Think about it all the time - 5"
+            }
+          ]
+        },
+        {
+          "type": "rating",
+          "name": "q21_c",
+          "visibleIf": "{q21} = true",
+          "title": "c) How true do you believe them to be? ",
+          "requiredIf": "{q21} = true",
+          "autoGenerate": false,
+          "rateValues": [
+            {
+              "value": 1,
+              "text": "Don't believe it's true - 1"
+            },
+            2,
+            3,
+            4,
+            {
+              "value": 5,
+              "text": "Believe it is absolutely true - 5"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
