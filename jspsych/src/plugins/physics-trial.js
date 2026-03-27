@@ -1,0 +1,425 @@
+/**
+ * physics-trial.js
+ *
+ * Custom jsPsych plugin for the Physics Prediction Task.
+ *
+ * Renders precomputed ball trajectories on a canvas, handles the trial state
+ * machine (wait for Ball A click → animate → wait for catch zone click), and
+ * records per-frame mouse data in a PsychoPy-compatible format.
+ *
+ * State machine:
+ *   WAITING   – Balls frozen at frame 0. Awaiting left-click on Ball A.
+ *   ANIMATING – Advance one frame per rAF. NaN coordinate = occluded (skip draw).
+ *               Transition to PREDICTING when frames exhausted.
+ *   PREDICTING – Balls hidden. Catch zone visible. Awaiting click inside zone.
+ */
+
+import {
+  normToPixel,
+  pixelToNorm,
+  normSizeToPixel,
+  hitTestRect,
+  hitTestCircle,
+} from '../utils/coordinates.js';
+import { CONFIG } from '../config.js';
+
+// ─── Trial phases ────────────────────────────────────────────────────────────
+const PHASE = Object.freeze({ WAITING: 'WAITING', ANIMATING: 'ANIMATING', PREDICTING: 'PREDICTING' });
+
+// ─── Catch-zone style ────────────────────────────────────────────────────────
+const CATCH_ZONE_FILL   = 'rgba(0, 180, 0, 0.3)';
+const CATCH_ZONE_STROKE = 'rgba(0, 150, 0, 1)';
+const CATCH_ZONE_LINE   = 2; // px
+
+// ─── Plugin class ─────────────────────────────────────────────────────────────
+class PhysicsTrialPlugin {
+  static info = {
+    name: 'physics-trial',
+    parameters: {
+      /** 0-based index of this trial in the block (0–80). */
+      trial_index: {
+        type: jsPsych.ParameterType.INT,
+        default: 0,
+      },
+      /** Which path number to replay (usually === trial_index). */
+      path_number: {
+        type: jsPsych.ParameterType.INT,
+        default: 0,
+      },
+      /**
+       * Precomputed animation path data.
+       * Shape: { ax: number[], ay: number[], bx: number[], by: number[] }
+       * Each array has CONFIG.NUM_FRAMES (300) entries in PsychoPy height units.
+       * NaN values indicate occlusion (ball should not be drawn that frame).
+       */
+      path_data: {
+        type: jsPsych.ParameterType.OBJECT,
+        default: { ax: [], ay: [], bx: [], by: [] },
+      },
+      /** Ball A (red) diameter in height units. */
+      cue_size_a: {
+        type: jsPsych.ParameterType.FLOAT,
+        default: CONFIG.CUE_SIZE_A,
+      },
+      /** Ball B (blue) diameter in height units. */
+      cue_size_b: {
+        type: jsPsych.ParameterType.FLOAT,
+        default: CONFIG.CUE_SIZE_B,
+      },
+      /** URL/path to the red ball PNG image. */
+      ball_a_image: {
+        type: jsPsych.ParameterType.IMAGE,
+        default: null,
+      },
+      /** URL/path to the blue ball PNG image. */
+      ball_b_image: {
+        type: jsPsych.ParameterType.IMAGE,
+        default: null,
+      },
+      /** Canvas width in pixels. */
+      canvas_width: {
+        type: jsPsych.ParameterType.INT,
+        default: CONFIG.CANVAS_WIDTH,
+      },
+      /** Canvas height in pixels. */
+      canvas_height: {
+        type: jsPsych.ParameterType.INT,
+        default: CONFIG.CANVAS_HEIGHT,
+      },
+    },
+  };
+
+  constructor(jsPsych) {
+    this.jsPsych = jsPsych;
+  }
+
+  trial(display_element, trial) {
+    // ── Canvas setup ────────────────────────────────────────────────────────
+    const cw = trial.canvas_width;
+    const ch = trial.canvas_height;
+
+    const canvas = document.createElement('canvas');
+    canvas.width  = cw;
+    canvas.height = ch;
+    canvas.style.display = 'block';
+    canvas.style.margin  = '0 auto';
+    canvas.style.cursor  = 'crosshair';
+
+    display_element.innerHTML = '';
+    display_element.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+
+    // ── Load ball images (already preloaded by jsPsych preload plugin) ──────
+    const imgA = new Image();
+    imgA.src = trial.ball_a_image;
+    const imgB = new Image();
+    imgB.src = trial.ball_b_image;
+
+    // ── Ball sizes in pixels (diameter → half-size for centering) ───────────
+    const sizeAPx  = normSizeToPixel(trial.cue_size_a, ch);
+    const sizeBPx  = normSizeToPixel(trial.cue_size_b, ch);
+    const halfAPx  = sizeAPx / 2;
+    const halfBPx  = sizeBPx / 2;
+    const radiusA  = trial.cue_size_a / 2; // height units, for hit-test
+    const radiusB  = trial.cue_size_b / 2; // height units, for hit-test
+
+    // ── Catch-zone geometry (height units) ───────────────────────────────────
+    const CZ = CONFIG.CATCH_ZONE; // { x, y, w, h }  (center-based)
+
+    // ── Mouse / interaction state ────────────────────────────────────────────
+    let mousePixelX  = 0; // latest canvas-relative pixel position
+    let mousePixelY  = 0;
+    let isLeftDown   = false;
+    let leftClickedThisFrame = false;  // consumed once per frame
+
+    // ── Trial state ──────────────────────────────────────────────────────────
+    let phase          = PHASE.WAITING;
+    let triggeredFrame = 0; // animation frame counter (used in ANIMATING)
+    const totalFrames  = trial.path_data.ax.length;
+
+    // ── Mouse recording arrays (equal-length guaranteed — all pushed together) ──
+    const mouseData = {
+      x:            [],
+      y:            [],
+      leftButton:   [],
+      midButton:    [],
+      rightButton:  [],
+      time:         [],
+      clicked_name: [],
+    };
+
+    // ── Timing ───────────────────────────────────────────────────────────────
+    const startTime = performance.now();
+    let rafId = null;
+
+    // ── Prediction result ────────────────────────────────────────────────────
+    let predictionNormX = null;
+    let predictionNormY = null;
+
+    // ────────────────────────────────────────────────────────────────────────
+    // Helper: draw the catch-zone rectangle
+    // ────────────────────────────────────────────────────────────────────────
+    function drawCatchZone() {
+      // CZ.x, CZ.y are the centre of the zone in height units.
+      // Convert top-left corner to pixels for fillRect/strokeRect.
+      const leftNorm = CZ.x - CZ.w / 2;
+      const topNorm  = CZ.y + CZ.h / 2; // height units: top = higher y value
+
+      const { px: leftPx, py: topPx } = normToPixel(leftNorm, topNorm, cw, ch);
+      const widthPx  = normSizeToPixel(CZ.w, ch);
+      const heightPx = normSizeToPixel(CZ.h, ch);
+
+      ctx.fillStyle   = CATCH_ZONE_FILL;
+      ctx.strokeStyle = CATCH_ZONE_STROKE;
+      ctx.lineWidth   = CATCH_ZONE_LINE;
+
+      ctx.fillRect(leftPx, topPx, widthPx, heightPx);
+      ctx.strokeRect(leftPx, topPx, widthPx, heightPx);
+    }
+
+    // ────────────────────────────────────────────────────────────────────────
+    // Helper: draw a single ball image (skipped if coordinate is NaN/null)
+    // ────────────────────────────────────────────────────────────────────────
+    function drawBall(img, normX, normY, halfPx, sizePx) {
+      if (normX === null || isNaN(normX) || normY === null || isNaN(normY)) {
+        return; // occluded — do not draw
+      }
+      const { px, py } = normToPixel(normX, normY, cw, ch);
+      ctx.drawImage(img, px - halfPx, py - halfPx, sizePx, sizePx);
+    }
+
+    // ────────────────────────────────────────────────────────────────────────
+    // Helper: full canvas render for one frame
+    // ────────────────────────────────────────────────────────────────────────
+    function render(axNorm, ayNorm, bxNorm, byNorm, showBalls) {
+      // Black background
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Catch zone is always visible
+      drawCatchZone();
+
+      if (showBalls) {
+        drawBall(imgA, axNorm, ayNorm, halfAPx, sizeAPx);
+        drawBall(imgB, bxNorm, byNorm, halfBPx, sizeBPx);
+      }
+    }
+
+    // ────────────────────────────────────────────────────────────────────────
+    // Helper: per-frame hit test — which object is under the cursor?
+    // Returns 'objA' | 'objB' | 'catch_zone' | null
+    // ────────────────────────────────────────────────────────────────────────
+    function getClickedName(mNormX, mNormY, axNorm, ayNorm, bxNorm, byNorm, ballsVisible) {
+      // Balls tested only when visible and non-NaN
+      if (ballsVisible) {
+        const aValid = axNorm !== null && !isNaN(axNorm) && ayNorm !== null && !isNaN(ayNorm);
+        const bValid = bxNorm !== null && !isNaN(bxNorm) && byNorm !== null && !isNaN(byNorm);
+
+        if (aValid && hitTestCircle(mNormX, mNormY, axNorm, ayNorm, radiusA)) {
+          return 'objA';
+        }
+        if (bValid && hitTestCircle(mNormX, mNormY, bxNorm, byNorm, radiusB)) {
+          return 'objB';
+        }
+      }
+
+      if (hitTestRect(mNormX, mNormY, CZ.x, CZ.y, CZ.w, CZ.h)) {
+        return 'catch_zone';
+      }
+
+      return null;
+    }
+
+    // ────────────────────────────────────────────────────────────────────────
+    // Trial end — cancel animation, remove listeners, finishTrial
+    // ────────────────────────────────────────────────────────────────────────
+    function endTrial() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+
+      canvas.removeEventListener('mousemove',  onMouseMove);
+      canvas.removeEventListener('mousedown',  onMouseDown);
+      canvas.removeEventListener('mouseup',    onMouseUp);
+      canvas.removeEventListener('contextmenu', onContextMenu);
+
+      const trialData = {
+        'mouse.x':            JSON.stringify(mouseData.x),
+        'mouse.y':            JSON.stringify(mouseData.y),
+        'mouse.leftButton':   JSON.stringify(mouseData.leftButton),
+        'mouse.midButton':    JSON.stringify(mouseData.midButton),
+        'mouse.rightButton':  JSON.stringify(mouseData.rightButton),
+        'mouse.time':         JSON.stringify(mouseData.time),
+        'mouse.clicked_name': JSON.stringify(mouseData.clicked_name),
+        'PhysicsBlock.thisN':      trial.trial_index,
+        'PhysicsBlock.thisTrialN': trial.trial_index,
+        'path_number':             trial.path_number,
+        'catch_x':                 predictionNormX,
+        'catch_y':                 predictionNormY,
+      };
+
+      this.jsPsych.finishTrial(trialData);
+    }
+
+    // Bind endTrial so `this` resolves to the plugin instance inside the closure
+    endTrial = endTrial.bind(this);
+
+    // ────────────────────────────────────────────────────────────────────────
+    // Event listeners (track raw mouse state; recording happens in rAF only)
+    // ────────────────────────────────────────────────────────────────────────
+    function onMouseMove(e) {
+      const rect = canvas.getBoundingClientRect();
+      mousePixelX = e.clientX - rect.left;
+      mousePixelY = e.clientY - rect.top;
+    }
+
+    function onMouseDown(e) {
+      if (e.button === 0) {
+        isLeftDown = true;
+        leftClickedThisFrame = true;
+      }
+    }
+
+    function onMouseUp(e) {
+      if (e.button === 0) {
+        isLeftDown = false;
+      }
+    }
+
+    function onContextMenu(e) {
+      e.preventDefault(); // suppress right-click menu on canvas
+    }
+
+    canvas.addEventListener('mousemove',   onMouseMove);
+    canvas.addEventListener('mousedown',   onMouseDown);
+    canvas.addEventListener('mouseup',     onMouseUp);
+    canvas.addEventListener('contextmenu', onContextMenu);
+
+    // ────────────────────────────────────────────────────────────────────────
+    // rAF animation loop — all mouse recording happens here
+    // ────────────────────────────────────────────────────────────────────────
+    function animationLoop() {
+      // ── Determine current ball positions and visibility ─────────────────
+      let axNorm, ayNorm, bxNorm, byNorm;
+      let ballsVisible = true;
+
+      if (phase === PHASE.WAITING) {
+        // Frame 0 positions — frozen until Ball A clicked
+        axNorm = trial.path_data.ax[0];
+        ayNorm = trial.path_data.ay[0];
+        bxNorm = trial.path_data.bx[0];
+        byNorm = trial.path_data.by[0];
+      } else if (phase === PHASE.ANIMATING) {
+        if (triggeredFrame < totalFrames) {
+          axNorm = trial.path_data.ax[triggeredFrame];
+          ayNorm = trial.path_data.ay[triggeredFrame];
+          bxNorm = trial.path_data.bx[triggeredFrame];
+          byNorm = trial.path_data.by[triggeredFrame];
+          triggeredFrame++;
+        } else {
+          // Frames exhausted → transition to PREDICTING
+          phase = PHASE.PREDICTING;
+          ballsVisible = false;
+          axNorm = ayNorm = bxNorm = byNorm = NaN;
+        }
+      } else {
+        // PREDICTING — balls hidden
+        ballsVisible = false;
+        axNorm = ayNorm = bxNorm = byNorm = NaN;
+      }
+
+      // ── Render this frame ────────────────────────────────────────────────
+      render(axNorm, ayNorm, bxNorm, byNorm, ballsVisible);
+
+      // ── Convert mouse pixel position to normalized height units ──────────
+      const { normX: mNormX, normY: mNormY } = pixelToNorm(mousePixelX, mousePixelY, cw, ch);
+
+      // ── Hit test — which object is under cursor this frame? ──────────────
+      const clickedName = getClickedName(mNormX, mNormY, axNorm, ayNorm, bxNorm, byNorm, ballsVisible);
+
+      // ── Record mouse state (CRITICAL: all 7 arrays pushed together here) ─
+      mouseData.x.push(mNormX);
+      mouseData.y.push(mNormY);
+      mouseData.leftButton.push(isLeftDown ? 1 : 0);
+      mouseData.midButton.push(0);
+      mouseData.rightButton.push(0);
+      mouseData.time.push((performance.now() - startTime) / 1000);
+      mouseData.clicked_name.push(clickedName);
+
+      // ── State-machine transitions ────────────────────────────────────────
+
+      // WAITING → ANIMATING: left click on Ball A
+      if (phase === PHASE.WAITING && leftClickedThisFrame) {
+        const aValid = axNorm !== null && !isNaN(axNorm) && ayNorm !== null && !isNaN(ayNorm);
+        if (aValid && hitTestCircle(mNormX, mNormY, axNorm, ayNorm, radiusA)) {
+          phase = PHASE.ANIMATING;
+        }
+      }
+
+      // PREDICTING: left click inside catch zone ends the trial
+      if (phase === PHASE.PREDICTING && leftClickedThisFrame) {
+        if (hitTestRect(mNormX, mNormY, CZ.x, CZ.y, CZ.w, CZ.h)) {
+          predictionNormX = mNormX;
+          predictionNormY = mNormY;
+          // Consume the click before ending so we don't double-fire
+          leftClickedThisFrame = false;
+          endTrial();
+          return; // stop the loop
+        }
+      }
+
+      // Reset per-frame click flag
+      leftClickedThisFrame = false;
+
+      // Schedule next frame
+      rafId = requestAnimationFrame(animationLoop);
+    }
+
+    // ── Kick off the loop ────────────────────────────────────────────────────
+    rafId = requestAnimationFrame(animationLoop);
+  }
+}
+
+export default PhysicsTrialPlugin;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Confidence slider helper
+//
+// Creates a jsPsych html-slider-response trial to be placed immediately after
+// each physics trial in the experiment timeline (Plan 05 wires this together).
+//
+// jsPsychHtmlSliderResponse is expected to be available as a global (loaded via
+// <script> tag in index.html) or imported by the caller from node_modules.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Build a confidence-slider trial node for a given trial index.
+ *
+ * @param {number} trialIndex - 0-based trial index (stored in data for pairing)
+ * @returns {object} jsPsych trial definition object
+ */
+export function createConfidenceSlider(trialIndex) {
+  return {
+    // jsPsychHtmlSliderResponse is a global loaded via <script> tag in index.html
+    type: jsPsychHtmlSliderResponse,
+    stimulus: `<p>${CONFIG.CONFIDENCE_SLIDER.prompt}</p>`,
+    labels: CONFIG.CONFIDENCE_SLIDER.labels,
+    min:          CONFIG.CONFIDENCE_SLIDER.min,
+    max:          CONFIG.CONFIDENCE_SLIDER.max,
+    slider_start: CONFIG.CONFIDENCE_SLIDER.start,
+    step:         CONFIG.CONFIDENCE_SLIDER.step,
+    require_movement:     true,
+    response_ends_trial:  true,
+    data: {
+      trial_part:  'post_trial',
+      trial_index: trialIndex,
+    },
+    on_finish(data) {
+      // Convert rt from milliseconds to seconds for PsychoPy compatibility
+      data['slider.response'] = data.response;
+      data['slider.rt']       = data.rt / 1000;
+    },
+  };
+}
