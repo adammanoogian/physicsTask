@@ -44,12 +44,12 @@ Plans:
   1. A validation suite runs all reference trajectories through the JS engine and every frame position matches the Python output within +/-0.001 normalized units
   2. A trial can run in "live" mode where Engine.step() computes ball positions each frame — the animation is visually indistinguishable from precomputed playback
   3. An experiment config toggle switches between precomputed and live modes, and the participant experience is identical in both modes
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 02-01: Engine constants and PhysicsEntity/Boundary port
-- [ ] 02-02: Collision detection and resolution port
-- [ ] 02-03: Engine.step() integration, validation suite, and dual-mode toggle
+- [ ] 02-01-PLAN.md -- Engine constants, PhysicsEntity class, and Boundary class port to ES modules
+- [ ] 02-02-PLAN.md -- CollisionDetector, OnBounce, solver, and Engine.step() port
+- [ ] 02-03-PLAN.md -- Reference trajectory generator, validation suite, and dual-mode toggle
 
 ### Phase 3: Feedback & Reward
 **Goal**: After each trial, participants see visual feedback on their prediction accuracy and accumulate a score
