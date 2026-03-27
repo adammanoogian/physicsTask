@@ -1,0 +1,93 @@
+# Roadmap: physicsTask jsPsych Web Experiment
+
+## Overview
+
+This roadmap delivers a jsPsych 7.x web experiment that replicates the existing PsychoPy physics collision prediction task, then layers on a numerically equivalent live JS physics engine, post-trial feedback, and multi-object support. Phase 1 produces a fully deployable experiment using precomputed paths from Python. Phases 2-4 are additive capabilities that extend the working experiment without breaking it.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3, 4): Planned milestone work
+- Decimal phases (e.g., 2.1): Urgent insertions (marked with INSERTED)
+
+- [ ] **Phase 1: Precomputed Paths** - Working jsPsych experiment replaying Python-generated trajectories
+- [ ] **Phase 2: Live Physics Engine** - JS engine port validated against Python to +/-0.001 tolerance
+- [ ] **Phase 3: Feedback & Reward** - Post-trial feedback visualization and scoring system
+- [ ] **Phase 4: Multi-Object** - N-ball extension with independent physics per entity
+
+## Phase Details
+
+### Phase 1: Precomputed Paths
+**Goal**: Participants can complete the full physics prediction experiment in a browser using precomputed trajectories from Python
+**Depends on**: Nothing (first phase)
+**Requirements**: SCAF-01, SCAF-02, SCAF-03, SCAF-04, TRIAL-01, TRIAL-02, TRIAL-03, SURV-01, SURV-02, SURV-03, FLOW-01, FLOW-02, FLOW-03, FLOW-04, HOST-01, HOST-02
+**Success Criteria** (what must be TRUE):
+  1. A participant can open the experiment URL, complete consent/demographics, view instructions with up to 3 example repetitions, run all 81 trials (clicking Ball A to start, clicking catch zone to predict), rate confidence after each trial, and reach the debrief screen
+  2. Ball animations on canvas match the trajectories in reduced_paths.csv — balls move smoothly at 60fps along the precomputed positions
+  3. Mouse tracking data and prediction coordinates are saved in columns matching the S01_01_extract_raw_data.py expected schema (mouse.x, mouse.y arrays per frame, prediction coords, confidence ratings)
+  4. Cue reminder trials appear at the correct trial positions (10, 30, 50, 73) within the main block
+  5. The experiment deploys to at least one hosting platform (JATOS, Cognition.run, or Express.js) with working SONA/Prolific URL parameter passthrough and completion redirect
+**Plans**: TBD
+
+Plans:
+- [ ] 01-01: Project scaffold and coordinate utilities
+- [ ] 01-02: CSV loader and mouse tracker
+- [ ] 01-03: Physics trial plugin (precomputed playback)
+- [ ] 01-04: Surveys (consent, demographics, questionnaires, debrief)
+- [ ] 01-05: Experiment flow assembly and hosting
+
+### Phase 2: Live Physics Engine
+**Goal**: The experiment can run physics simulations in the browser that produce trajectories numerically identical to the Python engine
+**Depends on**: Phase 1
+**Requirements**: ENGN-01, ENGN-02, ENGN-03, ENGN-04, ENGN-05, ENGN-06, ENGN-07, TRIAL-04, TRIAL-05
+**Success Criteria** (what must be TRUE):
+  1. A validation suite runs all reference trajectories through the JS engine and every frame position matches the Python output within +/-0.001 normalized units
+  2. A trial can run in "live" mode where Engine.step() computes ball positions each frame — the animation is visually indistinguishable from precomputed playback
+  3. An experiment config toggle switches between precomputed and live modes, and the participant experience is identical in both modes
+**Plans**: TBD
+
+Plans:
+- [ ] 02-01: Engine constants and PhysicsEntity/Boundary port
+- [ ] 02-02: Collision detection and resolution port
+- [ ] 02-03: Engine.step() integration, validation suite, and dual-mode toggle
+
+### Phase 3: Feedback & Reward
+**Goal**: After each trial, participants see visual feedback on their prediction accuracy and accumulate a score
+**Depends on**: Phase 1 (uses trial prediction data); Phase 2 optional (live engine can provide true endpoints)
+**Requirements**: FDBK-01, FDBK-02, FDBK-03, FDBK-04, FDBK-05, TRIAL-06
+**Success Criteria** (what must be TRUE):
+  1. After a trial, a ghost ball appears at the true endpoint with a colored error line showing the distance between prediction and truth — green for close, yellow for moderate, red for far
+  2. A running score is visible that updates based on prediction accuracy, with streak bonuses rewarding consecutive close predictions
+  3. Feedback and reward can be toggled off in config, and the experiment runs cleanly without any feedback artifacts when disabled
+  4. When enabled, a dual-endpoint mode can show both the physics-aligned and physics-violating endpoints for manipulation awareness studies
+**Plans**: TBD
+
+Plans:
+- [ ] 03-01: True endpoint resolution and feedback renderer
+- [ ] 03-02: Reward system, config toggles, and dual-endpoint display
+
+### Phase 4: Multi-Object
+**Goal**: The experiment supports trials with more than two balls, enabling chain reaction and distractor paradigms
+**Depends on**: Phase 2 (requires live JS engine for N-body simulation)
+**Requirements**: MOBJ-01, MOBJ-02, MOBJ-03, MOBJ-04, TRIAL-07
+**Success Criteria** (what must be TRUE):
+  1. A trial can render 3+ balls on screen, each with independent physics parameters (mass, size, manipulations), and per-object occlusion windows
+  2. Chain reaction trials work correctly — Ball A hits Ball B, Ball B hits Ball C, etc. — with collision detection between all entity pairs
+  3. Config presets produce valid trials for chain reaction, simultaneous approach, and distractor scenarios, matching the Python experiment design generator's skip criteria
+**Plans**: TBD
+
+Plans:
+- [ ] 04-01: EntityManager and N-body collision engine
+- [ ] 04-02: Multi-object trial plugin and config presets
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Precomputed Paths | 0/5 | Not started | - |
+| 2. Live Physics Engine | 0/3 | Not started | - |
+| 3. Feedback & Reward | 0/2 | Not started | - |
+| 4. Multi-Object | 0/2 | Not started | - |
