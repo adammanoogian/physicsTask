@@ -12,25 +12,25 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 Phase: 1 of 4 (Precomputed Paths)
 Plan: 4 of 5 in current phase
 Status: In progress
-Last activity: 2026-03-27 — Completed 01-04-PLAN.md (survey trial definitions wrapping SurveyJS JSON files)
+Last activity: 2026-03-27 — Completed 01-03-PLAN.md (physics trial plugin with canvas animation and state machine)
 
-Progress: [███░░░░░░░] 25% (3/12 plans)
+Progress: [████░░░░░░] 33% (4/12 plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 3
-- Average duration: 6 min
-- Total execution time: 0.3 hours
+- Total plans completed: 4
+- Average duration: 5 min
+- Total execution time: 0.4 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-precomputed-paths | 3/5 | 17 min | 6 min |
+| 01-precomputed-paths | 4/5 | 21 min | 5 min |
 
 **Recent Trend:**
-- Last 5 plans: 11 min, 3 min, 3 min
+- Last 5 plans: 11 min, 3 min, 3 min, 4 min
 - Trend: fast execution, small focused plans
 
 *Updated after each plan completion*
@@ -52,6 +52,10 @@ Recent decisions affecting current work:
 - NaN/null occlusion frames preserved via dynamicTyping: true; validated with warn not throw
 - jsPsychSurvey referenced as global (script tag loaded); surveys fetched at runtime via fetch() + Promise.all
 - trial_part name 'spq_bru' used (matches filename), not 'spu_bru' (likely typo in PsychoPy column names)
+- Physics trial plugin uses ES module default export; createConfidenceSlider exported as named export from same file
+- All 7 mouse arrays pushed together in single rAF callback block to guarantee equal length throughout trial
+- jsPsychHtmlSliderResponse referenced as global in createConfidenceSlider (script tag loaded, not imported)
+- endTrial inner function .bind(this) to preserve plugin instance reference inside trial() closure
 
 ### Pending Todos
 
@@ -63,6 +67,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-03-27T09:31:15Z
-Stopped at: Completed 01-04-PLAN.md
+Last session: 2026-03-27T09:33:05Z
+Stopped at: Completed 01-03-PLAN.md
 Resume file: None
