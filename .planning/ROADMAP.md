@@ -27,14 +27,14 @@ This roadmap delivers a jsPsych 7.x web experiment that replicates the existing 
   3. Mouse tracking data and prediction coordinates are saved in columns matching the S01_01_extract_raw_data.py expected schema (mouse.x, mouse.y arrays per frame, prediction coords, confidence ratings)
   4. Cue reminder trials appear at the correct trial positions (10, 30, 50, 73) within the main block
   5. The experiment deploys to at least one hosting platform (JATOS, Cognition.run, or Express.js) with working SONA/Prolific URL parameter passthrough and completion redirect
-**Plans**: TBD
+**Plans**: 5 plans
 
 Plans:
-- [ ] 01-01: Project scaffold and coordinate utilities
-- [ ] 01-02: CSV loader and mouse tracker
-- [ ] 01-03: Physics trial plugin (precomputed playback)
-- [ ] 01-04: Surveys (consent, demographics, questionnaires, debrief)
-- [ ] 01-05: Experiment flow assembly and hosting
+- [ ] 01-01-PLAN.md -- Project scaffold, npm dependencies, coordinate utilities, asset copying
+- [ ] 01-02-PLAN.md -- CSV loader for reduced_paths.csv and trial_metadata.csv
+- [ ] 01-03-PLAN.md -- Physics trial plugin (canvas animation, mouse recording, confidence slider)
+- [ ] 01-04-PLAN.md -- Survey trial definitions (PIS, consent, demographics, PDI, SPQ-BRU, CAPE, debrief)
+- [ ] 01-05-PLAN.md -- Experiment timeline assembly, instruction loop, cue reminders, hosting
 
 ### Phase 2: Live Physics Engine
 **Goal**: The experiment can run physics simulations in the browser that produce trajectories numerically identical to the Python engine
@@ -87,7 +87,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Precomputed Paths | 0/5 | Not started | - |
+| 1. Precomputed Paths | 0/5 | Planned | - |
 | 2. Live Physics Engine | 0/3 | Not started | - |
 | 3. Feedback & Reward | 0/2 | Not started | - |
 | 4. Multi-Object | 0/2 | Not started | - |
