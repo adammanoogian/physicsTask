@@ -60,11 +60,11 @@ Plans:
   2. A running score is visible that updates based on prediction accuracy, with streak bonuses rewarding consecutive close predictions
   3. Feedback and reward can be toggled off in config, and the experiment runs cleanly without any feedback artifacts when disabled
   4. When enabled, a dual-endpoint mode can show both the physics-aligned and physics-violating endpoints for manipulation awareness studies
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 03-01: True endpoint resolution and feedback renderer
-- [ ] 03-02: Reward system, config toggles, and dual-endpoint display
+- [ ] 03-01-PLAN.md -- Config extension, score tracker, full_paths loader, feedback trial plugin, live-mode endpoint capture
+- [ ] 03-02-PLAN.md -- Timeline wiring, config toggles, score summary, dual-endpoint support
 
 ### Phase 4: Multi-Object
 **Goal**: The experiment supports trials with more than two balls, enabling chain reaction and distractor paradigms
