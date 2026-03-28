@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-03-27)
 
 **Core value:** JS physics engine must produce numerically identical trajectories to Python engine
-**Current focus:** Phase 2 — Live Physics Engine
+**Current focus:** Phase 3 — Experiment Integration
 
 ## Current Position
 
-Phase: 2 of 4 (Live Physics Engine)
-Plan: 2 of 3 in current phase
-Status: In progress
-Last activity: 2026-03-28 — Completed 02-02-PLAN.md (CollisionDetector, OnBounce, solver, Engine)
+Phase: 2 of 4 (Live Physics Engine) — COMPLETE
+Plan: 3 of 3 in current phase
+Status: Phase complete
+Last activity: 2026-03-27 — Completed 02-03-PLAN.md (validation suite, dual-mode plugin)
 
-Progress: [██████░░░░] 58% (7/12 plans)
+Progress: [████████░░] 67% (8/12 plans)
 
 ## Performance Metrics
 
@@ -28,10 +28,10 @@ Progress: [██████░░░░] 58% (7/12 plans)
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-precomputed-paths | 5/5 | 27 min | 5 min |
-| 02-live-physics-engine | 2/3 | 7 min | 3.5 min |
+| 02-live-physics-engine | 3/3 | 14 min | 4.7 min |
 
 **Recent Trend:**
-- Last 6 plans: 3 min, 3 min, 4 min, 3 min, 3 min, 4 min
+- Last 6 plans: 3 min, 4 min, 3 min, 3 min, 4 min, 7 min
 - Trend: fast execution, small focused plans
 
 *Updated after each plan completion*
@@ -68,6 +68,10 @@ Recent decisions affecting current work:
 - Bottom boundary catch_side uses string 'down' (not 'bottom') — exact Python source string
 - Equal-mass elastic uses epsilon 0.000001 in denominator; unequal-mass uses mag_sq directly (no epsilon)
 - Engine.step uses entity.obj.includes(BOUND) and entity.types.includes(DYNAMIC/KINEMATIC) — Python's `in` on strings
+- Reference generator uses entity_config dict as JSON initial block so JS validator reconstructs entities directly (no field mapping)
+- Coordinate transform in live mode: entity.x - 0.5 maps engine [0,1] space to PsychoPy [-0.5,0.5] height units
+- mode defaults to 'precomputed' in plugin parameters, not read from CONFIG.PHYSICS_MODE at declaration time (allows per-trial override)
+- All 13 validation scenarios achieve 0.0000e+0 error — JS engine is bit-for-bit identical to Python
 
 ### Pending Todos
 
@@ -79,6 +83,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-03-28
-Stopped at: Completed 02-02-PLAN.md — CollisionDetector, OnBounce, solver, Engine
+Last session: 2026-03-27
+Stopped at: Completed 02-03-PLAN.md — validation suite, dual-mode plugin, Phase 2 complete
 Resume file: None
