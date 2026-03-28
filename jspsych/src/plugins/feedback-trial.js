@@ -151,6 +151,18 @@ class FeedbackTrialPlugin {
     ctx.stroke();
     ctx.restore();
 
+    // ── Draw ghost ball label in dual-endpoint mode ───────────────────────────
+    // In dual-endpoint mode, label the PV ghost ball with "PV" below it.
+    if (trial.pa_endpoint_x !== null && trial.pa_endpoint_y !== null) {
+      ctx.save();
+      ctx.fillStyle    = pvColor;
+      ctx.font         = '10px sans-serif';
+      ctx.textAlign    = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText('PV', truePx, truePy + ghostRadiusPx + 3);
+      ctx.restore();
+    }
+
     // ── Draw PA endpoint ghost ball (dual-endpoint mode only) ─────────────────
     if (trial.pa_endpoint_x !== null && trial.pa_endpoint_y !== null) {
       const { px: paPx, py: paPy } =
@@ -162,6 +174,15 @@ class FeedbackTrialPlugin {
       ctx.beginPath();
       ctx.arc(paPx, paPy, ghostRadiusPx, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
+
+      // Label the PA ghost ball
+      ctx.save();
+      ctx.fillStyle    = CONFIG.FEEDBACK.pa_endpoint_color;
+      ctx.font         = '10px sans-serif';
+      ctx.textAlign    = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText('PA', paPx, paPy + ghostRadiusPx + 3);
       ctx.restore();
     }
 
@@ -246,6 +267,23 @@ export default FeedbackTrialPlugin;
  * @returns {object} jsPsych trial definition object.
  */
 export function createFeedbackTrial(trialIndex, trueEndpoints, jsPsychInstance) {
+  // DUAL-ENDPOINT NOTE: When full_paths_aligned.csv is generated (containing
+  // path{n}_objD_x / path{n}_objD_y columns for physics-aligned Ball B),
+  // load it here and pass pa_endpoint_x/y. For now, dual_endpoint config
+  // flag is supported but shows only the PV endpoint until aligned CSV exists.
+  //
+  // In dual-endpoint mode, the plugin renders TWO labeled ghost balls:
+  //   PV (physics-violating) — uses CONFIG.FEEDBACK.pv_endpoint_color (blue)
+  //   PA (physics-aligned)   — uses CONFIG.FEEDBACK.pa_endpoint_color (grey)
+  // When pa_endpoint_x is null (current default), it renders a single white ghost ball.
+
+  if (CONFIG.FEEDBACK.dual_endpoint) {
+    console.info(
+      `createFeedbackTrial [${trialIndex}]: Dual-endpoint mode enabled but PA endpoint data ` +
+      'not yet available. Requires full_paths_aligned.csv. Rendering single PV endpoint.'
+    );
+  }
+
   return {
     type: FeedbackTrialPlugin,
     trial_index: trialIndex,
@@ -261,24 +299,26 @@ export function createFeedbackTrial(trialIndex, trueEndpoints, jsPsychInstance) 
         .last(1).values();
       return rows[0]?.catch_y ?? 0;
     },
-    true_endpoint_x: () => {
-      if (trueEndpoints && trueEndpoints[trialIndex] !== undefined) {
-        return trueEndpoints[trialIndex].x;
-      }
-      const rows = jsPsychInstance.data.get()
-        .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
-        .last(1).values();
-      return rows[0]?.true_endpoint_x ?? 0;
-    },
-    true_endpoint_y: () => {
-      if (trueEndpoints && trueEndpoints[trialIndex] !== undefined) {
-        return trueEndpoints[trialIndex].y;
-      }
-      const rows = jsPsychInstance.data.get()
-        .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
-        .last(1).values();
-      return rows[0]?.true_endpoint_y ?? 0;
-    },
+    true_endpoint_x: trueEndpoints && trueEndpoints[trialIndex] !== undefined
+      // Precomputed mode: static value read from full_paths.csv at timeline build time
+      ? trueEndpoints[trialIndex].x
+      // Live mode: lazy function reads from previous physics trial's jsPsych data at runtime
+      : () => {
+          const rows = jsPsychInstance.data.get()
+            .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
+            .last(1).values();
+          return rows[0]?.true_endpoint_x ?? 0;
+        },
+    true_endpoint_y: trueEndpoints && trueEndpoints[trialIndex] !== undefined
+      ? trueEndpoints[trialIndex].y
+      : () => {
+          const rows = jsPsychInstance.data.get()
+            .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
+            .last(1).values();
+          return rows[0]?.true_endpoint_y ?? 0;
+        },
+    // PA (physics-aligned) endpoint: null until full_paths_aligned.csv is available.
+    // Plugin gracefully falls back to single-ball mode when these are null.
     pa_endpoint_x: null,
     pa_endpoint_y: null,
     canvas_width:  window.innerWidth,
