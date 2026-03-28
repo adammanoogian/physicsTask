@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 ## Current Position
 
 Phase: 3 of 4 (Feedback & Reward)
-Plan: 0 of 2 in current phase
-Status: Ready to plan
-Last activity: 2026-03-28 — Phase 2 complete (3/3 plans, verified, 13/13 scenarios bit-identical)
+Plan: 1 of 2 in current phase
+Status: In progress
+Last activity: 2026-03-28 — Completed 03-01-PLAN.md (feedback infrastructure: score-tracker, feedback-trial plugin, csv loader extensions)
 
-Progress: [████████░░] 67% (8/12 plans)
+Progress: [█████████░] 75% (9/12 plans)
 
 ## Performance Metrics
 
@@ -29,9 +29,10 @@ Progress: [████████░░] 67% (8/12 plans)
 |-------|-------|-------|----------|
 | 01-precomputed-paths | 5/5 | 27 min | 5 min |
 | 02-live-physics-engine | 3/3 | 14 min | 4.7 min |
+| 03-feedback-reward | 1/2 | 3 min | 3 min |
 
 **Recent Trend:**
-- Last 6 plans: 3 min, 4 min, 3 min, 3 min, 4 min, 7 min
+- Last 6 plans: 4 min, 3 min, 3 min, 4 min, 7 min, 3 min
 - Trend: fast execution, small focused plans
 
 *Updated after each plan completion*
@@ -72,6 +73,11 @@ Recent decisions affecting current work:
 - Coordinate transform in live mode: entity.x - 0.5 maps engine [0,1] space to PsychoPy [-0.5,0.5] height units
 - mode defaults to 'precomputed' in plugin parameters, not read from CONFIG.PHYSICS_MODE at declaration time (allows per-trial override)
 - All 13 validation scenarios achieve 0.0000e+0 error — JS engine is bit-for-bit identical to Python
+- Score overlay uses document.body.appendChild (not display_element) so it persists across jsPsych trial boundaries
+- loadFullPaths does NOT validate row count against CONFIG.NUM_FRAMES (full_paths has ~120 rows, not 300)
+- Ghost ball in feedback is outlined circle only (arc + stroke, no fill)
+- createFeedbackTrial uses arrow function parameters (lazy evaluation) for catch_x/y and true endpoints
+- true_endpoint_x/y captured at PREDICTING transition in physics-trial.js for both live and precomputed modes
 
 ### Pending Todos
 
@@ -83,6 +89,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-03-27
-Stopped at: Completed 02-03-PLAN.md — validation suite, dual-mode plugin, Phase 2 complete
+Last session: 2026-03-28
+Stopped at: Completed 03-01-PLAN.md — feedback infrastructure (score-tracker, feedback-trial plugin, csv loader, physics-trial endpoint capture)
 Resume file: None
