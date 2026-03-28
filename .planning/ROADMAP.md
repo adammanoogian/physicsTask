@@ -12,7 +12,7 @@ This roadmap delivers a jsPsych 7.x web experiment that replicates the existing 
 
 - [x] **Phase 1: Precomputed Paths** - Working jsPsych experiment replaying Python-generated trajectories
 - [x] **Phase 2: Live Physics Engine** - JS engine port validated against Python to +/-0.001 tolerance
-- [ ] **Phase 3: Feedback & Reward** - Post-trial feedback visualization and scoring system
+- [x] **Phase 3: Feedback & Reward** - Post-trial feedback visualization and scoring system
 - [ ] **Phase 4: Multi-Object** - N-ball extension with independent physics per entity
 
 ## Phase Details
@@ -63,8 +63,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 03-01-PLAN.md -- Config extension, score tracker, full_paths loader, feedback trial plugin, live-mode endpoint capture
-- [ ] 03-02-PLAN.md -- Timeline wiring, config toggles, score summary, dual-endpoint support
+- [x] 03-01-PLAN.md -- Config extension, score tracker, full_paths loader, feedback trial plugin, live-mode endpoint capture
+- [x] 03-02-PLAN.md -- Timeline wiring, config toggles, score summary, dual-endpoint support
 
 ### Phase 4: Multi-Object
 **Goal**: The experiment supports trials with more than two balls, enabling chain reaction and distractor paradigms
@@ -89,5 +89,5 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 |-------|----------------|--------|-----------|
 | 1. Precomputed Paths | 5/5 | Complete | 2026-03-27 |
 | 2. Live Physics Engine | 3/3 | Complete | 2026-03-28 |
-| 3. Feedback & Reward | 0/2 | Not started | - |
+| 3. Feedback & Reward | 2/2 | Complete | 2026-03-28 |
 | 4. Multi-Object | 0/2 | Not started | - |
