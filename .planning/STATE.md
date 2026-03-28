@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 ## Current Position
 
 Phase: 2 of 4 (Live Physics Engine)
-Plan: 0 of 3 in current phase
-Status: Ready to plan
-Last activity: 2026-03-27 — Phase 1 complete (5/5 plans, verified)
+Plan: 1 of 3 in current phase
+Status: In progress
+Last activity: 2026-03-27 — Completed 02-01-PLAN.md (engine constants, PhysicsEntity, Boundary)
 
-Progress: [████░░░░░░] 42% (5/12 plans)
+Progress: [█████░░░░░] 50% (6/12 plans)
 
 ## Performance Metrics
 
@@ -28,9 +28,10 @@ Progress: [████░░░░░░] 42% (5/12 plans)
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-precomputed-paths | 5/5 | 27 min | 5 min |
+| 02-live-physics-engine | 1/3 | 3 min | 3 min |
 
 **Recent Trend:**
-- Last 5 plans: 11 min, 3 min, 3 min, 4 min, 3 min
+- Last 6 plans: 11 min, 3 min, 3 min, 4 min, 3 min, 3 min
 - Trend: fast execution, small focused plans
 
 *Updated after each plan completion*
@@ -60,6 +61,9 @@ Recent decisions affecting current work:
 - Promise.all([loadAllTrialData, initSurveyTrials]) at startup: both are async/independent, parallel loading reduces startup time
 - path_number resolved from metadata[i].path_number ?? i: defensive fallback in case metadata keyed differently
 - Prolific completion code left as 'COMPLETION_CODE' placeholder — must be replaced before deployment
+- PhysicsEntity uses instance diameter for mass/tv (not global BOX_SIZE) — diameter=0.125 gives mass=0.0271875
+- gravity() uses this.stickyThreshold (0.99) for bottom-stick; global STICKY_THRESHOLD (0.004) used by OnBounce (Plan 02-02)
+- ** exponentiation operator used (not Math.pow) for IEEE 754 bit-identity with Python
 
 ### Pending Todos
 
@@ -72,5 +76,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-03-27
-Stopped at: Phase 1 complete, ready for Phase 2
+Stopped at: Completed 02-01-PLAN.md — engine constants, PhysicsEntity, Boundary
 Resume file: None
