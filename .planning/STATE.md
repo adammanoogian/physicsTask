@@ -10,28 +10,28 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 ## Current Position
 
 Phase: 2 of 4 (Live Physics Engine)
-Plan: 1 of 3 in current phase
+Plan: 2 of 3 in current phase
 Status: In progress
-Last activity: 2026-03-27 — Completed 02-01-PLAN.md (engine constants, PhysicsEntity, Boundary)
+Last activity: 2026-03-28 — Completed 02-02-PLAN.md (CollisionDetector, OnBounce, solver, Engine)
 
-Progress: [█████░░░░░] 50% (6/12 plans)
+Progress: [██████░░░░] 58% (7/12 plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 5
+- Total plans completed: 7
 - Average duration: 5 min
-- Total execution time: 0.5 hours
+- Total execution time: ~0.57 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-precomputed-paths | 5/5 | 27 min | 5 min |
-| 02-live-physics-engine | 1/3 | 3 min | 3 min |
+| 02-live-physics-engine | 2/3 | 7 min | 3.5 min |
 
 **Recent Trend:**
-- Last 6 plans: 11 min, 3 min, 3 min, 4 min, 3 min, 3 min
+- Last 6 plans: 3 min, 3 min, 4 min, 3 min, 3 min, 4 min
 - Trend: fast execution, small focused plans
 
 *Updated after each plan completion*
@@ -64,6 +64,10 @@ Recent decisions affecting current work:
 - PhysicsEntity uses instance diameter for mass/tv (not global BOX_SIZE) — diameter=0.125 gives mass=0.0271875
 - gravity() uses this.stickyThreshold (0.99) for bottom-stick; global STICKY_THRESHOLD (0.004) used by OnBounce (Plan 02-02)
 - ** exponentiation operator used (not Math.pow) for IEEE 754 bit-identity with Python
+- Math.sqrt(dx*dx+dy*dy) in collideCirc (not Math.hypot) — different rounding path, required for Python parity
+- Bottom boundary catch_side uses string 'down' (not 'bottom') — exact Python source string
+- Equal-mass elastic uses epsilon 0.000001 in denominator; unequal-mass uses mag_sq directly (no epsilon)
+- Engine.step uses entity.obj.includes(BOUND) and entity.types.includes(DYNAMIC/KINEMATIC) — Python's `in` on strings
 
 ### Pending Todos
 
@@ -75,6 +79,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-03-27
-Stopped at: Completed 02-01-PLAN.md — engine constants, PhysicsEntity, Boundary
+Last session: 2026-03-28
+Stopped at: Completed 02-02-PLAN.md — CollisionDetector, OnBounce, solver, Engine
 Resume file: None
