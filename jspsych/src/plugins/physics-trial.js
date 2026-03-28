@@ -183,6 +183,10 @@ class PhysicsTrialPlugin {
     let predictionNormX = null;
     let predictionNormY = null;
 
+    // ── True endpoint (Ball B's last known position before occlusion) ─────────
+    let trueEndpointX = null;
+    let trueEndpointY = null;
+
     // ────────────────────────────────────────────────────────────────────────
     // Helper: draw the catch-zone rectangle
     // ────────────────────────────────────────────────────────────────────────
@@ -285,6 +289,8 @@ class PhysicsTrialPlugin {
         'catch_x':                 predictionNormX,
         'catch_y':                 predictionNormY,
         'mode':                    trial.mode,
+        'true_endpoint_x':         trueEndpointX,
+        'true_endpoint_y':         trueEndpointY,
       };
 
       this.jsPsych.finishTrial(trialData);
@@ -353,6 +359,9 @@ class PhysicsTrialPlugin {
             if (liveEntities[0].collision_flag === 'catch' ||
                 liveEntities[1].collision_flag === 'catch' ||
                 liveFrameCount >= LIVE_MAX_FRAMES) {
+              // Capture Ball B's last known position before balls are hidden
+              trueEndpointX = liveEntities[1].x - 0.5;
+              trueEndpointY = liveEntities[1].y - 0.5;
               phase = PHASE.PREDICTING;
               ballsVisible = false;
               axNorm = ayNorm = bxNorm = byNorm = NaN;
@@ -384,6 +393,16 @@ class PhysicsTrialPlugin {
             triggeredFrame++;
           } else {
             // Frames exhausted → transition to PREDICTING
+            // Capture Ball B's true endpoint from last non-NaN path value
+            if (trial.mode !== 'live') {
+              for (let f = trial.path_data.bx.length - 1; f >= 0; f--) {
+                if (trial.path_data.bx[f] !== null && !isNaN(trial.path_data.bx[f])) {
+                  trueEndpointX = trial.path_data.bx[f];
+                  trueEndpointY = trial.path_data.by[f];
+                  break;
+                }
+              }
+            }
             phase = PHASE.PREDICTING;
             ballsVisible = false;
             axNorm = ayNorm = bxNorm = byNorm = NaN;
