@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-03-27)
 
 **Core value:** JS physics engine must produce numerically identical trajectories to Python engine
-**Current focus:** Phase 3 — Feedback & Reward
+**Current focus:** Phase 4 — Deployment
 
 ## Current Position
 
-Phase: 3 of 4 (Feedback & Reward)
-Plan: 1 of 2 in current phase
-Status: In progress
-Last activity: 2026-03-28 — Completed 03-01-PLAN.md (feedback infrastructure: score-tracker, feedback-trial plugin, csv loader extensions)
+Phase: 3 of 4 (Feedback & Reward) — COMPLETE
+Plan: 2 of 2 in phase 3 — complete
+Status: Phase 3 complete — ready for Phase 4
+Last activity: 2026-03-28 — Completed 03-02-PLAN.md (feedback wiring into experiment timeline, score lifecycle, dual-endpoint)
 
-Progress: [█████████░] 75% (9/12 plans)
+Progress: [██████████] 83% (10/12 plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 7
+- Total plans completed: 10
 - Average duration: 5 min
-- Total execution time: ~0.57 hours
+- Total execution time: ~0.58 hours
 
 **By Phase:**
 
@@ -29,10 +29,10 @@ Progress: [█████████░] 75% (9/12 plans)
 |-------|-------|-------|----------|
 | 01-precomputed-paths | 5/5 | 27 min | 5 min |
 | 02-live-physics-engine | 3/3 | 14 min | 4.7 min |
-| 03-feedback-reward | 1/2 | 3 min | 3 min |
+| 03-feedback-reward | 2/2 | 6 min | 3 min |
 
 **Recent Trend:**
-- Last 6 plans: 4 min, 3 min, 3 min, 4 min, 7 min, 3 min
+- Last 6 plans: 3 min, 3 min, 4 min, 7 min, 3 min, 3 min
 - Trend: fast execution, small focused plans
 
 *Updated after each plan completion*
@@ -78,6 +78,10 @@ Recent decisions affecting current work:
 - Ghost ball in feedback is outlined circle only (arc + stroke, no fill)
 - createFeedbackTrial uses arrow function parameters (lazy evaluation) for catch_x/y and true endpoints
 - true_endpoint_x/y captured at PREDICTING transition in physics-trial.js for both live and precomputed modes
+- createFeedbackTrial uses static value (not arrow function) for true_endpoint_x/y when precomputed endpoints available — simpler, avoids unnecessary data lookups
+- Zero-duration score_show trial uses trial_duration:1 with choices:[] (not jsPsych.NO_KEYS) for cross-version compatibility
+- Score summary stimulus is arrow function so getTotal()/getTrialCount() are evaluated at trial runtime not build time
+- CONFIG.FEEDBACK.dual_endpoint emits console.info (not warn) — dual_endpoint=true is expected state, not error
 
 ### Pending Todos
 
@@ -90,5 +94,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-03-28
-Stopped at: Completed 03-01-PLAN.md — feedback infrastructure (score-tracker, feedback-trial plugin, csv loader, physics-trial endpoint capture)
+Stopped at: Completed 03-02-PLAN.md — feedback wired into experiment timeline, score lifecycle, dual-endpoint labels
 Resume file: None
