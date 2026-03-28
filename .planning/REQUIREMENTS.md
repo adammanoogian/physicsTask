@@ -103,8 +103,8 @@ Deferred to future milestones. Tracked but not in current roadmap.
 | TRIAL-01 | Phase 1 | Complete |
 | TRIAL-02 | Phase 1 | Complete |
 | TRIAL-03 | Phase 1 | Complete |
-| TRIAL-04 | Phase 2 | Pending |
-| TRIAL-05 | Phase 2 | Pending |
+| TRIAL-04 | Phase 2 | Complete |
+| TRIAL-05 | Phase 2 | Complete |
 | TRIAL-06 | Phase 3 | Pending |
 | TRIAL-07 | Phase 4 | Pending |
 | SURV-01 | Phase 1 | Complete |
@@ -114,13 +114,13 @@ Deferred to future milestones. Tracked but not in current roadmap.
 | FLOW-02 | Phase 1 | Complete |
 | FLOW-03 | Phase 1 | Complete |
 | FLOW-04 | Phase 1 | Complete |
-| ENGN-01 | Phase 2 | Pending |
-| ENGN-02 | Phase 2 | Pending |
-| ENGN-03 | Phase 2 | Pending |
-| ENGN-04 | Phase 2 | Pending |
-| ENGN-05 | Phase 2 | Pending |
-| ENGN-06 | Phase 2 | Pending |
-| ENGN-07 | Phase 2 | Pending |
+| ENGN-01 | Phase 2 | Complete |
+| ENGN-02 | Phase 2 | Complete |
+| ENGN-03 | Phase 2 | Complete |
+| ENGN-04 | Phase 2 | Complete |
+| ENGN-05 | Phase 2 | Complete |
+| ENGN-06 | Phase 2 | Complete |
+| ENGN-07 | Phase 2 | Complete |
 | FDBK-01 | Phase 3 | Pending |
 | FDBK-02 | Phase 3 | Pending |
 | FDBK-03 | Phase 3 | Pending |
@@ -140,4 +140,4 @@ Deferred to future milestones. Tracked but not in current roadmap.
 
 ---
 *Requirements defined: 2026-03-27*
-*Last updated: 2026-03-27 after Phase 1 completion*
+*Last updated: 2026-03-28 after Phase 2 completion*

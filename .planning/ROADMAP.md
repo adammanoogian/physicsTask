@@ -11,7 +11,7 @@ This roadmap delivers a jsPsych 7.x web experiment that replicates the existing 
 - Decimal phases (e.g., 2.1): Urgent insertions (marked with INSERTED)
 
 - [x] **Phase 1: Precomputed Paths** - Working jsPsych experiment replaying Python-generated trajectories
-- [ ] **Phase 2: Live Physics Engine** - JS engine port validated against Python to +/-0.001 tolerance
+- [x] **Phase 2: Live Physics Engine** - JS engine port validated against Python to +/-0.001 tolerance
 - [ ] **Phase 3: Feedback & Reward** - Post-trial feedback visualization and scoring system
 - [ ] **Phase 4: Multi-Object** - N-ball extension with independent physics per entity
 
@@ -47,9 +47,9 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 02-01-PLAN.md -- Engine constants, PhysicsEntity class, and Boundary class port to ES modules
-- [ ] 02-02-PLAN.md -- CollisionDetector, OnBounce, solver, and Engine.step() port
-- [ ] 02-03-PLAN.md -- Reference trajectory generator, validation suite, and dual-mode toggle
+- [x] 02-01-PLAN.md -- Engine constants, PhysicsEntity class, and Boundary class port to ES modules
+- [x] 02-02-PLAN.md -- CollisionDetector, OnBounce, solver, and Engine.step() port
+- [x] 02-03-PLAN.md -- Reference trajectory generator, validation suite, and dual-mode toggle
 
 ### Phase 3: Feedback & Reward
 **Goal**: After each trial, participants see visual feedback on their prediction accuracy and accumulate a score
@@ -88,6 +88,6 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Precomputed Paths | 5/5 | Complete | 2026-03-27 |
-| 2. Live Physics Engine | 0/3 | Not started | - |
+| 2. Live Physics Engine | 3/3 | Complete | 2026-03-28 |
 | 3. Feedback & Reward | 0/2 | Not started | - |
 | 4. Multi-Object | 0/2 | Not started | - |
