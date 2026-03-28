@@ -22,6 +22,7 @@ import {
   hitTestCircle,
 } from '../utils/coordinates.js';
 import { CONFIG } from '../config.js';
+import { Engine, PhysicsEntity, Boundary, KINEMATIC } from '../engine/index.js';
 
 // ─── Trial phases ────────────────────────────────────────────────────────────
 const PHASE = Object.freeze({ WAITING: 'WAITING', ANIMATING: 'ANIMATING', PREDICTING: 'PREDICTING' });
@@ -86,6 +87,18 @@ class PhysicsTrialPlugin {
         type: jsPsych.ParameterType.INT,
         default: CONFIG.CANVAS_HEIGHT,
       },
+      /** Physics simulation mode. 'precomputed' replays path_data; 'live' runs Engine.step(). */
+      mode: {
+        type: jsPsych.ParameterType.STRING,
+        default: 'precomputed',
+      },
+      /** Entity configuration for live mode. Required when mode === 'live'.
+       *  Shape: { cubeA: {...PhysicsEntity params}, cubeB: {...}, boundary: {...} }
+       */
+      entity_config: {
+        type: jsPsych.ParameterType.OBJECT,
+        default: null,
+      },
     },
   };
 
@@ -132,6 +145,19 @@ class PhysicsTrialPlugin {
     let mousePixelY  = 0;
     let isLeftDown   = false;
     let leftClickedThisFrame = false;  // consumed once per frame
+
+    // ── Live mode setup ───────────────────────────────────────────────────────
+    let liveEntities = null;
+    let liveFrameCount = 0;
+    const LIVE_MAX_FRAMES = 120; // same as Python default
+
+    if (trial.mode === 'live' && trial.entity_config) {
+      const cfg = trial.entity_config;
+      const cubeA = new PhysicsEntity(cfg.cubeA);
+      const cubeB = new PhysicsEntity(cfg.cubeB);
+      const boundary = new Boundary(cfg.boundary);
+      liveEntities = [cubeA, cubeB, boundary];
+    }
 
     // ── Trial state ──────────────────────────────────────────────────────────
     let phase          = PHASE.WAITING;
@@ -258,6 +284,7 @@ class PhysicsTrialPlugin {
         'path_number':             trial.path_number,
         'catch_x':                 predictionNormX,
         'catch_y':                 predictionNormY,
+        'mode':                    trial.mode,
       };
 
       this.jsPsych.finishTrial(trialData);
@@ -305,29 +332,67 @@ class PhysicsTrialPlugin {
       let axNorm, ayNorm, bxNorm, byNorm;
       let ballsVisible = true;
 
-      if (phase === PHASE.WAITING) {
-        // Frame 0 positions — frozen until Ball A clicked
-        axNorm = trial.path_data.ax[0];
-        ayNorm = trial.path_data.ay[0];
-        bxNorm = trial.path_data.bx[0];
-        byNorm = trial.path_data.by[0];
-      } else if (phase === PHASE.ANIMATING) {
-        if (triggeredFrame < totalFrames) {
-          axNorm = trial.path_data.ax[triggeredFrame];
-          ayNorm = trial.path_data.ay[triggeredFrame];
-          bxNorm = trial.path_data.bx[triggeredFrame];
-          byNorm = trial.path_data.by[triggeredFrame];
-          triggeredFrame++;
+      if (trial.mode === 'live' && liveEntities) {
+        // ── Live mode: positions computed by JS engine each frame ────────────
+        // Coordinate transform: Engine runs in [0,1] space → display [-0.5, 0.5]
+        if (phase === PHASE.WAITING) {
+          // Show initial positions without stepping (entities not yet moved)
+          axNorm = liveEntities[0].x - 0.5;
+          ayNorm = liveEntities[0].y - 0.5;
+          bxNorm = liveEntities[1].x - 0.5;
+          byNorm = liveEntities[1].y - 0.5;
+        } else if (phase === PHASE.ANIMATING) {
+          if (liveFrameCount < LIVE_MAX_FRAMES) {
+            Engine.step(liveEntities, 0);
+            liveFrameCount++;
+            axNorm = liveEntities[0].x - 0.5;
+            ayNorm = liveEntities[0].y - 0.5;
+            bxNorm = liveEntities[1].x - 0.5;
+            byNorm = liveEntities[1].y - 0.5;
+            // Transition to PREDICTING if catch collision occurred
+            if (liveEntities[0].collision_flag === 'catch' ||
+                liveEntities[1].collision_flag === 'catch' ||
+                liveFrameCount >= LIVE_MAX_FRAMES) {
+              phase = PHASE.PREDICTING;
+              ballsVisible = false;
+              axNorm = ayNorm = bxNorm = byNorm = NaN;
+            }
+          } else {
+            phase = PHASE.PREDICTING;
+            ballsVisible = false;
+            axNorm = ayNorm = bxNorm = byNorm = NaN;
+          }
         } else {
-          // Frames exhausted → transition to PREDICTING
-          phase = PHASE.PREDICTING;
+          // PREDICTING — balls hidden
           ballsVisible = false;
           axNorm = ayNorm = bxNorm = byNorm = NaN;
         }
       } else {
-        // PREDICTING — balls hidden
-        ballsVisible = false;
-        axNorm = ayNorm = bxNorm = byNorm = NaN;
+        // ── Precomputed mode: read positions from path_data arrays ────────────
+        if (phase === PHASE.WAITING) {
+          // Frame 0 positions — frozen until Ball A clicked
+          axNorm = trial.path_data.ax[0];
+          ayNorm = trial.path_data.ay[0];
+          bxNorm = trial.path_data.bx[0];
+          byNorm = trial.path_data.by[0];
+        } else if (phase === PHASE.ANIMATING) {
+          if (triggeredFrame < totalFrames) {
+            axNorm = trial.path_data.ax[triggeredFrame];
+            ayNorm = trial.path_data.ay[triggeredFrame];
+            bxNorm = trial.path_data.bx[triggeredFrame];
+            byNorm = trial.path_data.by[triggeredFrame];
+            triggeredFrame++;
+          } else {
+            // Frames exhausted → transition to PREDICTING
+            phase = PHASE.PREDICTING;
+            ballsVisible = false;
+            axNorm = ayNorm = bxNorm = byNorm = NaN;
+          }
+        } else {
+          // PREDICTING — balls hidden
+          ballsVisible = false;
+          axNorm = ayNorm = bxNorm = byNorm = NaN;
+        }
       }
 
       // ── Render this frame ────────────────────────────────────────────────

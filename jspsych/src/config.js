@@ -59,4 +59,9 @@ export const CONFIG = {
   // ----- Data resource URLs (relative to index.html) -----
   PATHS_CSV_URL: 'resources/reduced_paths.csv',
   METADATA_CSV_URL: 'resources/trial_metadata.csv',
+
+  // ----- Physics mode -----
+  // 'precomputed' = replay CSV paths (Phase 1 behavior)
+  // 'live' = run JS engine per frame (Phase 2)
+  PHYSICS_MODE: 'precomputed',
 };
