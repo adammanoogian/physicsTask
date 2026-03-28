@@ -215,7 +215,7 @@ async function buildTimeline() {
     }
 
     // ── Physics trial ───────────────────────────────────────────────────
-    timeline.push({
+    const trialNode = {
       type: PhysicsTrialPlugin,
       trial_index:   i,
       path_number:   pathNumber,
@@ -226,8 +226,30 @@ async function buildTimeline() {
       ball_b_image:  'assets/ball_blue.png',
       canvas_width:  window.innerWidth,
       canvas_height: window.innerHeight,
+      mode:          CONFIG.PHYSICS_MODE,
       data: { trial_part: 'physics_trial' },
-    });
+    };
+
+    // Supply entity config when running in live mode
+    if (CONFIG.PHYSICS_MODE === 'live') {
+      trialNode.entity_config = {
+        cubeA: {
+          name: 'cubeA', diameter: cueSizeA,
+          startX: paths[pathNumber].ax[0] + 0.5,
+          startY: paths[pathNumber].ay[0] + 0.5,
+          startVx: 0, startVy: 0.01, types: 'kinematic',
+        },
+        cubeB: {
+          name: 'cubeB', diameter: cueSizeB,
+          startX: paths[pathNumber].bx[0] + 0.5,
+          startY: paths[pathNumber].by[0] + 0.5,
+          startVx: 0, startVy: 0, types: 'kinematic',
+        },
+        boundary: { restitution: 0.95, catch_side: 'top' },
+      };
+    }
+
+    timeline.push(trialNode);
 
     // ── Confidence slider ───────────────────────────────────────────────
     timeline.push(createConfidenceSlider(i));
