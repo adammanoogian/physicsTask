@@ -64,4 +64,25 @@ export const CONFIG = {
   // 'precomputed' = replay CSV paths (Phase 1 behavior)
   // 'live' = run JS engine per frame (Phase 2)
   PHYSICS_MODE: 'precomputed',
+
+  // ----- Feedback & scoring (Phase 3) -----
+  FEEDBACK: {
+    enabled: true,
+    show_score: true,
+    dual_endpoint: false,
+
+    // Scoring
+    score_max_per_trial: 100,
+    score_scale: 100,  // points = max(0, score_max - error * score_scale)
+
+    // Visuals
+    ghost_ball_color: '#ffffff',
+    ghost_ball_line_width: 2,
+    error_line_color: '#ff8800',
+    error_line_width: 2,
+    pa_endpoint_color: '#aaaaaa',
+    pv_endpoint_color: '#4488ff',
+  },
+
+  FULL_PATHS_CSV_URL: 'resources/full_paths.csv',
 };

@@ -182,3 +182,89 @@ export async function loadAllTrialData(pathsUrl, metadataUrl) {
   ]);
   return { paths, metadata };
 }
+
+/**
+ * Load and parse full_paths.csv into a per-trial path object.
+ *
+ * Full paths contain complete (unoccluded) trajectories — Ball B is visible for
+ * all frames, so the last row gives the true landing endpoint. Row count is
+ * typically 120 (not 300) and is NOT validated against CONFIG.NUM_FRAMES.
+ *
+ * Each trial index n (0–80) maps to an object with four arrays:
+ *   { ax, ay, bx, by }
+ *
+ * Expected column names in the CSV:
+ *   path<n>_objA_x, path<n>_objA_y, path<n>_objB_x, path<n>_objB_y
+ *
+ * @param {string} csvUrl - URL of full_paths.csv relative to index.html.
+ * @returns {Promise<Object.<number, {ax: number[], ay: number[], bx: number[], by: number[]}>>}
+ *   Object indexed 0–80; each value is a path data object.
+ * @throws {Error} On fetch failure or empty parse result.
+ */
+export async function loadFullPaths(csvUrl) {
+  const text = await fetchText(csvUrl);
+
+  const result = Papa.parse(text, {
+    header: true,
+    dynamicTyping: true,
+    skipEmptyLines: true,
+  });
+
+  if (!result.data || result.data.length === 0) {
+    throw new Error(
+      `CSV loader: parsed 0 rows from "${csvUrl}" — file may be empty or malformed`
+    );
+  }
+
+  /** @type {Object.<number, {ax: number[], ay: number[], bx: number[], by: number[]}>} */
+  const fullPaths = {};
+
+  for (let n = 0; n <= 80; n++) {
+    fullPaths[n] = {
+      ax: result.data.map(row => row[`path${n}_objA_x`]),
+      ay: result.data.map(row => row[`path${n}_objA_y`]),
+      bx: result.data.map(row => row[`path${n}_objB_x`]),
+      by: result.data.map(row => row[`path${n}_objB_y`]),
+    };
+  }
+
+  return fullPaths;
+}
+
+/**
+ * Extract the true landing endpoint of Ball B for each trial from full path data.
+ *
+ * Finds the last row where Ball B position is non-NaN and non-null — this is
+ * the true endpoint (where it actually lands, before any occlusion).
+ *
+ * @param {Object.<number, {ax: number[], ay: number[], bx: number[], by: number[]}>} fullPaths
+ *   Full path data as returned by loadFullPaths().
+ * @param {number} numTrials - Number of trials (e.g. CONFIG.NUM_TRIALS = 81).
+ * @returns {Array<{x: number, y: number}>}
+ *   Array indexed by trial number (0 to numTrials-1); each value is { x, y }
+ *   in PsychoPy height units. Falls back to { x: 0, y: 0 } if all values are NaN.
+ */
+export function extractTrueEndpoints(fullPaths, numTrials) {
+  const endpoints = [];
+
+  for (let n = 0; n < numTrials; n++) {
+    const trial = fullPaths[n];
+    let endpoint = { x: 0, y: 0 };
+
+    if (trial && trial.bx && trial.by) {
+      for (let f = trial.bx.length - 1; f >= 0; f--) {
+        const bx = trial.bx[f];
+        const by = trial.by[f];
+        if (bx !== null && bx !== undefined && !isNaN(bx) &&
+            by !== null && by !== undefined && !isNaN(by)) {
+          endpoint = { x: bx, y: by };
+          break;
+        }
+      }
+    }
+
+    endpoints.push(endpoint);
+  }
+
+  return endpoints;
+}
