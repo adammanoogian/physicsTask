@@ -7,6 +7,8 @@
  *   - config.js          — experiment constants (trial count, cue reminders, etc.)
  *   - csv-loader.js      — loads precomputed ball paths and trial metadata
  *   - physics-trial.js   — custom jsPsych canvas plugin + confidence slider helper
+ *   - feedback-trial.js  — post-trial accuracy feedback with ghost ball + score overlay
+ *   - score-tracker.js   — persistent score overlay on document.body
  *   - survey-trials.js   — loads and wraps all 7 SurveyJS JSON files
  *
  * No-bundler project: all jsPsych globals (initJsPsych, jsPsychPreload, etc.)
@@ -17,9 +19,10 @@
  *   → fullscreen (enter)
  *   → PIS → consent → demographics → PDI → SPQ-BRU → CAPE  (6 pre-task surveys)
  *   → instruction loop (up to CONFIG.MAX_INSTRUCTION_ATTEMPTS retries)
- *       [instructions screen → example trial → confidence slider → continue/retry prompt]
+ *       [instructions screen → example trial → confidence slider → [feedback] → continue/retry prompt]
  *   → 81 physics trials, each preceded by an optional cue reminder
- *       [optional cue reminder → physics trial → confidence slider]
+ *       [optional cue reminder → physics trial → [feedback] → confidence slider]
+ *   → [score summary screen]
  *   → debrief survey
  *   → fullscreen (exit)
  *
@@ -29,8 +32,10 @@
  */
 
 import { CONFIG } from './config.js';
-import { loadAllTrialData } from './utils/csv-loader.js';
+import { loadAllTrialData, loadFullPaths, extractTrueEndpoints } from './utils/csv-loader.js';
 import PhysicsTrialPlugin, { createConfidenceSlider } from './plugins/physics-trial.js';
+import FeedbackTrialPlugin, { createFeedbackTrial } from './plugins/feedback-trial.js';
+import { initScoreOverlay, hideScore, showScore, getTotal, getTrialCount } from './utils/score-tracker.js';
 // Surveys temporarily disabled for testing — uncomment when ready
 // import { initSurveyTrials } from './surveys/survey-trials.js';
 
@@ -78,6 +83,29 @@ async function buildTimeline() {
     CONFIG.PATHS_CSV_URL, CONFIG.METADATA_CSV_URL
   );
   // const { preTaskSurveys, debriefTrial } = await initSurveyTrials();
+
+  // ── Load full_paths.csv for precomputed true endpoints (feedback mode only) ─
+  // Falls back gracefully to null if CSV is absent — feedback-trial will then
+  // read true_endpoint_x/y from physics-trial.js jsPsych data at runtime.
+  let trueEndpoints = null;
+  if (CONFIG.FEEDBACK.enabled) {
+    try {
+      const fullPaths = await loadFullPaths(CONFIG.FULL_PATHS_CSV_URL);
+      trueEndpoints = extractTrueEndpoints(fullPaths, CONFIG.NUM_TRIALS);
+    } catch (err) {
+      console.warn(
+        'Feedback: Could not load full_paths.csv — true endpoints will be read from trial data ' +
+        '(live mode or fallback).',
+        err.message
+      );
+      // trueEndpoints remains null; createFeedbackTrial falls back to reading from previous trial data
+    }
+  }
+
+  // ── Initialise score overlay (hidden at first — shown when main trials start) ─
+  if (CONFIG.FEEDBACK.enabled && CONFIG.FEEDBACK.show_score) {
+    initScoreOverlay(false); // create hidden — will show when trials start
+  }
 
   const timeline = [];
 
@@ -152,6 +180,9 @@ async function buildTimeline() {
         data: { trial_part: 'example' },
       },
 
+      // ── Feedback after example trial (if enabled) ─────────────────────
+      ...(CONFIG.FEEDBACK.enabled ? [createFeedbackTrial(0, trueEndpoints, jsPsych)] : []),
+
       // ── Example confidence slider ──────────────────────────────────────
       createConfidenceSlider(0),
 
@@ -191,7 +222,22 @@ async function buildTimeline() {
   // For each trial index i (0–80):
   //   1. Optional cue reminder interstitial at CONFIG.CUE_REMINDER_TRIALS positions
   //   2. Physics trial (type: PhysicsTrialPlugin)
-  //   3. Confidence slider (createConfidenceSlider)
+  //   3. [Feedback trial (if enabled)]
+  //   4. Confidence slider (createConfidenceSlider)
+
+  // Show score overlay when main trials begin (zero-duration trial).
+  // Uses trial_duration: 1 with empty choices — avoids issues with jsPsych.NO_KEYS
+  // compatibility across versions, and 1 ms is imperceptible.
+  if (CONFIG.FEEDBACK.enabled && CONFIG.FEEDBACK.show_score) {
+    timeline.push({
+      type: jsPsychHtmlKeyboardResponse,
+      stimulus: '',
+      choices: [],
+      trial_duration: 1,
+      on_start: () => showScore(),
+      data: { trial_part: 'score_show' },
+    });
+  }
 
   for (let i = 0; i < CONFIG.NUM_TRIALS; i++) {
     // Resolve path number from metadata (metadata indexed by path_number).
@@ -251,8 +297,31 @@ async function buildTimeline() {
 
     timeline.push(trialNode);
 
+    // ── Feedback trial (if enabled) ─────────────────────────────────────
+    if (CONFIG.FEEDBACK.enabled) {
+      timeline.push(createFeedbackTrial(i, trueEndpoints, jsPsych));
+    }
+
     // ── Confidence slider ───────────────────────────────────────────────
     timeline.push(createConfidenceSlider(i));
+  }
+
+  // ── Score summary screen (if feedback enabled) ───────────────────────────
+  // Shown after all trials; hides the running score overlay first.
+  if (CONFIG.FEEDBACK.enabled) {
+    timeline.push({
+      type: jsPsychHtmlKeyboardResponse,
+      stimulus: () => `
+        <div style="text-align:center; padding:40px; color:#fff; background:#000; min-height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+          <h2 style="font-size:1.5em; margin-bottom:20px;">Your Score</h2>
+          <p style="font-size:3em; font-weight:bold; margin:20px 0;">${getTotal()} points</p>
+          <p style="font-size:1.1em; color:#aaa;">Across ${getTrialCount()} trials</p>
+          <p style="margin-top:40px; font-size:0.9em; color:#888;">Press Space to continue</p>
+        </div>`,
+      choices: [' '],
+      on_start: () => hideScore(),
+      data: { trial_part: 'score_summary' },
+    });
   }
 
   // ── Debrief survey ───────────────────────────────────────────────────────
@@ -260,9 +329,11 @@ async function buildTimeline() {
   // timeline.push(debriefTrial);
 
   // ── Exit fullscreen ──────────────────────────────────────────────────────
+  // Hide score overlay in case it's still visible (belt-and-suspenders).
   timeline.push({
     type: jsPsychFullscreen,
     fullscreen_mode: false,
+    on_start: () => { if (CONFIG.FEEDBACK.enabled) hideScore(); },
     data: { trial_part: 'fullscreen_exit' },
   });
 
