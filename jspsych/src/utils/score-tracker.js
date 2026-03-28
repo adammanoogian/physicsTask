@@ -19,6 +19,7 @@ import { CONFIG } from '../config.js';
 // ── Module state ──────────────────────────────────────────────────────────────
 let cumulativeScore = 0;
 let trialCount = 0;
+let currentStreak = 0;
 
 // ── Internal helper ───────────────────────────────────────────────────────────
 function getOverlay() {
@@ -73,19 +74,30 @@ export function initScoreOverlay(visible = true) {
  * @returns {number} Points earned this trial (0 to score_max_per_trial).
  */
 export function updateScore(errorDistanceNorm) {
-  const points = Math.max(
+  let points = Math.max(
     0,
     Math.round(
       CONFIG.FEEDBACK.score_max_per_trial - errorDistanceNorm * CONFIG.FEEDBACK.score_scale
     )
   );
 
+  // Streak bonus: consecutive close predictions earn extra points
+  if (errorDistanceNorm <= CONFIG.FEEDBACK.streak_threshold) {
+    currentStreak += 1;
+    if (currentStreak >= 2) {
+      points += CONFIG.FEEDBACK.streak_bonus * (currentStreak - 1);
+    }
+  } else {
+    currentStreak = 0;
+  }
+
   cumulativeScore += points;
   trialCount += 1;
 
   const overlay = getOverlay();
   if (overlay) {
-    overlay.textContent = `Score: ${cumulativeScore}`;
+    const streakText = currentStreak >= 2 ? `  🔥${currentStreak}` : '';
+    overlay.textContent = `Score: ${cumulativeScore}${streakText}`;
   }
 
   return points;

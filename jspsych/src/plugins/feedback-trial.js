@@ -123,9 +123,23 @@ class FeedbackTrialPlugin {
     const { px: truePx, py: truePy } =
       normToPixel(trial.true_endpoint_x, trial.true_endpoint_y, cw, ch);
 
+    // ── Compute error distance (needed for color-coded line) ─────────────────
+    const dx = trial.catch_x - trial.true_endpoint_x;
+    const dy = trial.catch_y - trial.true_endpoint_y;
+    const errorDistance = Math.sqrt(dx * dx + dy * dy);
+
+    // ── Distance-to-color: green (close) → yellow (moderate) → red (far) ──
+    function errorColor(dist) {
+      const thresholds = CONFIG.FEEDBACK.error_line_thresholds;
+      for (const t of thresholds) {
+        if (dist <= t.max) return t.color;
+      }
+      return CONFIG.FEEDBACK.error_line_color_far;
+    }
+
     // ── Draw dashed error line ───────────────────────────────────────────────
     ctx.save();
-    ctx.strokeStyle = CONFIG.FEEDBACK.error_line_color;
+    ctx.strokeStyle = errorColor(errorDistance);
     ctx.lineWidth   = CONFIG.FEEDBACK.error_line_width;
     ctx.setLineDash([8, 6]);
     ctx.beginPath();
@@ -200,11 +214,7 @@ class FeedbackTrialPlugin {
     ctx.stroke();
     ctx.restore();
 
-    // ── Compute error distance and scoring ────────────────────────────────────
-    const dx = trial.catch_x - trial.true_endpoint_x;
-    const dy = trial.catch_y - trial.true_endpoint_y;
-    const errorDistance = Math.sqrt(dx * dx + dy * dy);
-
+    // ── Scoring ──────────────────────────────────────────────────────────────
     let points = 0;
     if (CONFIG.FEEDBACK.show_score) {
       points = updateScore(errorDistance);

@@ -75,10 +75,18 @@ export const CONFIG = {
     score_max_per_trial: 100,
     score_scale: 100,  // points = max(0, score_max - error * score_scale)
 
+    // Streak bonuses
+    streak_threshold: 0.15,   // error distance <= this counts as "close" for streak
+    streak_bonus: 10,         // bonus points per consecutive close prediction
+
     // Visuals
     ghost_ball_color: '#ffffff',
     ghost_ball_line_width: 2,
-    error_line_color: '#ff8800',
+    error_line_thresholds: [
+      { max: 0.10, color: '#00ff00' },  // green — close
+      { max: 0.25, color: '#ffcc00' },  // yellow — moderate
+    ],
+    error_line_color_far: '#ff4444',     // red — far (beyond last threshold)
     error_line_width: 2,
     pa_endpoint_color: '#aaaaaa',
     pv_endpoint_color: '#4488ff',

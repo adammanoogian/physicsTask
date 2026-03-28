@@ -273,7 +273,7 @@ async function buildTimeline() {
       canvas_width:  window.innerWidth,
       canvas_height: window.innerHeight,
       mode:          CONFIG.PHYSICS_MODE,
-      data: { trial_part: 'physics_trial' },
+      data: { trial_part: 'physics_trial', trial_index: i },
     };
 
     // Supply entity config when running in live mode
