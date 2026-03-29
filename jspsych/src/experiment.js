@@ -36,6 +36,7 @@ import { loadAllTrialData, loadFullPaths, extractTrueEndpoints } from './utils/c
 import PhysicsTrialPlugin, { createConfidenceSlider } from './plugins/physics-trial.js';
 import FeedbackTrialPlugin, { createFeedbackTrial } from './plugins/feedback-trial.js';
 import { initScoreOverlay, hideScore, showScore, getTotal, getTrialCount } from './utils/score-tracker.js';
+import { generateDistractors } from './utils/distractor-generator.js';
 // Surveys temporarily disabled for testing — uncomment when ready
 // import { initSurveyTrials } from './surveys/survey-trials.js';
 
@@ -183,6 +184,58 @@ async function buildTimeline() {
       // ── Feedback after example trial (if enabled) ─────────────────────
       ...(CONFIG.FEEDBACK.enabled ? [createFeedbackTrial(0, trueEndpoints, jsPsych)] : []),
 
+      // ── Multi-object practice trial (if multi-object enabled in live mode) ─
+      ...(CONFIG.MULTI_OBJECT.enabled && CONFIG.PHYSICS_MODE === 'live' ? [{
+        type: PhysicsTrialPlugin,
+        trial_index: 0,
+        path_number:  metadata[0] ? (metadata[0].path_number ?? 0) : 0,
+        path_data:    paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0],
+        cue_size_a:   metadata[0] ? metadata[0].cueSizeA : CONFIG.CUE_SIZE_A,
+        cue_size_b:   metadata[0] ? metadata[0].cueSizeB : CONFIG.CUE_SIZE_B,
+        ball_a_image: 'assets/ball_red.png',
+        ball_b_image: 'assets/ball_blue.png',
+        canvas_width:  window.innerWidth,
+        canvas_height: window.innerHeight,
+        mode:          'live',
+        entity_config: {
+          cubeA: {
+            name: 'cubeA',
+            diameter: metadata[0] ? metadata[0].cueSizeA : CONFIG.CUE_SIZE_A,
+            startX: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.ax[0] ?? 0) + 0.5,
+            startY: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.ay[0] ?? 0) + 0.5,
+            startVx: 0, startVy: 0.01, types: 'kinematic',
+          },
+          cubeB: {
+            name: 'cubeB',
+            diameter: metadata[0] ? metadata[0].cueSizeB : CONFIG.CUE_SIZE_B,
+            startX: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.bx[0] ?? 0) + 0.5,
+            startY: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.by[0] ?? 0) + 0.5,
+            startVx: 0, startVy: 0, types: 'kinematic',
+          },
+          boundary: { restitution: 0.95, catch_side: 'top' },
+        },
+        distractor_configs: generateDistractors(
+          2,
+          CONFIG.MULTI_OBJECT.default_seed,
+          {
+            x: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.ax[0] ?? 0) + 0.5,
+            y: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.ay[0] ?? 0) + 0.5,
+            diameter: metadata[0] ? metadata[0].cueSizeA : CONFIG.CUE_SIZE_A,
+          },
+          {
+            x: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.bx[0] ?? 0) + 0.5,
+            y: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.by[0] ?? 0) + 0.5,
+            diameter: metadata[0] ? metadata[0].cueSizeB : CONFIG.CUE_SIZE_B,
+          },
+          {
+            diameter: CONFIG.MULTI_OBJECT.distractor_default_diameter,
+            density: CONFIG.MULTI_OBJECT.distractor_default_density,
+          }
+        ),
+        distractor_collision_enabled: true,
+        data: { trial_part: 'practice_multi_object' },
+      }] : []),
+
       // ── Example confidence slider ──────────────────────────────────────
       createConfidenceSlider(0),
 
@@ -216,6 +269,27 @@ async function buildTimeline() {
   };
 
   timeline.push(instructionBlock);
+
+  // ── Multi-object distractor instruction screen ───────────────────────────
+  // Shown only when MULTI_OBJECT.enabled = true, after the practice loop,
+  // before the main trials begin.
+  if (CONFIG.MULTI_OBJECT.enabled) {
+    timeline.push({
+      type: jsPsychHtmlKeyboardResponse,
+      stimulus: `
+        <div style="max-width:800px; margin:0 auto; text-align:left; padding:20px;">
+          <h2>New: Distractor Balls</h2>
+          <p>Some trials now include <strong style="color:#888888">grey balls</strong>.
+             These are <em>distractor balls</em> — they move around and bounce, but they
+             are not the target.</p>
+          <p>Your task is still the same: predict where the
+             <strong style="color:#4444ff">blue ball</strong> will land.</p>
+          <p>Press <strong>Space</strong> to continue.</p>
+        </div>`,
+      choices: [' '],
+      data: { trial_part: 'multi_object_instructions' },
+    });
+  }
 
   // ── Main trial block: 81 trials ──────────────────────────────────────────
   //
@@ -293,6 +367,29 @@ async function buildTimeline() {
         },
         boundary: { restitution: 0.95, catch_side: 'top' },
       };
+
+      // Wire distractor configs when multi-object mode is enabled
+      if (CONFIG.MULTI_OBJECT.enabled) {
+        const distractorSeed = CONFIG.MULTI_OBJECT.default_seed + i;
+        const ballAPos = {
+          x: paths[pathNumber].ax[0] + 0.5,
+          y: paths[pathNumber].ay[0] + 0.5,
+          diameter: cueSizeA,
+        };
+        const ballBPos = {
+          x: paths[pathNumber].bx[0] + 0.5,
+          y: paths[pathNumber].by[0] + 0.5,
+          diameter: cueSizeB,
+        };
+        trialNode.distractor_configs = generateDistractors(
+          2, distractorSeed, ballAPos, ballBPos,
+          {
+            diameter: CONFIG.MULTI_OBJECT.distractor_default_diameter,
+            density: CONFIG.MULTI_OBJECT.distractor_default_density,
+          }
+        );
+        trialNode.distractor_collision_enabled = trialMeta?.distractor_collision ?? true;
+      }
     }
 
     timeline.push(trialNode);
