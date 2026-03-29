@@ -93,4 +93,15 @@ export const CONFIG = {
   },
 
   FULL_PATHS_CSV_URL: 'resources/full_paths.csv',
+
+  // ----- Multi-object / distractor trials (Phase 4) -----
+  MULTI_OBJECT: {
+    enabled: false,
+    block_mode: 'interleaved',
+    distractor_color: '#888888',
+    distractor_default_diameter: 0.125,
+    distractor_default_density: 1.74,
+    default_seed: 42,
+    distractor_csv_url: null,
+  },
 };
