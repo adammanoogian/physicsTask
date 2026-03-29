@@ -22,7 +22,7 @@ import {
   hitTestCircle,
 } from '../utils/coordinates.js';
 import { CONFIG } from '../config.js';
-import { Engine, PhysicsEntity, Boundary, KINEMATIC } from '../engine/index.js';
+import { Engine, PhysicsEntity, Boundary, EntityManager, KINEMATIC } from '../engine/index.js';
 
 // ─── Trial phases ────────────────────────────────────────────────────────────
 const PHASE = Object.freeze({ WAITING: 'WAITING', ANIMATING: 'ANIMATING', PREDICTING: 'PREDICTING' });
@@ -99,6 +99,20 @@ class PhysicsTrialPlugin {
         type: jsPsych.ParameterType.OBJECT,
         default: null,
       },
+      /** Array of distractor configs. When non-empty, EntityManager is used instead of
+       *  manual entity construction. Each entry is a PhysicsEntity param object.
+       */
+      distractor_configs: {
+        type: jsPsych.ParameterType.OBJECT,
+        default: [],
+      },
+      /** When false, distractors pass through Ball A and Ball B (still collide with walls
+       *  and each other). Passed to EntityManager as distractor_collision_enabled.
+       */
+      distractor_collision_enabled: {
+        type: jsPsych.ParameterType.BOOL,
+        default: true,
+      },
     },
   };
 
@@ -148,15 +162,28 @@ class PhysicsTrialPlugin {
 
     // ── Live mode setup ───────────────────────────────────────────────────────
     let liveEntities = null;
+    let livePassthroughPairs = null;
     let liveFrameCount = 0;
     const LIVE_MAX_FRAMES = 120; // same as Python default
 
     if (trial.mode === 'live' && trial.entity_config) {
-      const cfg = trial.entity_config;
-      const cubeA = new PhysicsEntity(cfg.cubeA);
-      const cubeB = new PhysicsEntity(cfg.cubeB);
-      const boundary = new Boundary(cfg.boundary);
-      liveEntities = [cubeA, cubeB, boundary];
+      if (trial.distractor_configs && trial.distractor_configs.length > 0) {
+        // Multi-object: use EntityManager to build entities and passthrough pairs
+        const entityManager = new EntityManager({
+          ...trial.entity_config,
+          distractors: trial.distractor_configs,
+          distractor_collision_enabled: trial.distractor_collision_enabled,
+        });
+        liveEntities = entityManager.entities;
+        livePassthroughPairs = entityManager.passthroughPairs;
+      } else {
+        // Standard 2-ball: manual construction (backward compatible)
+        const cfg = trial.entity_config;
+        const cubeA = new PhysicsEntity(cfg.cubeA);
+        const cubeB = new PhysicsEntity(cfg.cubeB);
+        const boundary = new Boundary(cfg.boundary);
+        liveEntities = [cubeA, cubeB, boundary];
+      }
     }
 
     // ── Trial state ──────────────────────────────────────────────────────────
@@ -220,9 +247,22 @@ class PhysicsTrialPlugin {
     }
 
     // ────────────────────────────────────────────────────────────────────────
+    // Helper: draw a single distractor ball (grey circle, canvas arc)
+    // ────────────────────────────────────────────────────────────────────────
+    function drawDistractor(normX, normY, diameterNorm) {
+      if (normX === null || isNaN(normX) || normY === null || isNaN(normY)) return;
+      const { px, py } = normToPixel(normX, normY, cw, ch);
+      const radiusPx = normSizeToPixel(diameterNorm / 2, ch);
+      ctx.beginPath();
+      ctx.arc(px, py, radiusPx, 0, Math.PI * 2);
+      ctx.fillStyle = CONFIG.MULTI_OBJECT.distractor_color;
+      ctx.fill();
+    }
+
+    // ────────────────────────────────────────────────────────────────────────
     // Helper: full canvas render for one frame
     // ────────────────────────────────────────────────────────────────────────
-    function render(axNorm, ayNorm, bxNorm, byNorm, showBalls) {
+    function render(axNorm, ayNorm, bxNorm, byNorm, distractorPositions, showBalls) {
       // Black background
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, cw, ch);
@@ -233,6 +273,9 @@ class PhysicsTrialPlugin {
       if (showBalls) {
         drawBall(imgA, axNorm, ayNorm, halfAPx, sizeAPx);
         drawBall(imgB, bxNorm, byNorm, halfBPx, sizeBPx);
+        for (const dp of distractorPositions) {
+          drawDistractor(dp.x, dp.y, dp.diameter);
+        }
       }
     }
 
@@ -337,6 +380,7 @@ class PhysicsTrialPlugin {
       // ── Determine current ball positions and visibility ─────────────────
       let axNorm, ayNorm, bxNorm, byNorm;
       let ballsVisible = true;
+      let distractorPositions = [];
 
       if (trial.mode === 'live' && liveEntities) {
         // ── Live mode: positions computed by JS engine each frame ────────────
@@ -347,14 +391,34 @@ class PhysicsTrialPlugin {
           ayNorm = liveEntities[0].y - 0.5;
           bxNorm = liveEntities[1].x - 0.5;
           byNorm = liveEntities[1].y - 0.5;
+          // Show distractors at initial positions while waiting
+          if (liveEntities.length > 3) {
+            for (let d = 2; d < liveEntities.length - 1; d++) {
+              distractorPositions.push({
+                x: liveEntities[d].x - 0.5,
+                y: liveEntities[d].y - 0.5,
+                diameter: liveEntities[d].diameter,
+              });
+            }
+          }
         } else if (phase === PHASE.ANIMATING) {
           if (liveFrameCount < LIVE_MAX_FRAMES) {
-            Engine.step(liveEntities, 0);
+            Engine.step(liveEntities, 0, livePassthroughPairs);
             liveFrameCount++;
             axNorm = liveEntities[0].x - 0.5;
             ayNorm = liveEntities[0].y - 0.5;
             bxNorm = liveEntities[1].x - 0.5;
             byNorm = liveEntities[1].y - 0.5;
+            // Compute distractor positions (entities 2..N-2, boundary is last)
+            if (liveEntities.length > 3) {
+              for (let d = 2; d < liveEntities.length - 1; d++) {
+                distractorPositions.push({
+                  x: liveEntities[d].x - 0.5,
+                  y: liveEntities[d].y - 0.5,
+                  diameter: liveEntities[d].diameter,
+                });
+              }
+            }
             // Transition to PREDICTING if catch collision occurred
             if (liveEntities[0].collision_flag === 'catch' ||
                 liveEntities[1].collision_flag === 'catch' ||
@@ -365,6 +429,7 @@ class PhysicsTrialPlugin {
               phase = PHASE.PREDICTING;
               ballsVisible = false;
               axNorm = ayNorm = bxNorm = byNorm = NaN;
+              distractorPositions = []; // clear — distractors occlude with balls
             }
           } else {
             phase = PHASE.PREDICTING;
@@ -415,7 +480,7 @@ class PhysicsTrialPlugin {
       }
 
       // ── Render this frame ────────────────────────────────────────────────
-      render(axNorm, ayNorm, bxNorm, byNorm, ballsVisible);
+      render(axNorm, ayNorm, bxNorm, byNorm, distractorPositions, ballsVisible);
 
       // ── Convert mouse pixel position to normalized height units ──────────
       const { normX: mNormX, normY: mNormY } = pixelToNorm(mousePixelX, mousePixelY, cw, ch);
