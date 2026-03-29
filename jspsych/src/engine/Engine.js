@@ -14,12 +14,16 @@ export default class Engine {
      *
      * @param {Array} entities - List of PhysicsEntity and Boundary objects
      * @param {number} elapsed - Time elapsed (currently unused; fixed timestep only)
+     * @param {Set|null} passthroughPairs - Optional set of 'nameA:nameB' pair strings.
+     *   When provided, collision resolution is skipped for matching pairs.
+     *   Boundary collisions are NEVER skipped regardless of passthroughPairs.
+     *   Pass null (default) for identical behavior to pre-multi-object calls.
      *
      * CRITICAL iteration order (must match Python exactly):
      * Per entity: reset collision_flag → gravity (if dynamic) → move → detect+resolve all others
      * Do NOT separate position updates from collision detection into two passes.
      */
-    static step(entities, elapsed) {
+    static step(entities, elapsed, passthroughPairs = null) {
         // elapsed is unused — fixed timestep. Keep parameter for forward-compatibility.
         for (let i = 0; i < entities.length; i++) {
             const entity = entities[i];
@@ -38,6 +42,11 @@ export default class Engine {
                 // Build others: all entities except self (Python: del others[i])
                 const others = entities.filter((_, j) => j !== i);
                 for (const other of others) {
+                    // Skip collision resolution for passthrough pairs.
+                    // CRITICAL: !other.obj.includes(BOUND) — boundary collisions are NEVER skipped.
+                    if (passthroughPairs && !other.obj.includes(BOUND)) {
+                        if (passthroughPairs.has(`${entity.name}:${other.name}`)) continue;
+                    }
                     const [collision, collisionType] = CollisionDetector.detect(entity, other);
                     if (collision) {
                         entity.collision_flag = collisionType;

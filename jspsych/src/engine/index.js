@@ -27,3 +27,4 @@ export { default as CollisionDetector } from './CollisionDetector.js';
 export { default as OnBounce } from './OnBounce.js';
 export { default as solver } from './solver.js';
 export { default as Engine } from './Engine.js';
+export { default as EntityManager } from './EntityManager.js';
