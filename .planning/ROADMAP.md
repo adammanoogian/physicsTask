@@ -67,13 +67,13 @@ Plans:
 - [x] 03-02-PLAN.md -- Timeline wiring, config toggles, score summary, dual-endpoint support
 
 ### Phase 4: Multi-Object
-**Goal**: The experiment supports trials with more than two balls, enabling chain reaction and distractor paradigms
+**Goal**: The experiment supports trials with configurable grey distractor balls that physically interact with the Ball A / Ball B collision scene
 **Depends on**: Phase 2 (requires live JS engine for N-body simulation)
 **Requirements**: MOBJ-01, MOBJ-02, MOBJ-03, MOBJ-04, TRIAL-07
 **Success Criteria** (what must be TRUE):
-  1. A trial can render 3+ balls on screen, each with independent physics parameters (mass, size, manipulations), and per-object occlusion windows
-  2. Chain reaction trials work correctly — Ball A hits Ball B, Ball B hits Ball C, etc. — with collision detection between all entity pairs
-  3. Config presets produce valid trials for chain reaction, simultaneous approach, and distractor scenarios, matching the Python experiment design generator's skip criteria
+  1. A trial can render 3+ balls on screen — Ball A and B colored, plus N grey distractors with independent physics parameters, all occluding together
+  2. N-body collision detection works correctly between all entity pairs, with configurable distractor-to-A/B collision (on/off per trial)
+  3. DistractorGenerator produces valid, reproducible distractor configs from a seed, with overlap validation at frame 0, and CONFIG.MULTI_OBJECT controls the feature toggle
 **Plans**: 2 plans
 
 Plans:
