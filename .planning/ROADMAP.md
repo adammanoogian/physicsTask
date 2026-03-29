@@ -74,11 +74,11 @@ Plans:
   1. A trial can render 3+ balls on screen, each with independent physics parameters (mass, size, manipulations), and per-object occlusion windows
   2. Chain reaction trials work correctly — Ball A hits Ball B, Ball B hits Ball C, etc. — with collision detection between all entity pairs
   3. Config presets produce valid trials for chain reaction, simultaneous approach, and distractor scenarios, matching the Python experiment design generator's skip criteria
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 04-01: EntityManager and N-body collision engine
-- [ ] 04-02: Multi-object trial plugin and config presets
+- [ ] 04-01-PLAN.md -- EntityManager, Engine passthrough, DistractorGenerator, CONFIG.MULTI_OBJECT
+- [ ] 04-02-PLAN.md -- Physics-trial distractor rendering, experiment timeline wiring, instruction screen
 
 ## Progress
 
