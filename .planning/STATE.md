@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 ## Current Position
 
 Phase: 4 of 4 (Multi-Object)
-Plan: 0 of 2 in current phase
-Status: Ready to plan
-Last activity: 2026-03-28 — Phase 3 complete (2/2 plans, verified 4/4 must-haves, gap fixes applied)
+Plan: 1 of 2 in current phase
+Status: In progress
+Last activity: 2026-03-29 — Completed 04-01-PLAN.md (EntityManager, Engine passthrough, DistractorGenerator, CONFIG.MULTI_OBJECT)
 
-Progress: [██████████] 83% (10/12 plans)
+Progress: [███████████░] 92% (11/12 plans)
 
 ## Performance Metrics
 
@@ -30,9 +30,10 @@ Progress: [██████████] 83% (10/12 plans)
 | 01-precomputed-paths | 5/5 | 27 min | 5 min |
 | 02-live-physics-engine | 3/3 | 14 min | 4.7 min |
 | 03-feedback-reward | 2/2 | 6 min | 3 min |
+| 04-multi-object | 1/2 | 6 min (so far) | 6 min |
 
 **Recent Trend:**
-- Last 6 plans: 3 min, 3 min, 4 min, 7 min, 3 min, 3 min
+- Last 6 plans: 3 min, 4 min, 7 min, 3 min, 3 min, 6 min
 - Trend: fast execution, small focused plans
 
 *Updated after each plan completion*
@@ -82,6 +83,11 @@ Recent decisions affecting current work:
 - Zero-duration score_show trial uses trial_duration:1 with choices:[] (not jsPsych.NO_KEYS) for cross-version compatibility
 - Score summary stimulus is arrow function so getTotal()/getTrialCount() are evaluated at trial runtime not build time
 - CONFIG.FEEDBACK.dual_endpoint emits console.info (not warn) — dual_endpoint=true is expected state, not error
+- cubeB always at entities[1] — enforced in EntityManager constructor for true-endpoint capture
+- passthroughPairs defaults to null in Engine.step() — zero behavior change for existing 2-ball calls
+- Boundary collisions gated out of passthrough check via !other.obj.includes(BOUND) — distractors always bounce walls
+- mulberry32 PRNG chosen for seeded DistractorGenerator — 32-bit, no dependencies, identical output across JS environments
+- CONFIG.MULTI_OBJECT.enabled = false — no existing trial affected until plan 04-02 wires it in
 
 ### Pending Todos
 
@@ -93,6 +99,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-03-28
-Stopped at: Phase 3 complete and verified — feedback system, score tracking, streak bonuses, color-coded error lines
+Last session: 2026-03-29
+Stopped at: Completed 04-01-PLAN.md — EntityManager, Engine passthrough pairs, DistractorGenerator, CONFIG.MULTI_OBJECT
 Resume file: None
