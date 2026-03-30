@@ -220,6 +220,21 @@ class FeedbackTrialPlugin {
       points = updateScore(errorDistance);
     }
 
+    // ── Points earned and distance display ──────────────────────────────────
+    ctx.save();
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    if (CONFIG.FEEDBACK.show_score) {
+      ctx.fillStyle = errorColor(errorDistance);
+      ctx.font      = 'bold 28px sans-serif';
+      ctx.fillText(`+${points} points`, cw / 2, ch / 2 - 30);
+    }
+    ctx.fillStyle = '#aaaaaa';
+    ctx.font      = '14px sans-serif';
+    const distPct = (errorDistance * 100).toFixed(1);
+    ctx.fillText(`Distance: ${distPct}%`, cw / 2, ch / 2 + 10);
+    ctx.restore();
+
     // ── "Press any key to continue" prompt ────────────────────────────────────
     ctx.save();
     ctx.fillStyle  = '#ffffff';
