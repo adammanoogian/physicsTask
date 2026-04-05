@@ -15,8 +15,8 @@ export default class EntityManager {
      * @param {Object} config.cubeB         - PhysicsEntity params for Ball B
      * @param {Array}  config.distractors   - Array of PhysicsEntity params for distractors
      * @param {Object} config.boundary      - Boundary params (optional)
-     * @param {boolean} config.distractor_collision_enabled - When false, distractors
-     *   pass through cubeA and cubeB (but still collide with walls and each other)
+     * @param {boolean} config.distractor_collision_enabled - When true, distractors
+     *   collide with cubeA and cubeB. Distractors never collide with each other.
      */
     constructor(config) {
         this.cubeA = new PhysicsEntity({ name: 'cubeA', ...config.cubeA });
@@ -29,10 +29,19 @@ export default class EntityManager {
         // CRITICAL: cubeB always at index 1 for true-endpoint capture
         this.entities = [this.cubeA, this.cubeB, ...this.distractors, this.boundary];
 
-        // Build passthrough pairs for non-colliding distractor condition.
-        // Pairs are stored as 'nameA:nameB' strings in a Set for O(1) lookup.
+        // Build passthrough pairs. Stored as 'nameA:nameB' strings in a Set for O(1) lookup.
         // Boundary collisions are NEVER skipped — see Engine.step() gate.
         this.passthroughPairs = new Set();
+
+        // Distractors never collide with each other (always passthrough)
+        for (let i = 0; i < this.distractors.length; i++) {
+            for (let j = i + 1; j < this.distractors.length; j++) {
+                this.passthroughPairs.add(`${this.distractors[i].name}:${this.distractors[j].name}`);
+                this.passthroughPairs.add(`${this.distractors[j].name}:${this.distractors[i].name}`);
+            }
+        }
+
+        // When distractor_collision_enabled is false, distractors also pass through A and B
         if (config.distractor_collision_enabled === false) {
             for (const d of this.distractors) {
                 this.passthroughPairs.add(`${this.cubeA.name}:${d.name}`);

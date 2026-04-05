@@ -232,7 +232,7 @@ async function buildTimeline() {
             density: CONFIG.MULTI_OBJECT.distractor_default_density,
           }
         ),
-        distractor_collision_enabled: true,
+        distractor_collision_enabled: false,
         data: { trial_part: 'practice_multi_object' },
       }] : []),
 
@@ -388,7 +388,7 @@ async function buildTimeline() {
             density: CONFIG.MULTI_OBJECT.distractor_default_density,
           }
         );
-        trialNode.distractor_collision_enabled = trialMeta?.distractor_collision ?? true;
+        trialNode.distractor_collision_enabled = trialMeta?.distractor_collision ?? false;
       }
     }
 

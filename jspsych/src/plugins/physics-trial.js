@@ -106,12 +106,12 @@ class PhysicsTrialPlugin {
         type: jsPsych.ParameterType.OBJECT,
         default: [],
       },
-      /** When false, distractors pass through Ball A and Ball B (still collide with walls
-       *  and each other). Passed to EntityManager as distractor_collision_enabled.
+      /** When true, distractors collide with Ball A and Ball B.
+       *  Distractors never collide with each other. Passed to EntityManager.
        */
       distractor_collision_enabled: {
         type: jsPsych.ParameterType.BOOL,
-        default: true,
+        default: false,
       },
     },
   };
