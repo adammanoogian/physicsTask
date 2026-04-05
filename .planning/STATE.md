@@ -92,6 +92,7 @@ Recent decisions affecting current work:
 ### Pending Todos
 
 - Replace 'COMPLETION_CODE' placeholder in experiment.js on_finish with real Prolific completion code before deployment.
+- Fix feedback/reward for prediction distance (todo: 2026-04-05-fix-feedback-reward-distance.md)
 
 ### Blockers/Concerns
 
