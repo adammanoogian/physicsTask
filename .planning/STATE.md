@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 ## Current Position
 
 Phase: 4 of 4 (Multi-Object)
-Plan: 1 of 2 in current phase
-Status: In progress
-Last activity: 2026-03-29 — Completed 04-01-PLAN.md (EntityManager, Engine passthrough, DistractorGenerator, CONFIG.MULTI_OBJECT)
+Plan: 2 of 2 in current phase
+Status: Phase 4 complete — all phases complete
+Last activity: 2026-04-04 — Completed 04-02-PLAN.md (distractor rendering, timeline wiring, passthrough defaults)
 
-Progress: [███████████░] 92% (11/12 plans)
+Progress: [████████████] 100% (12/12 plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 10
-- Average duration: 5 min
-- Total execution time: ~0.58 hours
+- Total plans completed: 12
+- Average duration: 5.3 min
+- Total execution time: ~1.05 hours
 
 **By Phase:**
 
@@ -30,7 +30,7 @@ Progress: [███████████░] 92% (11/12 plans)
 | 01-precomputed-paths | 5/5 | 27 min | 5 min |
 | 02-live-physics-engine | 3/3 | 14 min | 4.7 min |
 | 03-feedback-reward | 2/2 | 6 min | 3 min |
-| 04-multi-object | 1/2 | 6 min (so far) | 6 min |
+| 04-multi-object | 2/2 | 14 min | 7 min |
 
 **Recent Trend:**
 - Last 6 plans: 3 min, 4 min, 7 min, 3 min, 3 min, 6 min
@@ -88,6 +88,11 @@ Recent decisions affecting current work:
 - Boundary collisions gated out of passthrough check via !other.obj.includes(BOUND) — distractors always bounce walls
 - mulberry32 PRNG chosen for seeded DistractorGenerator — 32-bit, no dependencies, identical output across JS environments
 - CONFIG.MULTI_OBJECT.enabled = false — no existing trial affected until plan 04-02 wires it in
+- drawDistractor inside showBalls block — distractors obey same occlusion gating as cubeA/cubeB
+- EntityManager activated only when CONFIG.MULTI_OBJECT.enabled; 2-ball manual path preserved for backward compatibility
+- Distractor-to-distractor and distractor-to-A/B passthrough both default to true — distractors are ghost objects
+- Per-trial distractor seed = default_seed + trial_index for reproducible per-trial variation without explicit per-trial seeds
+- Conditional timeline nodes use ...(flag ? [node] : []) spread pattern to avoid null artifacts in jsPsych
 
 ### Pending Todos
 
@@ -100,6 +105,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-03-29
-Stopped at: Completed 04-01-PLAN.md — EntityManager, Engine passthrough pairs, DistractorGenerator, CONFIG.MULTI_OBJECT
+Last session: 2026-04-04
+Stopped at: Completed 04-02-PLAN.md — distractor rendering, timeline wiring, passthrough defaults (all phases complete)
 Resume file: None
