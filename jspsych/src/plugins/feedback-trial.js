@@ -4,11 +4,16 @@
  * Custom jsPsych plugin that renders post-trial accuracy feedback on a canvas.
  *
  * Displays:
- *   - A dashed error line from the participant's click to the true endpoint
- *   - A ghost ball (outlined circle, no fill) at the true endpoint
- *   - An optional second ghost ball for dual-endpoint mode (PA vs PV)
+ *   - A ghost ball (outlined circle, no fill) at the feedback endpoint
+ *   - A dashed error line from the participant's prediction to the ghost ball
  *   - A "+" crosshair marker at the participant's click position
+ *   - Points earned and error distance
  *   - Updates the persistent score overlay via score-tracker.js
+ *
+ * The feedback endpoint is determined by CONFIG.FEEDBACK.endpoint_mode:
+ *   'pv'     — physics-violating Ball B endpoint (default)
+ *   'pa'     — physics-aligned endpoint (requires pa_endpoint data)
+ *   'custom' — PV endpoint shifted by CONFIG.FEEDBACK.custom_endpoint_offset
  *
  * The trial ends when the participant presses any key.
  *
@@ -39,25 +44,15 @@ class FeedbackTrialPlugin {
         type: jsPsych.ParameterType.FLOAT,
         default: 0,
       },
-      /** True endpoint x of Ball B in norm coordinates. */
-      true_endpoint_x: {
+      /** Feedback endpoint x in norm coordinates (resolved by createFeedbackTrial). */
+      feedback_endpoint_x: {
         type: jsPsych.ParameterType.FLOAT,
         default: 0,
       },
-      /** True endpoint y of Ball B in norm coordinates. */
-      true_endpoint_y: {
+      /** Feedback endpoint y in norm coordinates (resolved by createFeedbackTrial). */
+      feedback_endpoint_y: {
         type: jsPsych.ParameterType.FLOAT,
         default: 0,
-      },
-      /** PA (physical appearance) endpoint x for dual-endpoint mode. null = not used. */
-      pa_endpoint_x: {
-        type: jsPsych.ParameterType.FLOAT,
-        default: null,
-      },
-      /** PA (physical appearance) endpoint y for dual-endpoint mode. null = not used. */
-      pa_endpoint_y: {
-        type: jsPsych.ParameterType.FLOAT,
-        default: null,
       },
       /** Ball diameter in height units (used to compute ghost ball radius). */
       ball_diameter: {
@@ -103,7 +98,7 @@ class FeedbackTrialPlugin {
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, cw, ch);
 
-    // ── Draw catch zone (replicate pattern from physics-trial.js) ────────────
+    // ── Draw catch zone ──────────────────────────────────────────────────────
     const CZ = CONFIG.CATCH_ZONE;
     const leftNorm  = CZ.x - CZ.w / 2;
     const topNorm   = CZ.y + CZ.h / 2;
@@ -120,12 +115,12 @@ class FeedbackTrialPlugin {
     // ── Convert key positions to pixels ─────────────────────────────────────
     const { px: catchPx, py: catchPy } =
       normToPixel(trial.catch_x, trial.catch_y, cw, ch);
-    const { px: truePx, py: truePy } =
-      normToPixel(trial.true_endpoint_x, trial.true_endpoint_y, cw, ch);
+    const { px: endPx, py: endPy } =
+      normToPixel(trial.feedback_endpoint_x, trial.feedback_endpoint_y, cw, ch);
 
-    // ── Compute error distance (needed for color-coded line) ─────────────────
-    const dx = trial.catch_x - trial.true_endpoint_x;
-    const dy = trial.catch_y - trial.true_endpoint_y;
+    // ── Compute error distance (height units) ───────────────────────────────
+    const dx = trial.catch_x - trial.feedback_endpoint_x;
+    const dy = trial.catch_y - trial.feedback_endpoint_y;
     const errorDistance = Math.sqrt(dx * dx + dy * dy);
 
     // ── Distance-to-color: green (close) → yellow (moderate) → red (far) ──
@@ -137,75 +132,34 @@ class FeedbackTrialPlugin {
       return CONFIG.FEEDBACK.error_line_color_far;
     }
 
-    // ── Draw dashed error line ───────────────────────────────────────────────
+    // ── Draw dashed error line from prediction to endpoint ───────────────────
     ctx.save();
     ctx.strokeStyle = errorColor(errorDistance);
     ctx.lineWidth   = CONFIG.FEEDBACK.error_line_width;
     ctx.setLineDash([8, 6]);
     ctx.beginPath();
     ctx.moveTo(catchPx, catchPy);
-    ctx.lineTo(truePx, truePy);
+    ctx.lineTo(endPx, endPy);
     ctx.stroke();
     ctx.restore();
 
-    // ── Ghost ball radius in pixels ──────────────────────────────────────────
+    // ── Draw ghost ball (outlined circle, no fill) at feedback endpoint ──────
     const ghostRadiusPx = normSizeToPixel(trial.ball_diameter / 2, ch);
 
-    // ── Draw ghost ball (outlined circle, no fill) ────────────────────────────
-    // In dual-endpoint mode, the PV ball uses pv_endpoint_color instead of ghost_ball_color.
-    const pvColor = (trial.pa_endpoint_x !== null && trial.pa_endpoint_y !== null)
-      ? CONFIG.FEEDBACK.pv_endpoint_color
-      : CONFIG.FEEDBACK.ghost_ball_color;
-
     ctx.save();
-    ctx.strokeStyle = pvColor;
+    ctx.strokeStyle = CONFIG.FEEDBACK.ghost_ball_color;
     ctx.lineWidth   = CONFIG.FEEDBACK.ghost_ball_line_width;
     ctx.beginPath();
-    ctx.arc(truePx, truePy, ghostRadiusPx, 0, Math.PI * 2);
+    ctx.arc(endPx, endPy, ghostRadiusPx, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 
-    // ── Draw ghost ball label in dual-endpoint mode ───────────────────────────
-    // In dual-endpoint mode, label the PV ghost ball with "PV" below it.
-    if (trial.pa_endpoint_x !== null && trial.pa_endpoint_y !== null) {
-      ctx.save();
-      ctx.fillStyle    = pvColor;
-      ctx.font         = '10px sans-serif';
-      ctx.textAlign    = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillText('PV', truePx, truePy + ghostRadiusPx + 3);
-      ctx.restore();
-    }
-
-    // ── Draw PA endpoint ghost ball (dual-endpoint mode only) ─────────────────
-    if (trial.pa_endpoint_x !== null && trial.pa_endpoint_y !== null) {
-      const { px: paPx, py: paPy } =
-        normToPixel(trial.pa_endpoint_x, trial.pa_endpoint_y, cw, ch);
-
-      ctx.save();
-      ctx.strokeStyle = CONFIG.FEEDBACK.pa_endpoint_color;
-      ctx.lineWidth   = CONFIG.FEEDBACK.ghost_ball_line_width;
-      ctx.beginPath();
-      ctx.arc(paPx, paPy, ghostRadiusPx, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-
-      // Label the PA ghost ball
-      ctx.save();
-      ctx.fillStyle    = CONFIG.FEEDBACK.pa_endpoint_color;
-      ctx.font         = '10px sans-serif';
-      ctx.textAlign    = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillText('PA', paPx, paPy + ghostRadiusPx + 3);
-      ctx.restore();
-    }
-
-    // ── Draw "+" crosshair at participant's click position ────────────────────
+    // ── Draw "+" crosshair at participant's prediction ───────────────────────
     const ARM = 8; // arm length in pixels
     ctx.save();
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth   = 2;
-    ctx.setLineDash([]); // solid
+    ctx.setLineDash([]);
     ctx.beginPath();
     ctx.moveTo(catchPx - ARM, catchPy);
     ctx.lineTo(catchPx + ARM, catchPy);
@@ -248,19 +202,19 @@ class FeedbackTrialPlugin {
     function onKeyDown() {
       document.removeEventListener('keydown', onKeyDown);
       this.jsPsych.finishTrial({
-        trial_part:       'feedback',
-        trial_index:      trial.trial_index,
-        feedback_rt:      performance.now() - trialStartTime,
-        points_earned:    points,
-        error_distance:   errorDistance,
-        catch_x:          trial.catch_x,
-        catch_y:          trial.catch_y,
-        true_endpoint_x:  trial.true_endpoint_x,
-        true_endpoint_y:  trial.true_endpoint_y,
+        trial_part:           'feedback',
+        trial_index:          trial.trial_index,
+        feedback_rt:          performance.now() - trialStartTime,
+        points_earned:        points,
+        error_distance:       errorDistance,
+        catch_x:              trial.catch_x,
+        catch_y:              trial.catch_y,
+        feedback_endpoint_x:  trial.feedback_endpoint_x,
+        feedback_endpoint_y:  trial.feedback_endpoint_y,
+        endpoint_mode:        CONFIG.FEEDBACK.endpoint_mode,
       });
     }
 
-    // Bind so `this` resolves to the plugin instance inside the closure
     document.addEventListener('keydown', onKeyDown.bind(this));
   }
 }
@@ -270,43 +224,68 @@ export default FeedbackTrialPlugin;
 // ─────────────────────────────────────────────────────────────────────────────
 // createFeedbackTrial helper
 //
-// Builds a jsPsych trial definition for FeedbackTrialPlugin using lazy (function)
-// parameters so that catch_x/catch_y are read from the previous physics trial's
-// data at timeline execution time — not when the timeline is built.
+// Builds a jsPsych trial definition for FeedbackTrialPlugin. Resolves which
+// endpoint to show based on CONFIG.FEEDBACK.endpoint_mode:
+//   'pv'     — PV endpoint from full_paths.csv or live engine data (default)
+//   'pa'     — PA endpoint from full_paths_aligned.csv (future)
+//   'custom' — PV endpoint shifted by custom_endpoint_offset
+//
+// catch_x/y use lazy (function) parameters so values are read from the
+// previous physics trial's jsPsych data at execution time.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
  * Build a feedback trial node for a given trial index.
  *
- * catch_x and catch_y are read lazily from the preceding physics trial's jsPsych
- * data at execution time, so the timeline can be built before the experiment runs.
- *
- * true_endpoint_x/y is sourced from `trueEndpoints[trialIndex]` if provided
- * (precomputed from full_paths.csv), or falls back to the previous physics trial's
- * true_endpoint_x/true_endpoint_y (populated in live mode by physics-trial.js).
- *
  * @param {number} trialIndex - 0-based trial index.
  * @param {Array<{x: number, y: number}>|null} trueEndpoints
- *   Pre-extracted true endpoints from full_paths.csv, or null to use live data.
+ *   Pre-extracted PV endpoints from full_paths.csv, or null to use live data.
+ * @param {Array<{x: number, y: number}>|null} paEndpoints
+ *   Pre-extracted PA endpoints from full_paths_aligned.csv, or null.
  * @param {object} jsPsychInstance - The running jsPsych instance.
  * @returns {object} jsPsych trial definition object.
  */
-export function createFeedbackTrial(trialIndex, trueEndpoints, jsPsychInstance) {
-  // DUAL-ENDPOINT NOTE: When full_paths_aligned.csv is generated (containing
-  // path{n}_objD_x / path{n}_objD_y columns for physics-aligned Ball B),
-  // load it here and pass pa_endpoint_x/y. For now, dual_endpoint config
-  // flag is supported but shows only the PV endpoint until aligned CSV exists.
-  //
-  // In dual-endpoint mode, the plugin renders TWO labeled ghost balls:
-  //   PV (physics-violating) — uses CONFIG.FEEDBACK.pv_endpoint_color (blue)
-  //   PA (physics-aligned)   — uses CONFIG.FEEDBACK.pa_endpoint_color (grey)
-  // When pa_endpoint_x is null (current default), it renders a single white ghost ball.
+export function createFeedbackTrial(trialIndex, trueEndpoints, paEndpoints, jsPsychInstance) {
+  const mode = CONFIG.FEEDBACK.endpoint_mode;
 
-  if (CONFIG.FEEDBACK.dual_endpoint) {
-    console.info(
-      `createFeedbackTrial [${trialIndex}]: Dual-endpoint mode enabled but PA endpoint data ` +
-      'not yet available. Requires full_paths_aligned.csv. Rendering single PV endpoint.'
-    );
+  // Resolve the PV endpoint (physics-violating Ball B trajectory)
+  const pvEndpointX = trueEndpoints && trueEndpoints[trialIndex] !== undefined
+    ? trueEndpoints[trialIndex].x
+    : () => {
+        const rows = jsPsychInstance.data.get()
+          .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
+          .last(1).values();
+        return rows[0]?.true_endpoint_x ?? 0;
+      };
+  const pvEndpointY = trueEndpoints && trueEndpoints[trialIndex] !== undefined
+    ? trueEndpoints[trialIndex].y
+    : () => {
+        const rows = jsPsychInstance.data.get()
+          .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
+          .last(1).values();
+        return rows[0]?.true_endpoint_y ?? 0;
+      };
+
+  // Resolve feedback endpoint based on mode
+  let feedbackX, feedbackY;
+
+  if (mode === 'pa' && paEndpoints && paEndpoints[trialIndex] !== undefined) {
+    feedbackX = paEndpoints[trialIndex].x;
+    feedbackY = paEndpoints[trialIndex].y;
+  } else if (mode === 'custom') {
+    const offset = CONFIG.FEEDBACK.custom_endpoint_offset;
+    // For static PV values, apply offset directly; for lazy functions, wrap in a new function
+    if (typeof pvEndpointX === 'function') {
+      feedbackX = () => pvEndpointX() + offset.x;
+      feedbackY = () => pvEndpointY() + offset.y;
+    } else {
+      feedbackX = pvEndpointX + offset.x;
+      feedbackY = pvEndpointY + offset.y;
+    }
+  } else {
+    // Default: 'pv' mode (or 'pa' without data falls back to PV)
+    feedbackX = pvEndpointX;
+    feedbackY = pvEndpointY;
   }
 
   return {
@@ -324,28 +303,8 @@ export function createFeedbackTrial(trialIndex, trueEndpoints, jsPsychInstance) 
         .last(1).values();
       return rows[0]?.catch_y ?? 0;
     },
-    true_endpoint_x: trueEndpoints && trueEndpoints[trialIndex] !== undefined
-      // Precomputed mode: static value read from full_paths.csv at timeline build time
-      ? trueEndpoints[trialIndex].x
-      // Live mode: lazy function reads from previous physics trial's jsPsych data at runtime
-      : () => {
-          const rows = jsPsychInstance.data.get()
-            .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
-            .last(1).values();
-          return rows[0]?.true_endpoint_x ?? 0;
-        },
-    true_endpoint_y: trueEndpoints && trueEndpoints[trialIndex] !== undefined
-      ? trueEndpoints[trialIndex].y
-      : () => {
-          const rows = jsPsychInstance.data.get()
-            .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
-            .last(1).values();
-          return rows[0]?.true_endpoint_y ?? 0;
-        },
-    // PA (physics-aligned) endpoint: null until full_paths_aligned.csv is available.
-    // Plugin gracefully falls back to single-ball mode when these are null.
-    pa_endpoint_x: null,
-    pa_endpoint_y: null,
+    feedback_endpoint_x: feedbackX,
+    feedback_endpoint_y: feedbackY,
     canvas_width:  window.innerWidth,
     canvas_height: window.innerHeight,
     data: {

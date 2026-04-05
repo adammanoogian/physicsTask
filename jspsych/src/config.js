@@ -63,13 +63,22 @@ export const CONFIG = {
   // ----- Physics mode -----
   // 'precomputed' = replay CSV paths (Phase 1 behavior)
   // 'live' = run JS engine per frame (Phase 2)
-  PHYSICS_MODE: 'precomputed',
+  PHYSICS_MODE: 'live',
 
   // ----- Feedback & scoring (Phase 3) -----
   FEEDBACK: {
     enabled: true,
     show_score: true,
-    dual_endpoint: false,
+
+    // Which endpoint to show as the "correct answer" ghost ball.
+    // 'pv'     = physics-violating trajectory endpoint (manipulated Ball B from full_paths.csv)
+    // 'pa'     = physics-aligned endpoint (true physics, requires full_paths_aligned.csv)
+    // 'custom' = PV endpoint shifted by custom_endpoint_offset (for false-feedback studies)
+    endpoint_mode: 'pv',
+
+    // Offset applied to PV endpoint when endpoint_mode is 'custom' (height units).
+    // Positive x = shift right, positive y = shift up.
+    custom_endpoint_offset: { x: 0, y: 0 },
 
     // Scoring
     score_max_per_trial: 100,
@@ -88,15 +97,13 @@ export const CONFIG = {
     ],
     error_line_color_far: '#ff4444',     // red — far (beyond last threshold)
     error_line_width: 2,
-    pa_endpoint_color: '#aaaaaa',
-    pv_endpoint_color: '#4488ff',
   },
 
   FULL_PATHS_CSV_URL: 'resources/full_paths.csv',
 
   // ----- Multi-object / distractor trials (Phase 4) -----
   MULTI_OBJECT: {
-    enabled: false,
+    enabled: true,
     block_mode: 'interleaved',
     distractor_color: '#888888',
     distractor_default_diameter: 0.125,

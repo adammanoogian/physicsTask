@@ -182,7 +182,7 @@ async function buildTimeline() {
       },
 
       // ── Feedback after example trial (if enabled) ─────────────────────
-      ...(CONFIG.FEEDBACK.enabled ? [createFeedbackTrial(0, trueEndpoints, jsPsych)] : []),
+      ...(CONFIG.FEEDBACK.enabled ? [createFeedbackTrial(0, trueEndpoints, null, jsPsych)] : []),
 
       // ── Multi-object practice trial (if multi-object enabled in live mode) ─
       ...(CONFIG.MULTI_OBJECT.enabled && CONFIG.PHYSICS_MODE === 'live' ? [{
@@ -396,7 +396,7 @@ async function buildTimeline() {
 
     // ── Feedback trial (if enabled) ─────────────────────────────────────
     if (CONFIG.FEEDBACK.enabled) {
-      timeline.push(createFeedbackTrial(i, trueEndpoints, jsPsych));
+      timeline.push(createFeedbackTrial(i, trueEndpoints, null, jsPsych));
     }
 
     // ── Confidence slider ───────────────────────────────────────────────
