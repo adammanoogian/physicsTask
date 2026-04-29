@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-03-27)
 
 **Core value:** JS physics engine must produce numerically identical trajectories to Python engine
-**Current focus:** Phase 4 — Multi-Object
+**Current focus:** Phase 5 — Feedback Bias Manipulation (added 2026-04-29)
 
 ## Current Position
 
-Phase: 4 of 4 (Multi-Object)
-Plan: 2 of 2 in current phase
-Status: Phase 4 complete — all phases complete
-Last activity: 2026-04-04 — Completed 04-02-PLAN.md (distractor rendering, timeline wiring, passthrough defaults)
+Phase: 5 of 5 (Feedback Bias Manipulation)
+Plan: 0 of 0 in current phase (not yet planned)
+Status: Phases 1-4 complete; Phase 5 added, awaiting /gsd:plan-phase 5
+Last activity: 2026-04-29 — Added Phase 5 to roadmap (feedback bias manipulation, reward verification)
 
-Progress: [████████████] 100% (12/12 plans)
+Progress: [████████████░] 12/12 prior-phase plans (Phase 5 plans TBD)
 
 ## Performance Metrics
 
@@ -97,7 +97,11 @@ Recent decisions affecting current work:
 ### Pending Todos
 
 - Replace 'COMPLETION_CODE' placeholder in experiment.js on_finish with real Prolific completion code before deployment.
-- Fix feedback/reward for prediction distance (todo: 2026-04-05-fix-feedback-reward-distance.md)
+- Fix feedback/reward for prediction distance (todo: 2026-04-05-fix-feedback-reward-distance.md) — likely subsumed by Phase 5
+
+### Roadmap Evolution
+
+- 2026-04-29: Phase 5 added — Feedback Bias Manipulation. Goal: load PA endpoints, add bias-scalar feedback mode (PV ↔ PA interpolation), verify feedback display and reward tally end-to-end. Driven by experimenter need to manipulate whether feedback aligns with the manipulated stimulus or the underlying physics.
 
 ### Blockers/Concerns
 
@@ -105,6 +109,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-04
-Stopped at: Completed 04-02-PLAN.md — distractor rendering, timeline wiring, passthrough defaults (all phases complete)
+Last session: 2026-04-29
+Stopped at: Added Phase 5 to roadmap — feedback bias manipulation. Awaiting /gsd:plan-phase 5.
 Resume file: None

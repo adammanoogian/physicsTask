@@ -14,6 +14,7 @@ This roadmap delivers a jsPsych 7.x web experiment that replicates the existing 
 - [x] **Phase 2: Live Physics Engine** - JS engine port validated against Python to +/-0.001 tolerance
 - [x] **Phase 3: Feedback & Reward** - Post-trial feedback visualization and scoring system
 - [x] **Phase 4: Multi-Object** - N-ball extension with independent physics per entity
+- [ ] **Phase 5: Feedback Bias Manipulation** - PA endpoint loading, bias-scalar feedback mode, reward verification
 
 ## Phase Details
 
@@ -80,10 +81,31 @@ Plans:
 - [x] 04-01-PLAN.md -- EntityManager, Engine passthrough, DistractorGenerator, CONFIG.MULTI_OBJECT
 - [x] 04-02-PLAN.md -- Physics-trial distractor rendering, experiment timeline wiring, instruction screen
 
+### Phase 5: Feedback Bias Manipulation
+
+**Goal:** [To be planned] — Generate physics-aligned (PA) endpoints, add a bias-scalar feedback mode that interpolates between stimulus-aligned (PV) and PA endpoints, verify feedback display and reward tally end-to-end, and expose per-block / per-trial config so the experimenter can manipulate how truthful the feedback is relative to what the participant actually saw.
+**Depends on:** Phase 2 (Python engine for PA generation), Phase 3 (feedback plugin and config block)
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd:plan-phase 5 to break down)
+
+**Details:**
+[To be added during planning]
+
+**Scope notes (from /gsd:add-phase context):**
+1. Show feedback — verify Phase 3 wiring works end-to-end in a live browser session
+2. Show & tally rewards across trials — verify score overlay, streak logic, and summary screen
+3. Manipulate feedback type:
+   - Stimulus-aligned (PV, current default) — endpoint matches the manipulated trajectory the participant actually saw
+   - Physics-aligned (PA) — endpoint matches what the un-manipulated physics would have produced (currently non-functional: requires `full_paths_aligned.csv`)
+   - Biased toward/away from PA — `endpoint = PV + bias × (PA - PV)`; bias=0 ⇒ PV, bias=1 ⇒ PA, values outside [0,1] exaggerate or invert
+4. Resolve pending todo `2026-04-05-fix-feedback-reward-distance.md`
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 4
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -91,3 +113,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 | 2. Live Physics Engine | 3/3 | Complete | 2026-03-28 |
 | 3. Feedback & Reward | 2/2 | Complete | 2026-03-28 |
 | 4. Multi-Object | 2/2 | Complete | 2026-04-05 |
+| 5. Feedback Bias Manipulation | 0/0 | Not planned | -- |
