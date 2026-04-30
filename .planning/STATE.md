@@ -113,6 +113,7 @@ Recent decisions affecting current work:
 ### Pending Todos
 
 - Replace 'COMPLETION_CODE' placeholder in experiment.js on_finish with real Prolific completion code before deployment.
+- Fix two-ball launch trial type in jsPsych (todo: 2026-04-30-fix-two-ball-launch-jspsych.md) — discovered during Phase 5 UAT scoping; deferred until after Phase 5 verification.
 - ~~Fix feedback/reward for prediction distance (todo: 2026-04-05-fix-feedback-reward-distance.md)~~ — RESOLVED 2026-04-30 via Phase 5 Plan 05-02; todo migrated to .planning/todos/completed/
 
 ### Roadmap Evolution
