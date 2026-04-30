@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 ## Current Position
 
 Phase: 5 of 5 (Feedback Bias Manipulation)
-Plan: 2 of 3 in current phase
-Status: In progress — 05-01 (Python PA generator) and 05-03 (UAT scaffold) complete; 05-02 (JS bias wiring) pending
-Last activity: 2026-04-30 — Completed 05-01-PLAN.md (Python PA generator)
+Plan: 3 of 3 in current phase
+Status: Phase complete — all 3 plans (PA generator, JS bias wiring, UAT scaffold) done; awaiting `/gsd:verify-phase 5` for manual UAT
+Last activity: 2026-04-30 — Completed 05-02-PLAN.md (JS bias wiring)
 
-Progress: [██████████████░] 14/15 plans (93%)
+Progress: [███████████████] 15/15 plans (100%)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 14
-- Average duration: 5.2 min
-- Total execution time: ~1.22 hours
+- Total plans completed: 15
+- Average duration: 5.3 min
+- Total execution time: ~1.32 hours
 
 **By Phase:**
 
@@ -31,10 +31,10 @@ Progress: [██████████████░] 14/15 plans (93%)
 | 02-live-physics-engine | 3/3 | 14 min | 4.7 min |
 | 03-feedback-reward | 2/2 | 6 min | 3 min |
 | 04-multi-object | 2/2 | 14 min | 7 min |
-| 05-feedback-bias-manipulation | 2/3 | 14 min | 7 min |
+| 05-feedback-bias-manipulation | 3/3 | 20 min | 6.7 min |
 
 **Recent Trend:**
-- Last 6 plans: 7 min, 3 min, 3 min, 6 min, 5 min, 9 min
+- Last 6 plans: 3 min, 3 min, 6 min, 5 min, 9 min, 6 min
 - Trend: fast execution, small focused plans
 
 *Updated after each plan completion*
@@ -100,24 +100,34 @@ Recent decisions affecting current work:
 - feedback_bias defaults to 0 in run_from_config metadata writer (Phase 3 PV-feedback behaviour preserved exactly)
 - feedback_bias column appended last in trial_metadata.csv so hand-edited values survive Excel column-reorder surprises
 - full_paths_aligned.csv generated standalone from physics_dev/data/task_v5/batch_data.npy (the verified source of shipped full_paths.csv) rather than regenerating PV from scratch — preserves participant-tested PV reference
+- Phase 5 bias-scalar formula `feedback_endpoint = PV + bias × (PA - PV)` replaces Phase 3's three-way endpoint_mode switch — single formula, real-valued, no clamping
+- endpoint_mode and custom_endpoint_offset removed cleanly from CONFIG and entire jspsych/src tree — no back-compat shim; default_bias=0 reproduces endpoint_mode='pv' exactly
+- CONFIG.FEEDBACK.reward_target ('displayed' | 'pv' | 'pa') routes BOTH score and streak via single scoringDistance variable in feedback-trial.js trial() method
+- Honest scoring invariant: Distance label uses scoringDistance (not displayedDistance) so the % shown matches the points awarded under any reward_target
+- Error line color and points color continue to use displayedDistance — UX cue tied to the visible line, decoupled from scoring
+- Distance label normalised to screen diagonal via Math.hypot(aspectRatio, 1) — bounded 0-100% for any in-canvas click; resolves 2026-04-05-fix-feedback-reward-distance todo
+- Feedback finishTrial schema break: removed legacy error_distance and endpoint_mode fields; added displayed_distance, scoring_distance, reward_target, feedback_bias, and four endpoint coords. Phase 3 outputs predate this rename.
+- PA-CSV-missing fallback: paX collapses to pvX when paEndpoints null/undefined — formula degrades silently to bias=0 effective, console.warn but no crash, no NaN
+- createFeedbackTrial uses both eager (static numeric) and lazy (closure-wrapped) bias formula paths — eager for precomputed CSV endpoints, lazy for live-mode trials reading from jsPsych data at runtime
 
 ### Pending Todos
 
 - Replace 'COMPLETION_CODE' placeholder in experiment.js on_finish with real Prolific completion code before deployment.
-- Fix feedback/reward for prediction distance (todo: 2026-04-05-fix-feedback-reward-distance.md) — likely subsumed by Phase 5
+- ~~Fix feedback/reward for prediction distance (todo: 2026-04-05-fix-feedback-reward-distance.md)~~ — RESOLVED 2026-04-30 via Phase 5 Plan 05-02; todo migrated to .planning/todos/completed/
 
 ### Roadmap Evolution
 
 - 2026-04-29: Phase 5 added — Feedback Bias Manipulation. Goal: load PA endpoints, add bias-scalar feedback mode (PV ↔ PA interpolation), verify feedback display and reward tally end-to-end. Driven by experimenter need to manipulate whether feedback aligns with the manipulated stimulus or the underlying physics.
 - 2026-04-30: 05-03 complete — manual UAT scaffold authored at .planning/phases/05-feedback-bias-manipulation/05-VERIFICATION.md (9 human_verification scenarios, status pending, awaiting /gsd:verify-phase 5).
 - 2026-04-30: 05-01 complete — Python PA generator. full_paths_aligned.csv shipped at jspsych/resources/ (300×324, parallel schema to full_paths.csv). trial_metadata.csv extended with feedback_bias=0 column. runner.save_results and run_from_config.py both emit PV+PA in lockstep via shared counter. 47/81 trials show PA endpoint_x ≠ PV endpoint_x — manipulation is alive in PA. 05-02 (JS wiring) is the only remaining wave-2 plan.
+- 2026-04-30: 05-02 complete — JS bias wiring. CONFIG.FEEDBACK extended with default_bias and reward_target; endpoint_mode and custom_endpoint_offset removed cleanly from entire jspsych/src tree. createFeedbackTrial signature now (trialIndex, trueEndpoints, paEndpoints, biasOverride, jsPsychInstance); bias formula `feedback_endpoint = PV + bias × (PA - PV)` is the sole endpoint-resolution path. reward_target dispatch routes both score and streak via scoringDistance. Distance label normalised to screen diagonal — pre-Phase-5 todo migrated from pending/ to completed/. Phase 5 is feature-complete; awaiting `/gsd:verify-phase 5` for manual UAT.
 
 ### Blockers/Concerns
 
-None. 05-VERIFICATION.md is parked at status: pending; verifier will fill in after 05-01 (PA generator) and 05-02 (JS bias wiring) complete.
+None. Phase 5 implementation is feature-complete; 05-VERIFICATION.md scenarios are now exercisable end-to-end. One acknowledged concern: feedback finishTrial data-schema break — any post-hoc analysis script keyed on the old `endpoint_mode` or `error_distance` columns will need to be updated to read `reward_target`, `displayed_distance`, `scoring_distance`. Phase 3 outputs unaffected.
 
 ## Session Continuity
 
 Last session: 2026-04-30
-Stopped at: Completed 05-01-PLAN.md (Phase 5 Python PA generator). 05-03 (UAT scaffold) and 05-01 both done; 05-02 (JS bias wiring) remaining.
+Stopped at: Completed 05-02-PLAN.md (Phase 5 JS bias wiring). All 3 Phase 5 plans done; awaiting `/gsd:verify-phase 5` for manual UAT.
 Resume file: None
