@@ -186,6 +186,21 @@ This package is part of a three-component research ecosystem for studying physic
 
 **Data flow**: physicsTask generates stimuli → physics_v4 presents to participants → physics_dev analyzes responses.
 
+## Versions
+
+This repo has two reference snapshots — pick the one that matches your use case.
+
+| Snapshot | Pin | What it is |
+|----------|-----|------------|
+| **Publication baseline** (Excel/CSV stimulus output) | `master` @ [`cecb50c`](https://github.com/adammanoogian/physicsTask/commit/cecb50c) | The state of physicsTask analysed in the publication. Generates Excel + CSV stimulus files consumed by **physics_v4** (PsychoPy) and downstream by **physics_dev**. No browser experiment. |
+| **Current development** (jsPsych port) | `feature/jspsych-phases-3-4-5` @ `f69431f` | Adds an in-browser jsPsych experiment under `jspsych/`. Live JS physics engine bit-identical to the Python engine (validated to 0.0000e+0 error across 13 scenarios). Adds post-trial feedback with bias-scalar manipulation (`endpoint = PV + bias × (PA - PV)`), configurable reward target (`displayed`/`pv`/`pa`), and multi-object distractor support. Excel/CSV pipeline above is unchanged — the jsPsych port is additive. |
+
+**Companion repo pin (publication):**
+
+- `physics_dev` @ [`23dbb9d`](https://github.com/adammanoogian/physics_dev/commit/23dbb9d) — analysis pipeline matched to the publication-baseline output schema.
+
+To run the publication-baseline pipeline only, check out `master`. To run the in-browser jsPsych experiment, check out the development branch and follow `jspsych/README.md` (if present) or open `jspsych/index.html`.
+
 ## Installation
 
 ```bash
