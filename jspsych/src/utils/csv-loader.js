@@ -148,9 +148,32 @@ export async function loadMetadata(csvUrl) {
       console.warn('CSV loader: metadata row missing path_number, skipping:', row);
       continue;
     }
+
+    // ── Phase 5: parse feedback_bias with safe Number coercion ─────────────
+    // Default = CONFIG.FEEDBACK.default_bias when column missing/blank.
+    // Non-numeric values (e.g., locale-mangled decimals) log a warning and
+    // fall back to default_bias.
+    const rawBias = row['feedback_bias'];
+    let bias;
+    if (rawBias === null || rawBias === undefined || rawBias === '') {
+      bias = CONFIG.FEEDBACK.default_bias;
+    } else {
+      const coerced = Number(rawBias);
+      if (Number.isFinite(coerced)) {
+        bias = coerced;
+      } else {
+        console.warn(
+          `CSV loader: feedback_bias "${rawBias}" not numeric for path ${n}; ` +
+            `defaulting to ${CONFIG.FEEDBACK.default_bias}`
+        );
+        bias = CONFIG.FEEDBACK.default_bias;
+      }
+    }
+
     metadata[n] = {
-      cueSizeA: row['cueSizeA'],
-      cueSizeB: row['cueSizeB'],
+      cueSizeA:     row['cueSizeA'],
+      cueSizeB:     row['cueSizeB'],
+      feedbackBias: bias,
     };
   }
 

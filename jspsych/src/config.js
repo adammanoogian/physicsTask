@@ -65,41 +65,44 @@ export const CONFIG = {
   // 'live' = run JS engine per frame (Phase 2)
   PHYSICS_MODE: 'live',
 
-  // ----- Feedback & scoring (Phase 3) -----
+  // ----- Feedback & scoring (Phase 3 + Phase 5 bias manipulation) -----
   FEEDBACK: {
     enabled: true,
     show_score: true,
 
-    // Which endpoint to show as the "correct answer" ghost ball.
-    // 'pv'     = physics-violating trajectory endpoint (manipulated Ball B from full_paths.csv)
-    // 'pa'     = physics-aligned endpoint (true physics, requires full_paths_aligned.csv)
-    // 'custom' = PV endpoint shifted by custom_endpoint_offset (for false-feedback studies)
-    endpoint_mode: 'pv',
+    // ── Phase 5 bias-scalar feedback ─────────────────────────────────────
+    // Default bias when trial_metadata.csv has no feedback_bias column or
+    // the value is blank. 0 = PV (reproduces Phase 3 behaviour). 1 = PA.
+    // Real-valued, no clamping; bias < 0 or > 1 exaggerate/invert.
+    // Per-trial overrides come from trial_metadata.csv:feedback_bias.
+    default_bias: 0,
 
-    // Offset applied to PV endpoint when endpoint_mode is 'custom' (height units).
-    // Positive x = shift right, positive y = shift up.
-    custom_endpoint_offset: { x: 0, y: 0 },
+    // ── Phase 5 reward target ────────────────────────────────────────────
+    // Which endpoint distance is rewarded by score + streak.
+    // 'displayed' = score against the bias-interpolated ghost ball (Phase 3 behaviour)
+    // 'pv'        = always score against the physics-violating endpoint
+    // 'pa'        = always score against the physics-aligned endpoint
+    reward_target: 'displayed',
 
-    // Scoring
+    // ── Scoring (unchanged from Phase 3) ────────────────────────────────
     score_max_per_trial: 100,
-    score_scale: 100,  // points = max(0, score_max - error * score_scale)
+    score_scale: 100,
+    streak_threshold: 0.15,
+    streak_bonus: 10,
 
-    // Streak bonuses
-    streak_threshold: 0.15,   // error distance <= this counts as "close" for streak
-    streak_bonus: 10,         // bonus points per consecutive close prediction
-
-    // Visuals
+    // ── Visuals (unchanged from Phase 3) ────────────────────────────────
     ghost_ball_color: '#ffffff',
     ghost_ball_line_width: 2,
     error_line_thresholds: [
-      { max: 0.10, color: '#00ff00' },  // green — close
-      { max: 0.25, color: '#ffcc00' },  // yellow — moderate
+      { max: 0.10, color: '#00ff00' },
+      { max: 0.25, color: '#ffcc00' },
     ],
-    error_line_color_far: '#ff4444',     // red — far (beyond last threshold)
+    error_line_color_far: '#ff4444',
     error_line_width: 2,
   },
 
-  FULL_PATHS_CSV_URL: 'resources/full_paths.csv',
+  FULL_PATHS_CSV_URL:         'resources/full_paths.csv',
+  FULL_PATHS_ALIGNED_CSV_URL: 'resources/full_paths_aligned.csv',
 
   // ----- Multi-object / distractor trials (Phase 4) -----
   MULTI_OBJECT: {
