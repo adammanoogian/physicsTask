@@ -779,19 +779,34 @@ class ExperimentRunner:
         df_reduced = pd.DataFrame(reduced_data)
         df_reduced.to_csv(output_path / "reduced_paths.csv", index=False)
 
-        # Save full paths as CSV
+        # Save full paths as CSV (PV = physics-violating) and aligned CSV (PA = physics-aligned)
+        # Both writers share `run_idx` so PV and PA cannot drift index — path{n} refers to the
+        # same trial in both files. PA columns are named objA/objB (not objC/objD) so the JS
+        # `loadFullPaths` loader is reusable verbatim across both CSVs.
         full_data = {}
+        aligned_data = {}
         for run in self.results:
             run_idx = run["run_index"]
             objA_full = run["A_pos"]
             objB_full = run["B_pos"]
+            objC_full = run["C_pos"]  # PA-aligned cubeA-equivalent (already centered)
+            objD_full = run["D_pos"]  # PA-aligned cubeB-equivalent (already centered)
             full_data[f"path{run_idx}_objA_x"] = [pos[0] for pos in objA_full]
             full_data[f"path{run_idx}_objA_y"] = [pos[1] for pos in objA_full]
             full_data[f"path{run_idx}_objB_x"] = [pos[0] for pos in objB_full]
             full_data[f"path{run_idx}_objB_y"] = [pos[1] for pos in objB_full]
+            aligned_data[f"path{run_idx}_objA_x"] = [pos[0] for pos in objC_full]
+            aligned_data[f"path{run_idx}_objA_y"] = [pos[1] for pos in objC_full]
+            aligned_data[f"path{run_idx}_objB_x"] = [pos[0] for pos in objD_full]
+            aligned_data[f"path{run_idx}_objB_y"] = [pos[1] for pos in objD_full]
 
         df_full = pd.DataFrame(dict([(k, pd.Series(v)) for k, v in full_data.items()]))
         df_full.to_csv(output_path / "full_paths.csv", index=False)
+
+        df_aligned = pd.DataFrame(
+            dict([(k, pd.Series(v)) for k, v in aligned_data.items()])
+        )
+        df_aligned.to_csv(output_path / "full_paths_aligned.csv", index=False)
 
         # Save failed trials log if enabled and there are failures
         if self.save_failed_trials_log and len(self.failed_trials) > 0:
@@ -827,3 +842,4 @@ class ExperimentRunner:
             print(f"  - batch_data.npy ({len(self.results)} trials)")
             print("  - reduced_paths.csv")
             print("  - full_paths.csv")
+            print("  - full_paths_aligned.csv")

@@ -573,7 +573,12 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
     if output_config.get("save_full_paths", True):
         log.info("   Saving full paths...")
         full_data = {}
-        full_path_counter = 0  # Sequential numbering for full paths too
+        aligned_data = {}
+        # Single counter shared by both writers — PV and PA paths share path{n} index.
+        # If a future change adds filtering to one writer but not the other and the counter
+        # is duplicated, indices drift and PV/PA become silently mismatched. One increment
+        # site = guaranteed lockstep alignment.
+        full_path_counter = 0
 
         for idx, run in enumerate(results):
             # Debug: Check what type run is
@@ -584,12 +589,26 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
             try:
                 objA_full = run.get("A_pos", [])
                 objB_full = run.get("B_pos", [])
+                objC_full = run.get("C_pos", [])  # PA-aligned cubeA-equivalent
+                objD_full = run.get("D_pos", [])  # PA-aligned cubeB-equivalent
 
                 if not objA_full or not objB_full:
-                    log.warning("Result %d missing trajectory data, skipping...", idx)
+                    log.warning(
+                        "Result %d missing PV trajectory data, skipping...", idx
+                    )
                     continue
+                if not objC_full or not objD_full:
+                    # Defensive — C/D are populated whenever A/B are, since cubeC/cubeD are
+                    # deepcopies of cubeA/cubeB simulated in the same loop. PV write proceeds
+                    # but PA is skipped for this counter, which would drift indices. Issue a
+                    # warning so the failure mode is loud, not silent.
+                    log.warning(
+                        "Result %d missing PA trajectory data; aligned CSV will skip "
+                        "this trial and PV/PA indices may drift.",
+                        idx,
+                    )
 
-                # Use sequential numbering (must match reduced_paths)
+                # PV write — uses objA/objB from cubeA/cubeB (manipulated)
                 full_data[f"path{full_path_counter}_objA_x"] = [
                     pos[0] for pos in objA_full
                 ]
@@ -602,6 +621,23 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
                 full_data[f"path{full_path_counter}_objB_y"] = [
                     pos[1] for pos in objB_full
                 ]
+
+                # PA write — uses cubeC/cubeD output but renames columns to objA/objB so
+                # the JS `loadFullPaths` loader is reusable verbatim against this CSV.
+                if objC_full and objD_full:
+                    aligned_data[f"path{full_path_counter}_objA_x"] = [
+                        pos[0] for pos in objC_full
+                    ]
+                    aligned_data[f"path{full_path_counter}_objA_y"] = [
+                        pos[1] for pos in objC_full
+                    ]
+                    aligned_data[f"path{full_path_counter}_objB_x"] = [
+                        pos[0] for pos in objD_full
+                    ]
+                    aligned_data[f"path{full_path_counter}_objB_y"] = [
+                        pos[1] for pos in objD_full
+                    ]
+
                 full_path_counter += 1
 
             except Exception as e:
@@ -612,6 +648,13 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
         full_path = output_path / "full_paths.csv"
         df_full.to_csv(full_path, index=False)
         log.info(f"   Saved: {full_path}")
+
+        df_aligned = pd.DataFrame(
+            dict([(k, pd.Series(v)) for k, v in aligned_data.items()])
+        )
+        aligned_path = output_path / "full_paths_aligned.csv"
+        df_aligned.to_csv(aligned_path, index=False)
+        log.info(f"   Saved: {aligned_path}")
 
     # Save failed trials log if enabled and there are failures
     if (
