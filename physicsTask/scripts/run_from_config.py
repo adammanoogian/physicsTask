@@ -542,6 +542,12 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
                     "original_trial": original_trial,
                     "cueSizeA": size_multiplier * base_diameter,
                     "cueSizeB": base_diameter,
+                    # feedback_bias: 0 = pure PV feedback (Phase 3 default behaviour),
+                    # 1 = pure PA feedback. JS interpolates as
+                    #   feedback_endpoint = PV + bias × (PA - PV)
+                    # Appended last so hand-edited values survive column-reorder
+                    # surprises in Excel.
+                    "feedback_bias": 0,
                 }
             )
 
