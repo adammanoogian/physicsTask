@@ -4,16 +4,21 @@
  * Custom jsPsych plugin that renders post-trial accuracy feedback on a canvas.
  *
  * Displays:
- *   - A ghost ball (outlined circle, no fill) at the feedback endpoint
+ *   - A ghost ball (outlined circle, no fill) at the bias-interpolated feedback endpoint
  *   - A dashed error line from the participant's prediction to the ghost ball
- *   - A "+" crosshair marker at the participant's click position
- *   - Points earned and error distance
+ *   - A "+" crosshair at the participant's click position
+ *   - Points earned and error distance (normalised to screen diagonal)
  *   - Updates the persistent score overlay via score-tracker.js
  *
- * The feedback endpoint is determined by CONFIG.FEEDBACK.endpoint_mode:
- *   'pv'     — physics-violating Ball B endpoint (default)
- *   'pa'     — physics-aligned endpoint (requires pa_endpoint data)
- *   'custom' — PV endpoint shifted by CONFIG.FEEDBACK.custom_endpoint_offset
+ * The feedback endpoint is computed per-trial as:
+ *     feedback_endpoint = PV + bias × (PA - PV)
+ * where bias comes from trial_metadata.csv:feedback_bias (default 0 = PV).
+ * Real-valued, no clamping. bias=0 → PV (Phase 3 behaviour), bias=1 → PA.
+ *
+ * Score and streak target the endpoint chosen by CONFIG.FEEDBACK.reward_target:
+ *   'displayed' = score against the rendered ghost ball (Phase 3 behaviour)
+ *   'pv'        = score against the physics-violating endpoint
+ *   'pa'        = score against the physics-aligned endpoint
  *
  * The trial ends when the participant presses any key.
  *
@@ -51,6 +56,29 @@ class FeedbackTrialPlugin {
       },
       /** Feedback endpoint y in norm coordinates (resolved by createFeedbackTrial). */
       feedback_endpoint_y: {
+        type: jsPsych.ParameterType.FLOAT,
+        default: 0,
+      },
+      /** PV (physics-violating) endpoint x in norm coordinates — used by reward_target='pv'. */
+      pv_endpoint_x: {
+        type: jsPsych.ParameterType.FLOAT,
+        default: 0,
+      },
+      pv_endpoint_y: {
+        type: jsPsych.ParameterType.FLOAT,
+        default: 0,
+      },
+      /** PA (physics-aligned) endpoint x in norm coordinates — used by reward_target='pa'. */
+      pa_endpoint_x: {
+        type: jsPsych.ParameterType.FLOAT,
+        default: 0,
+      },
+      pa_endpoint_y: {
+        type: jsPsych.ParameterType.FLOAT,
+        default: 0,
+      },
+      /** Per-trial bias scalar used in the interpolation formula. Logged for analysis. */
+      feedback_bias: {
         type: jsPsych.ParameterType.FLOAT,
         default: 0,
       },
@@ -118,10 +146,30 @@ class FeedbackTrialPlugin {
     const { px: endPx, py: endPy } =
       normToPixel(trial.feedback_endpoint_x, trial.feedback_endpoint_y, cw, ch);
 
-    // ── Compute error distance (height units) ───────────────────────────────
+    // ── Compute displayed-endpoint distance (used by error line color) ──────
     const dx = trial.catch_x - trial.feedback_endpoint_x;
     const dy = trial.catch_y - trial.feedback_endpoint_y;
-    const errorDistance = Math.sqrt(dx * dx + dy * dy);
+    const displayedDistance = Math.sqrt(dx * dx + dy * dy);
+
+    // ── Compute scoring-endpoint distance per CONFIG.FEEDBACK.reward_target ──
+    // 'displayed' (default) = score against the rendered ghost ball (= Phase 3)
+    // 'pv'                  = score against the physics-violating endpoint
+    // 'pa'                  = score against the physics-aligned endpoint
+    const target = CONFIG.FEEDBACK.reward_target;
+    let scoringEndpointX, scoringEndpointY;
+    if (target === 'pv') {
+      scoringEndpointX = trial.pv_endpoint_x;
+      scoringEndpointY = trial.pv_endpoint_y;
+    } else if (target === 'pa') {
+      scoringEndpointX = trial.pa_endpoint_x;
+      scoringEndpointY = trial.pa_endpoint_y;
+    } else {
+      scoringEndpointX = trial.feedback_endpoint_x;
+      scoringEndpointY = trial.feedback_endpoint_y;
+    }
+    const sdx = trial.catch_x - scoringEndpointX;
+    const sdy = trial.catch_y - scoringEndpointY;
+    const scoringDistance = Math.sqrt(sdx * sdx + sdy * sdy);
 
     // ── Distance-to-color: green (close) → yellow (moderate) → red (far) ──
     function errorColor(dist) {
@@ -132,9 +180,10 @@ class FeedbackTrialPlugin {
       return CONFIG.FEEDBACK.error_line_color_far;
     }
 
-    // ── Draw dashed error line from prediction to endpoint ───────────────────
+    // ── Draw dashed error line from prediction to displayed endpoint ─────────
+    // Colour is based on displayedDistance (visual cue tied to the line itself).
     ctx.save();
-    ctx.strokeStyle = errorColor(errorDistance);
+    ctx.strokeStyle = errorColor(displayedDistance);
     ctx.lineWidth   = CONFIG.FEEDBACK.error_line_width;
     ctx.setLineDash([8, 6]);
     ctx.beginPath();
@@ -168,10 +217,10 @@ class FeedbackTrialPlugin {
     ctx.stroke();
     ctx.restore();
 
-    // ── Scoring ──────────────────────────────────────────────────────────────
+    // ── Scoring (uses scoringDistance — routed through reward_target) ────────
     let points = 0;
     if (CONFIG.FEEDBACK.show_score) {
-      points = updateScore(errorDistance);
+      points = updateScore(scoringDistance);
     }
 
     // ── Points earned and distance display ──────────────────────────────────
@@ -179,13 +228,22 @@ class FeedbackTrialPlugin {
     ctx.textAlign    = 'center';
     ctx.textBaseline = 'middle';
     if (CONFIG.FEEDBACK.show_score) {
-      ctx.fillStyle = errorColor(errorDistance);
+      // Points colour follows displayedDistance so it matches the visible line colour (UX cue).
+      ctx.fillStyle = errorColor(displayedDistance);
       ctx.font      = 'bold 28px sans-serif';
       ctx.fillText(`+${points} points`, cw / 2, ch / 2 - 30);
     }
     ctx.fillStyle = '#aaaaaa';
     ctx.font      = '14px sans-serif';
-    const distPct = (errorDistance * 100).toFixed(1);
+    // Phase 5 fix (2026-04-05-fix-feedback-reward-distance todo):
+    // Previous code displayed errorDistance * 100 with a '%' suffix, but errorDistance
+    // is in PsychoPy height units (unbounded above), not a 0-100 percentage. Normalise
+    // to the screen diagonal so the % is honest. Uses scoringDistance so the displayed
+    // Distance label is consistent with the points awarded under any reward_target
+    // (Research Pitfall 5).
+    const aspectRatio = cw / ch;
+    const maxDistance = Math.hypot(aspectRatio, 1);  // furthest possible click→ghost in height units
+    const distPct = (scoringDistance / maxDistance * 100).toFixed(1);
     ctx.fillText(`Distance: ${distPct}%`, cw / 2, ch / 2 + 10);
     ctx.restore();
 
@@ -206,12 +264,19 @@ class FeedbackTrialPlugin {
         trial_index:          trial.trial_index,
         feedback_rt:          performance.now() - trialStartTime,
         points_earned:        points,
-        error_distance:       errorDistance,
+        // Phase 5: log both displayed and scoring distances for transparency
+        displayed_distance:   displayedDistance,
+        scoring_distance:     scoringDistance,
+        reward_target:        CONFIG.FEEDBACK.reward_target,
+        feedback_bias:        trial.feedback_bias,
         catch_x:              trial.catch_x,
         catch_y:              trial.catch_y,
         feedback_endpoint_x:  trial.feedback_endpoint_x,
         feedback_endpoint_y:  trial.feedback_endpoint_y,
-        endpoint_mode:        CONFIG.FEEDBACK.endpoint_mode,
+        pv_endpoint_x:        trial.pv_endpoint_x,
+        pv_endpoint_y:        trial.pv_endpoint_y,
+        pa_endpoint_x:        trial.pa_endpoint_x,
+        pa_endpoint_y:        trial.pa_endpoint_y,
       });
     }
 
@@ -224,11 +289,12 @@ export default FeedbackTrialPlugin;
 // ─────────────────────────────────────────────────────────────────────────────
 // createFeedbackTrial helper
 //
-// Builds a jsPsych trial definition for FeedbackTrialPlugin. Resolves which
-// endpoint to show based on CONFIG.FEEDBACK.endpoint_mode:
-//   'pv'     — PV endpoint from full_paths.csv or live engine data (default)
-//   'pa'     — PA endpoint from full_paths_aligned.csv (future)
-//   'custom' — PV endpoint shifted by custom_endpoint_offset
+// Builds a jsPsych trial definition for FeedbackTrialPlugin. Resolves the
+// feedback endpoint via the bias-scalar interpolation:
+//   feedback_endpoint = PV + bias × (PA - PV)
+// bias is drawn from the per-trial value in trial_metadata.csv (default 0 = PV).
+// When paEndpoints is missing or the slot is undefined, paX/paY collapse to
+// pvX/pvY, so the formula degrades cleanly to the bias=0 branch.
 //
 // catch_x/y use lazy (function) parameters so values are read from the
 // previous physics trial's jsPsych data at execution time.
@@ -237,19 +303,24 @@ export default FeedbackTrialPlugin;
 /**
  * Build a feedback trial node for a given trial index.
  *
+ * Phase 5: bias-scalar interpolation replaces the legacy endpoint switch:
+ *   feedback_endpoint = PV + bias × (PA - PV)
+ * bias is drawn from the per-trial value in trial_metadata.csv (default 0 = PV).
+ *
  * @param {number} trialIndex - 0-based trial index.
- * @param {Array<{x: number, y: number}>|null} trueEndpoints
- *   Pre-extracted PV endpoints from full_paths.csv, or null to use live data.
- * @param {Array<{x: number, y: number}>|null} paEndpoints
- *   Pre-extracted PA endpoints from full_paths_aligned.csv, or null.
- * @param {object} jsPsychInstance - The running jsPsych instance.
- * @returns {object} jsPsych trial definition object.
+ * @param {Array<{x: number, y: number}>|null} trueEndpoints - PV endpoints from full_paths.csv (Phase 3).
+ * @param {Array<{x: number, y: number}>|null} paEndpoints   - PA endpoints from full_paths_aligned.csv (Phase 5).
+ * @param {number} biasOverride - Per-trial bias scalar (from metadata[i].feedbackBias).
+ * @param {object} jsPsychInstance - Running jsPsych instance (for lazy live-mode lookups).
+ * @returns {object} jsPsych trial definition.
  */
-export function createFeedbackTrial(trialIndex, trueEndpoints, paEndpoints, jsPsychInstance) {
-  const mode = CONFIG.FEEDBACK.endpoint_mode;
+export function createFeedbackTrial(trialIndex, trueEndpoints, paEndpoints, biasOverride, jsPsychInstance) {
+  const bias = (typeof biasOverride === 'number' && Number.isFinite(biasOverride))
+    ? biasOverride
+    : CONFIG.FEEDBACK.default_bias;
 
-  // Resolve the PV endpoint (physics-violating Ball B trajectory)
-  const pvEndpointX = trueEndpoints && trueEndpoints[trialIndex] !== undefined
+  // ── Resolve PV endpoint (lazy fallback for live-mode trials w/o full_paths.csv) ─
+  const pvX = trueEndpoints && trueEndpoints[trialIndex] !== undefined
     ? trueEndpoints[trialIndex].x
     : () => {
         const rows = jsPsychInstance.data.get()
@@ -257,7 +328,7 @@ export function createFeedbackTrial(trialIndex, trueEndpoints, paEndpoints, jsPs
           .last(1).values();
         return rows[0]?.true_endpoint_x ?? 0;
       };
-  const pvEndpointY = trueEndpoints && trueEndpoints[trialIndex] !== undefined
+  const pvY = trueEndpoints && trueEndpoints[trialIndex] !== undefined
     ? trueEndpoints[trialIndex].y
     : () => {
         const rows = jsPsychInstance.data.get()
@@ -266,27 +337,45 @@ export function createFeedbackTrial(trialIndex, trueEndpoints, paEndpoints, jsPs
         return rows[0]?.true_endpoint_y ?? 0;
       };
 
-  // Resolve feedback endpoint based on mode
-  let feedbackX, feedbackY;
+  // ── Resolve PA endpoint (Phase 5; falls back to PV when aligned CSV is missing)
+  // When paEndpoints is null OR the slot is undefined, paX = pvX so the formula
+  // collapses to the bias=0 branch silently — backwards-compatible regression
+  // shield for missing full_paths_aligned.csv.
+  const paX = (paEndpoints && paEndpoints[trialIndex] !== undefined)
+    ? paEndpoints[trialIndex].x
+    : pvX;
+  const paY = (paEndpoints && paEndpoints[trialIndex] !== undefined)
+    ? paEndpoints[trialIndex].y
+    : pvY;
 
-  if (mode === 'pa' && paEndpoints && paEndpoints[trialIndex] !== undefined) {
-    feedbackX = paEndpoints[trialIndex].x;
-    feedbackY = paEndpoints[trialIndex].y;
-  } else if (mode === 'custom') {
-    const offset = CONFIG.FEEDBACK.custom_endpoint_offset;
-    // For static PV values, apply offset directly; for lazy functions, wrap in a new function
-    if (typeof pvEndpointX === 'function') {
-      feedbackX = () => pvEndpointX() + offset.x;
-      feedbackY = () => pvEndpointY() + offset.y;
-    } else {
-      feedbackX = pvEndpointX + offset.x;
-      feedbackY = pvEndpointY + offset.y;
-    }
+  // ── Bias-scalar interpolation: bias=0 → PV, bias=1 → PA, real-valued unbounded ─
+  // If pvX or paX is a function (lazy fallback), wrap the whole formula in a closure.
+  // Eager path (both static numbers) is the common case.
+  const pvIsLazy = typeof pvX === 'function';
+  const paIsLazy = typeof paX === 'function';
+  let feedbackX, feedbackY;
+  if (pvIsLazy || paIsLazy) {
+    feedbackX = () => {
+      const px = pvIsLazy ? pvX() : pvX;
+      const ax = paIsLazy ? paX() : paX;
+      return px + bias * (ax - px);
+    };
+    feedbackY = () => {
+      const py = pvIsLazy ? pvY() : pvY;
+      const ay = paIsLazy ? paY() : paY;
+      return py + bias * (ay - py);
+    };
   } else {
-    // Default: 'pv' mode (or 'pa' without data falls back to PV)
-    feedbackX = pvEndpointX;
-    feedbackY = pvEndpointY;
+    feedbackX = pvX + bias * (paX - pvX);
+    feedbackY = pvY + bias * (paY - pvY);
   }
+
+  // For pv/pa-targeted scoring, the plugin needs concrete values (not closures)
+  // for trial.pv_endpoint_x etc. Wrap lazy paths in arrow fns; eager paths pass through.
+  const pvForPlugin_x = pvIsLazy ? (() => pvX()) : pvX;
+  const pvForPlugin_y = pvIsLazy ? (() => pvY()) : pvY;
+  const paForPlugin_x = paIsLazy ? (() => paX()) : paX;
+  const paForPlugin_y = paIsLazy ? (() => paY()) : paY;
 
   return {
     type: FeedbackTrialPlugin,
@@ -305,6 +394,11 @@ export function createFeedbackTrial(trialIndex, trueEndpoints, paEndpoints, jsPs
     },
     feedback_endpoint_x: feedbackX,
     feedback_endpoint_y: feedbackY,
+    pv_endpoint_x:       pvForPlugin_x,
+    pv_endpoint_y:       pvForPlugin_y,
+    pa_endpoint_x:       paForPlugin_x,
+    pa_endpoint_y:       paForPlugin_y,
+    feedback_bias:       bias,
     canvas_width:  window.innerWidth,
     canvas_height: window.innerHeight,
     data: {
