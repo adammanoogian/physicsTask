@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 ## Current Position
 
 Phase: 5 of 5 (Feedback Bias Manipulation)
-Plan: 1 of 3 in current phase
-Status: In progress — 05-03 (UAT scaffold) complete; 05-01 (Python PA generator) and 05-02 (JS bias wiring) pending
-Last activity: 2026-04-30 — Completed 05-03-PLAN.md (manual UAT verification scaffold)
+Plan: 2 of 3 in current phase
+Status: In progress — 05-01 (Python PA generator) and 05-03 (UAT scaffold) complete; 05-02 (JS bias wiring) pending
+Last activity: 2026-04-30 — Completed 05-01-PLAN.md (Python PA generator)
 
-Progress: [█████████████░░] 13/15 plans (87%)
+Progress: [██████████████░] 14/15 plans (93%)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 13
-- Average duration: 5.3 min
-- Total execution time: ~1.13 hours
+- Total plans completed: 14
+- Average duration: 5.2 min
+- Total execution time: ~1.22 hours
 
 **By Phase:**
 
@@ -31,10 +31,10 @@ Progress: [█████████████░░] 13/15 plans (87%)
 | 02-live-physics-engine | 3/3 | 14 min | 4.7 min |
 | 03-feedback-reward | 2/2 | 6 min | 3 min |
 | 04-multi-object | 2/2 | 14 min | 7 min |
-| 05-feedback-bias-manipulation | 1/3 | 5 min | 5 min |
+| 05-feedback-bias-manipulation | 2/3 | 14 min | 7 min |
 
 **Recent Trend:**
-- Last 6 plans: 4 min, 7 min, 3 min, 3 min, 6 min, 5 min
+- Last 6 plans: 7 min, 3 min, 3 min, 6 min, 5 min, 9 min
 - Trend: fast execution, small focused plans
 
 *Updated after each plan completion*
@@ -94,6 +94,12 @@ Recent decisions affecting current work:
 - Distractor-to-distractor and distractor-to-A/B passthrough both default to true — distractors are ghost objects
 - Per-trial distractor seed = default_seed + trial_index for reproducible per-trial variation without explicit per-trial seeds
 - Conditional timeline nodes use ...(flag ? [node] : []) spread pattern to avoid null artifacts in jsPsych
+- PA serialization without re-simulation: cubeC/cubeD outputs already exist in run dicts since Phase 2 — Plan 05-01 just adds the CSV write
+- PA columns named objA/objB (not objC/objD) so the JS loadFullPaths loader is reusable verbatim across both PV and PA CSVs
+- Single full_path_counter increment site in run_from_config.py — guarantees PV/PA cannot drift index
+- feedback_bias defaults to 0 in run_from_config metadata writer (Phase 3 PV-feedback behaviour preserved exactly)
+- feedback_bias column appended last in trial_metadata.csv so hand-edited values survive Excel column-reorder surprises
+- full_paths_aligned.csv generated standalone from physics_dev/data/task_v5/batch_data.npy (the verified source of shipped full_paths.csv) rather than regenerating PV from scratch — preserves participant-tested PV reference
 
 ### Pending Todos
 
@@ -104,6 +110,7 @@ Recent decisions affecting current work:
 
 - 2026-04-29: Phase 5 added — Feedback Bias Manipulation. Goal: load PA endpoints, add bias-scalar feedback mode (PV ↔ PA interpolation), verify feedback display and reward tally end-to-end. Driven by experimenter need to manipulate whether feedback aligns with the manipulated stimulus or the underlying physics.
 - 2026-04-30: 05-03 complete — manual UAT scaffold authored at .planning/phases/05-feedback-bias-manipulation/05-VERIFICATION.md (9 human_verification scenarios, status pending, awaiting /gsd:verify-phase 5).
+- 2026-04-30: 05-01 complete — Python PA generator. full_paths_aligned.csv shipped at jspsych/resources/ (300×324, parallel schema to full_paths.csv). trial_metadata.csv extended with feedback_bias=0 column. runner.save_results and run_from_config.py both emit PV+PA in lockstep via shared counter. 47/81 trials show PA endpoint_x ≠ PV endpoint_x — manipulation is alive in PA. 05-02 (JS wiring) is the only remaining wave-2 plan.
 
 ### Blockers/Concerns
 
@@ -112,5 +119,5 @@ None. 05-VERIFICATION.md is parked at status: pending; verifier will fill in aft
 ## Session Continuity
 
 Last session: 2026-04-30
-Stopped at: Completed 05-03-PLAN.md (Phase 5 manual UAT scaffold).
+Stopped at: Completed 05-01-PLAN.md (Phase 5 Python PA generator). 05-03 (UAT scaffold) and 05-01 both done; 05-02 (JS bias wiring) remaining.
 Resume file: None

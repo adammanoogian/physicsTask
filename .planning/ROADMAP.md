@@ -88,7 +88,7 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
-- [ ] 05-01-PLAN.md -- Python PA generator: extend runner.save_results + run_from_config to emit full_paths_aligned.csv from cubeC/cubeD; add feedback_bias column to trial_metadata.csv
+- [x] 05-01-PLAN.md -- Python PA generator: extend runner.save_results + run_from_config to emit full_paths_aligned.csv from cubeC/cubeD; add feedback_bias column to trial_metadata.csv
 - [ ] 05-02-PLAN.md -- jsPsych bias-scalar wiring: replace endpoint_mode switch with PV+bias×(PA-PV) interpolation, add reward_target dispatch, fix Distance label (resolves 2026-04-05-fix-feedback-reward-distance todo)
 - [x] 05-03-PLAN.md -- Manual UAT: author 05-VERIFICATION.md with human_verification block covering bias+reward sweep, regression, extreme bias, distance-todo resolution
 
@@ -115,4 +115,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 2. Live Physics Engine | 3/3 | Complete | 2026-03-28 |
 | 3. Feedback & Reward | 2/2 | Complete | 2026-03-28 |
 | 4. Multi-Object | 2/2 | Complete | 2026-04-05 |
-| 5. Feedback Bias Manipulation | 1/3 | In progress | -- |
+| 5. Feedback Bias Manipulation | 2/3 | In progress | -- |
