@@ -85,10 +85,11 @@ async function buildTimeline() {
   );
   // const { preTaskSurveys, debriefTrial } = await initSurveyTrials();
 
-  // ── Load full_paths.csv for precomputed true endpoints (feedback mode only) ─
-  // Falls back gracefully to null if CSV is absent — feedback-trial will then
-  // read true_endpoint_x/y from physics-trial.js jsPsych data at runtime.
+  // ── Load full_paths.csv for precomputed PV endpoints (feedback mode only) ─
+  // Falls back to null if CSV is absent — feedback-trial reads true_endpoint_x/y
+  // from physics-trial.js jsPsych data at runtime in that case.
   let trueEndpoints = null;
+  let paEndpoints   = null;
   if (CONFIG.FEEDBACK.enabled) {
     try {
       const fullPaths = await loadFullPaths(CONFIG.FULL_PATHS_CSV_URL);
@@ -100,6 +101,29 @@ async function buildTimeline() {
         err.message
       );
       // trueEndpoints remains null; createFeedbackTrial falls back to reading from previous trial data
+    }
+
+    // ── Phase 5: load full_paths_aligned.csv for PA endpoints. ───────────────
+    // When missing, paEndpoints stays null and createFeedbackTrial collapses
+    // bias formula to PV (paX = pvX) — backwards-compatible.
+    try {
+      const fullPathsPa = await loadFullPaths(CONFIG.FULL_PATHS_ALIGNED_CSV_URL);
+      paEndpoints = extractTrueEndpoints(fullPathsPa, CONFIG.NUM_TRIALS);
+
+      // Sanity-check alignment between PV and PA arrays.
+      if (trueEndpoints && paEndpoints && paEndpoints.length !== trueEndpoints.length) {
+        console.warn(
+          `Feedback: PA endpoint count (${paEndpoints.length}) does not match ` +
+          `PV endpoint count (${trueEndpoints.length}) — bias values for ` +
+          `out-of-range trials will collapse to PV.`
+        );
+      }
+    } catch (err) {
+      console.warn(
+        'Feedback: Could not load full_paths_aligned.csv — bias formula will collapse to PV ' +
+        '(bias=0 effective behaviour, identical to Phase 3).',
+        err.message
+      );
     }
   }
 
@@ -182,7 +206,15 @@ async function buildTimeline() {
       },
 
       // ── Feedback after example trial (if enabled) ─────────────────────
-      ...(CONFIG.FEEDBACK.enabled ? [createFeedbackTrial(0, trueEndpoints, null, jsPsych)] : []),
+      ...(CONFIG.FEEDBACK.enabled ? [
+        createFeedbackTrial(
+          0,
+          trueEndpoints,
+          paEndpoints,
+          metadata[0]?.feedbackBias ?? CONFIG.FEEDBACK.default_bias,
+          jsPsych,
+        )
+      ] : []),
 
       // ── Multi-object practice trial (if multi-object enabled in live mode) ─
       ...(CONFIG.MULTI_OBJECT.enabled && CONFIG.PHYSICS_MODE === 'live' ? [{
@@ -396,7 +428,13 @@ async function buildTimeline() {
 
     // ── Feedback trial (if enabled) ─────────────────────────────────────
     if (CONFIG.FEEDBACK.enabled) {
-      timeline.push(createFeedbackTrial(i, trueEndpoints, null, jsPsych));
+      timeline.push(createFeedbackTrial(
+        i,
+        trueEndpoints,
+        paEndpoints,
+        metadata[i]?.feedbackBias ?? CONFIG.FEEDBACK.default_bias,
+        jsPsych,
+      ));
     }
 
     // ── Confidence slider ───────────────────────────────────────────────
