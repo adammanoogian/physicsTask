@@ -83,15 +83,17 @@ Plans:
 
 ### Phase 5: Feedback Bias Manipulation
 
-**Goal:** [To be planned] — Generate physics-aligned (PA) endpoints, add a bias-scalar feedback mode that interpolates between stimulus-aligned (PV) and PA endpoints, verify feedback display and reward tally end-to-end, and expose per-block / per-trial config so the experimenter can manipulate how truthful the feedback is relative to what the participant actually saw.
+**Goal:** Generate physics-aligned (PA) endpoints, add a bias-scalar feedback mode that interpolates between stimulus-aligned (PV) and PA endpoints, verify feedback display and reward tally end-to-end, and expose per-block / per-trial config so the experimenter can manipulate how truthful the feedback is relative to what the participant actually saw.
 **Depends on:** Phase 2 (Python engine for PA generation), Phase 3 (feedback plugin and config block)
-**Plans:** 0 plans
+**Plans:** 3 plans
 
 Plans:
-- [ ] TBD (run /gsd:plan-phase 5 to break down)
+- [ ] 05-01-PLAN.md -- Python PA generator: extend runner.save_results + run_from_config to emit full_paths_aligned.csv from cubeC/cubeD; add feedback_bias column to trial_metadata.csv
+- [ ] 05-02-PLAN.md -- jsPsych bias-scalar wiring: replace endpoint_mode switch with PV+bias×(PA-PV) interpolation, add reward_target dispatch, fix Distance label (resolves 2026-04-05-fix-feedback-reward-distance todo)
+- [ ] 05-03-PLAN.md -- Manual UAT: author 05-VERIFICATION.md with human_verification block covering bias+reward sweep, regression, extreme bias, distance-todo resolution
 
 **Details:**
-[To be added during planning]
+3 plans across 1 wave (all parallel — Python pipeline, JS wiring, and verification doc are independent).
 
 **Scope notes (from /gsd:add-phase context):**
 1. Show feedback — verify Phase 3 wiring works end-to-end in a live browser session
@@ -113,4 +115,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 2. Live Physics Engine | 3/3 | Complete | 2026-03-28 |
 | 3. Feedback & Reward | 2/2 | Complete | 2026-03-28 |
 | 4. Multi-Object | 2/2 | Complete | 2026-04-05 |
-| 5. Feedback Bias Manipulation | 0/0 | Not planned | -- |
+| 5. Feedback Bias Manipulation | 0/3 | Planned | -- |
