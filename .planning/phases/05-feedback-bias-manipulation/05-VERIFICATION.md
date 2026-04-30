@@ -1,8 +1,8 @@
 ---
 phase: 05-feedback-bias-manipulation
-verified: pending
-status: pending
-score: 0/9 must-haves verified
+verified: 2026-04-30T08:15:00Z
+status: human_needed
+score: 10/10 static must-haves verified (9 manual UAT scenarios pending)
 human_verification:
   - test: Bias=0 regression check
     expected: |
@@ -92,40 +92,84 @@ human_verification:
 
 # Phase 5: Feedback Bias Manipulation Verification Report
 
-**Phase Goal:** Generate physics-aligned (PA) endpoints, add a bias-scalar feedback mode that interpolates between stimulus-aligned (PV) and PA endpoints, verify feedback display and reward tally end-to-end, and expose per-block / per-trial config so the experimenter can manipulate how truthful the feedback is relative to what the participant actually saw.
+**Phase Goal:** Generate physics-aligned (PA) endpoints, add a bias-scalar feedback mode that interpolates between stimulus-aligned (PV) and PA endpoints, verify feedback display and reward tally end-to-end, and expose per-block / per-trial config so the experimenter can manipulate how truthful the feedback is relative to what the participant actually saw. Plus: resolve pending todo `2026-04-05-fix-feedback-reward-distance.md`.
 
-**Verified:** pending
-**Status:** pending — awaiting `/gsd:verify-phase 5` run.
+**Verified:** 2026-04-30T08:15:00Z
+**Status:** human_needed -- all 10 static must-haves verified; 9 manual UAT scenarios pending browser execution.
+**Re-verification:** No -- initial verification of authored scaffold.
 
-## Goal Achievement (to be filled by verifier)
+## Goal Achievement
 
 ### Observable Truths
-(Verifier fills in; rubric is the union of must-haves from 05-01-PLAN and 05-02-PLAN.)
+
+| #   | Truth                                                                                                                | Status     | Evidence                                                                                                                                                                                                                                                                                                                                                                                          |
+| --- | -------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | full_paths_aligned.csv exists with parallel schema to full_paths.csv                                                 | VERIFIED | `jspsych/resources/full_paths_aligned.csv` exists; both CSVs have 324 columns and 301 rows (header + 300 data rows). Python check confirms `list(pv.columns) == list(pa.columns)` is True; 47/81 trials show PV != PA on objB_x final value, confirming PA branch is genuinely different from PV.                                                                                                |
+| 2   | feedback_bias column in trial_metadata.csv (default 0)                                                               | VERIFIED | `head -1 jspsych/resources/trial_metadata.csv` reports `path_number,original_trial,cueSizeA,cueSizeB,feedback_bias`. `awk` of column 5 (rows>1) returns single unique value `0`. Last column position preserved per Pitfall 8 guidance.                                                                                                                                                          |
+| 3   | Bias formula `pv + bias * (pa - pv)` present in feedback-trial.js                                                    | VERIFIED | `feedback-trial.js:369-370` (eager path): `feedbackX = pvX + bias * (paX - pvX); feedbackY = pvY + bias * (paY - pvY);`. `feedback-trial.js:358-367` (lazy closure path): same formula wrapped for live-mode lookups.                                                                                                                                                                            |
+| 4   | bias=0 reproduces Phase 3 behaviour (PV-only ghost ball)                                                             | VERIFIED | `feedback-trial.js:317-320`: `bias = biasOverride ?? CONFIG.FEEDBACK.default_bias` (which is 0). `feedback-trial.js:344-349`: when paEndpoints is null, `paX = pvX` so formula reduces to `pvX + 0 * 0 = pvX`. CONFIG.FEEDBACK.reward_target default is `'displayed'` (config.js:85), which routes scoring against the displayed (PV) endpoint exactly as Phase 3 did.                            |
+| 5   | reward_target dispatch routes BOTH score AND streak to chosen endpoint distance                                      | VERIFIED | `feedback-trial.js:158-172` reads `CONFIG.FEEDBACK.reward_target` and computes `scoringDistance` against {displayed, pv, pa} endpoint. `feedback-trial.js:223` calls `points = updateScore(scoringDistance)`. `score-tracker.js:85` streaks on its single argument (`errorDistanceNorm <= streak_threshold`), so streak automatically follows scoringDistance.                                  |
+| 6   | Honest scoring: Distance label = points endpoint                                                                     | VERIFIED | `feedback-trial.js:246` uses `scoringDistance` for the Distance label: `(scoringDistance / maxDistance * 100).toFixed(1)`. Same `scoringDistance` drives `updateScore(scoringDistance)` at line 223. Single source for both label and points = guaranteed consistent under any reward_target.                                                                                                   |
+| 7   | PA-CSV-missing graceful collapse (paEndpoint = pvEndpoint)                                                           | VERIFIED | `experiment.js:109-127`: try-catch around `loadFullPaths(CONFIG.FULL_PATHS_ALIGNED_CSV_URL)`; on failure, `paEndpoints` stays null and console.warn fires with the documented message. `feedback-trial.js:344-349`: `paX = (paEndpoints && paEndpoints[trialIndex] !== undefined) ? paEndpoints[trialIndex].x : pvX` -- silent collapse to PV-only when PA missing.                                |
+| 8   | endpoint_mode and custom_endpoint_offset removed cleanly                                                             | VERIFIED | `grep -rn "endpoint_mode\|custom_endpoint_offset" jspsych/src/` returns zero matches across the entire jspsych source tree. Clean migration per Research Pattern 4.                                                                                                                                                                                                                              |
+| 9   | distance-todo resolved (Math.hypot normalisation + file migration)                                                   | VERIFIED | `feedback-trial.js:244-246`: `aspectRatio = cw/ch`, `maxDistance = Math.hypot(aspectRatio, 1)`, `distPct = (scoringDistance / maxDistance * 100)`. `.planning/todos/pending/2026-04-05-fix-feedback-reward-distance.md` is gone; `.planning/todos/completed/2026-04-05-fix-feedback-reward-distance.md` exists (20 lines) with the resolution note containing both `Resolved 2026-04-30` and `Math.hypot`. |
+| 10  | 05-VERIFICATION.md has 9 human UAT scenarios                                                                         | VERIFIED | `grep -c "^  - test:" .planning/phases/05-feedback-bias-manipulation/05-VERIFICATION.md` returns 9 (line numbers 7, 17, 27, 37, 46, 57, 65, 74, 83). Each maps 1:1 to a numbered #### body section.                                                                                                                                                                                              |
+
+**Score:** 10/10 static must-haves verified (9 manual UAT scenarios pending browser execution)
 
 ### Required Artifacts
-(Verifier fills in; rubric is the union of must-haves.artifacts from 05-01-PLAN and 05-02-PLAN.)
+
+| Artifact                                                                  | Expected                                                                                  | Status                       | Details                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `jspsych/resources/full_paths_aligned.csv`                                | PA endpoint trajectories, 324 cols x 301 rows                                             | VERIFIED (substantive+wired) | 324 cols x 301 rows; column-name parity with full_paths.csv; loaded by `experiment.js:110` via `loadFullPaths(CONFIG.FULL_PATHS_ALIGNED_CSV_URL)`.                                                                                                                                                  |
+| `jspsych/resources/trial_metadata.csv`                                    | feedback_bias column (default 0)                                                          | VERIFIED (substantive+wired) | Header: `path_number,original_trial,cueSizeA,cueSizeB,feedback_bias`. All 81 rows have `feedback_bias=0`. Loaded by `loadMetadata` (csv-loader.js:152-176); exposed as `metadata[n].feedbackBias`.                                                                                                  |
+| `physicsTask/experiment/runner.py` (save_results extension)               | Writes full_paths_aligned.csv from C_pos/D_pos                                            | VERIFIED (substantive)       | `runner.py:787` declares `aligned_data = {}`; lines 798-801 populate from `objC_full/objD_full`; line 809 writes `output_path / "full_paths_aligned.csv"`; verbose-print line 845 mentions the new file.                                                                                            |
+| `physicsTask/scripts/run_from_config.py` (lockstep PV+PA writer + metadata `feedback_bias: 0`) | Single shared `full_path_counter`; metadata writer adds feedback_bias            | VERIFIED (substantive)       | Single increment site at line 647 (`full_path_counter += 1`); both writers (lines 618-627 PV, 634-643 PA) use the same counter. Metadata writer line 550 emits `"feedback_bias": 0`.                                                                                                                |
+| `jspsych/src/config.js` (CONFIG.FEEDBACK + FULL_PATHS_ALIGNED_CSV_URL)    | default_bias, reward_target, FULL_PATHS_ALIGNED_CSV_URL                                   | VERIFIED (substantive+wired) | Line 78: `default_bias: 0`; line 85: `reward_target: 'displayed'`; line 105: `FULL_PATHS_ALIGNED_CSV_URL: 'resources/full_paths_aligned.csv'`. No endpoint_mode/custom_endpoint_offset references remain.                                                                                          |
+| `jspsych/src/utils/csv-loader.js` (loadMetadata feedback_bias parsing)    | Safe Number coercion, console.warn on malformed                                           | VERIFIED (substantive+wired) | Lines 152-176: blank -> default_bias; non-finite -> console.warn + default_bias; otherwise pass-through. Populates `metadata[n].feedbackBias`. Imported and used at `experiment.js:214,435`.                                                                                                          |
+| `jspsych/src/plugins/feedback-trial.js` (bias formula + reward_target)    | Bias-scalar formula, reward_target dispatch, distance label fix                           | VERIFIED (substantive+wired) | All five required terms (`pv_endpoint_x`, `pa_endpoint_x`, `feedback_bias`, `reward_target`, `scoringDistance`) present. Bias formula at lines 369-370 (eager) and 358-367 (lazy). Distance label at line 246 uses `Math.hypot(aspectRatio, 1)` and `scoringDistance`. Plugin imported by experiment.js. |
+| `jspsych/src/experiment.js` (parallel PA load + per-trial bias dispatch)  | paEndpoints loaded; both call sites pass paEndpoints + feedbackBias                       | VERIFIED (substantive+wired) | Lines 91-92 declare both endpoints. Lines 109-127 try-load PA with sanity-check + console.warn fallback. Two call sites at lines 210-216 (example) and 431-437 (main loop), both pass `paEndpoints` and `metadata[i]?.feedbackBias ?? CONFIG.FEEDBACK.default_bias`. No `null` passed as 3rd arg.    |
+| `.planning/todos/completed/2026-04-05-fix-feedback-reward-distance.md`    | Migrated todo with resolution note appended                                               | VERIFIED                   | File exists (20 lines). Contains `Resolved 2026-04-30` (1 match) and `Math.hypot` (1 match). Original body preserved verbatim above the separator. Pending copy is gone.                                                                                                                          |
 
 ### Key Link Verification
-(Verifier fills in; rubric is the union of must-haves.key_links from 05-01-PLAN and 05-02-PLAN.)
+
+| From                                                  | To                                                              | Via                                                                                | Status     | Details                                                                                                                                                          |
+| ----------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `experiment.js`                                       | `jspsych/resources/full_paths_aligned.csv`                      | `loadFullPaths(CONFIG.FULL_PATHS_ALIGNED_CSV_URL)` + `extractTrueEndpoints`        | WIRED    | `experiment.js:110-111` inside try-block gated on `CONFIG.FEEDBACK.enabled`.                                                                                     |
+| `experiment.js`                                       | `createFeedbackTrial` (example trial site)                      | `metadata[0]?.feedbackBias ?? CONFIG.FEEDBACK.default_bias` as 4th arg              | WIRED    | `experiment.js:210-216`: passes (0, trueEndpoints, paEndpoints, metadata[0]?.feedbackBias ?? default_bias, jsPsych).                                            |
+| `experiment.js`                                       | `createFeedbackTrial` (main loop site)                          | `metadata[i]?.feedbackBias ?? CONFIG.FEEDBACK.default_bias` as 4th arg              | WIRED    | `experiment.js:431-437`: passes (i, trueEndpoints, paEndpoints, metadata[i]?.feedbackBias ?? default_bias, jsPsych).                                            |
+| `feedback-trial.js:createFeedbackTrial`               | Bias formula                                                    | `feedbackX = pvX + bias * (paX - pvX)`                                              | WIRED    | Eager path lines 369-370; lazy closure path lines 358-367.                                                                                                       |
+| `feedback-trial.js:trial()`                           | `score-tracker.js:updateScore`                                  | `points = updateScore(scoringDistance)` where scoringDistance derives from `reward_target` | WIRED | `feedback-trial.js:223` calls updateScore. `score-tracker.js:85` streak threshold reads its argument, so streak follows scoringDistance.                       |
+| `csv-loader.js:loadMetadata`                          | `metadata[n].feedbackBias`                                      | `Number(row['feedback_bias'])` with `Number.isFinite` check                         | WIRED    | `csv-loader.js:156-176`: blank -> default; non-finite -> warn + default; finite -> pass-through.                                                                    |
+| `runner.py:save_results`                              | `full_paths_aligned.csv`                                        | `pd.DataFrame from run['C_pos'] / run['D_pos']`                                     | WIRED    | runner.py:798-801 (PA build) -> 807-809 (DataFrame + to_csv).                                                                                                     |
+| `run_from_config.py`                                  | `full_paths_aligned.csv` (shared full_path_counter)             | Single counter increment site at line 647                                          | WIRED    | One `full_path_counter += 1` increment; PV (lines 618-627) and PA (lines 634-643) share the counter -- drift impossible.                                          |
+| `run_from_config.py:metadata writer`                  | `trial_metadata.csv:feedback_bias`                              | `metadata.append({...feedback_bias: 0})`                                            | WIRED    | `run_from_config.py:550` -- future regenerations preserve the column.                                                                                            |
 
 ### Requirements Coverage
 
-| Requirement | Status | Notes |
-|-------------|--------|-------|
-| FDBK-01: True endpoint available from full_paths.csv or live engine | (PRE-EXISTING — Phase 3) | Plan 05-01 adds parallel PA endpoint pipeline |
-| FDBK-02: Feedback renderer shows ghost ball with color-coded error | (PRE-EXISTING — Phase 3) | Plan 05-02 extends to bias-interpolated ghost position |
-| FDBK-03: Reward system tracks points, streaks, cumulative score | (PRE-EXISTING — Phase 3) | Plan 05-02 adds reward_target routing |
-| FDBK-04: Feedback and reward toggleable in config | (PRE-EXISTING — Phase 3) | Unchanged |
-| FDBK-05: PV vs PA dual-endpoint display | (PRE-EXISTING — Phase 3 infrastructure-ready, Phase 5 makes PA functional via bias=1) | Bias scalar replaces dual-endpoint flag with cleaner abstraction |
-| TRIAL-06: Feedback trial plugin shows ghost ball | (PRE-EXISTING — Phase 3) | Plugin extended with bias parameters |
-| (NEW Phase 5) BIAS-01: Per-trial bias loaded from trial_metadata.csv | TBD | Verifier checks loadMetadata + createFeedbackTrial wiring |
-| (NEW Phase 5) BIAS-02: PA endpoints loaded from full_paths_aligned.csv | TBD | Verifier checks experiment.js parallel load |
-| (NEW Phase 5) BIAS-03: feedback_endpoint = PV + bias × (PA - PV) | TBD | Verifier checks formula in createFeedbackTrial |
-| (NEW Phase 5) BIAS-04: reward_target routes score + streak | TBD | Verifier checks reward_target dispatch in feedback-trial.js |
-| (NEW Phase 5) DIST-01: Distance label normalised to screen diagonal | TBD | Verifier checks Math.hypot usage; resolves 2026-04-05 todo |
+| Requirement                                                           | Status         | Notes                                                                                                                                                          |
+| --------------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FDBK-01: True endpoint available from full_paths.csv or live engine   | SATISFIED    | (PRE-EXISTING -- Phase 3) Plan 05-01 added parallel PA endpoint pipeline.                                                                                       |
+| FDBK-02: Feedback renderer shows ghost ball with color-coded error    | SATISFIED    | (PRE-EXISTING -- Phase 3) Plan 05-02 extended to bias-interpolated ghost position; error line color preserved on displayedDistance.                             |
+| FDBK-03: Reward system tracks points, streaks, cumulative score       | SATISFIED    | (PRE-EXISTING -- Phase 3) Plan 05-02 added reward_target routing -- score-tracker untouched, but updateScore receives scoringDistance.                           |
+| FDBK-04: Feedback and reward toggleable in config                     | SATISFIED    | (PRE-EXISTING -- Phase 3) `CONFIG.FEEDBACK.enabled` and `show_score` unchanged.                                                                                 |
+| FDBK-05: PV vs PA dual-endpoint display                               | SATISFIED    | (PRE-EXISTING -- Phase 3 infra-ready; Phase 5 makes PA functional via bias=1) Bias scalar replaces dual-endpoint flag with cleaner abstraction.                  |
+| TRIAL-06: Feedback trial plugin shows ghost ball                      | SATISFIED    | (PRE-EXISTING -- Phase 3) Plugin extended with bias parameters, no regression to ghost-ball drawing code.                                                       |
+| (NEW Phase 5) BIAS-01: Per-trial bias loaded from trial_metadata.csv  | SATISFIED    | csv-loader.js:152-176 + experiment.js:214,435 wire metadata[i].feedbackBias end-to-end.                                                                        |
+| (NEW Phase 5) BIAS-02: PA endpoints loaded from full_paths_aligned.csv | SATISFIED    | experiment.js:110-111 + extractTrueEndpoints; 81 PA trajectories available.                                                                                    |
+| (NEW Phase 5) BIAS-03: feedback_endpoint = PV + bias x (PA - PV)      | SATISFIED    | feedback-trial.js:369-370 (eager) + 358-367 (lazy).                                                                                                            |
+| (NEW Phase 5) BIAS-04: reward_target routes score + streak            | SATISFIED    | feedback-trial.js:158-172 dispatch + line 223 updateScore call; streak follows via score-tracker.js:85.                                                        |
+| (NEW Phase 5) DIST-01: Distance label normalised to screen diagonal   | SATISFIED    | feedback-trial.js:244-247 uses Math.hypot(aspectRatio, 1); todo migrated to completed/.                                                                        |
+
+All 11 requirements (6 pre-existing + 5 NEW Phase 5) are SATISFIED at the static-verification level. Behavioural confirmation deferred to manual UAT (see Human Verification Required).
 
 ### Anti-Patterns Found
-(Verifier fills in.)
+
+| File                                              | Line | Pattern | Severity | Impact |
+| ------------------------------------------------- | ---- | ------- | -------- | ------ |
+| --                                                 | --    | --       | --        | --      |
+
+No TODO/FIXME/XXX/HACK comments in any of: `jspsych/src/config.js`, `jspsych/src/utils/csv-loader.js`, `jspsych/src/plugins/feedback-trial.js`, `jspsych/src/experiment.js`. No stub patterns (empty handlers, placeholder returns, console.log-only paths) introduced by Phase 5. The bias formula, reward_target dispatch, and distance label fix are all real implementations with no scaffolding.
 
 ### Human Verification Required
 
@@ -176,24 +220,34 @@ human_verification:
 **Expected:** Three distinct ghost ball positions matching the bias values.
 **Why human:** Cross-trial state verification.
 
+### Gaps Summary
+
+No static gaps. Every must-have truth is supported by substantive, wired code in the actual repository:
+
+- The Python pipeline (runner.py + run_from_config.py) writes `full_paths_aligned.csv` in lockstep with `full_paths.csv`; a single `full_path_counter += 1` increment site guarantees PV/PA index alignment cannot drift.
+- The shipped CSVs at `jspsych/resources/` have identical column counts (324) and row counts (301), and 47/81 trials show genuine PV vs PA divergence on `objB_x` final values, confirming PA is not a copy of PV.
+- The JS layer wires the bias-scalar formula `pv + bias * (pa - pv)` end-to-end: csv-loader parses `feedback_bias` with safe Number coercion, experiment.js loads PA endpoints in parallel and passes per-trial bias to both `createFeedbackTrial` call sites, and feedback-trial.js implements both eager and lazy formula paths.
+- The reward_target dispatch reads `CONFIG.FEEDBACK.reward_target`, computes a single `scoringDistance`, and routes it to both `updateScore` and the Distance label -- guaranteed honest scoring.
+- `endpoint_mode` and `custom_endpoint_offset` are eliminated from the entire `jspsych/src/` tree (zero matches).
+- The 2026-04-05 Distance label todo is resolved on disk: `Math.hypot(aspectRatio, 1)` normalisation is in place, and the todo file has been migrated from `pending/` to `completed/` with a resolution note.
+
+What remains is **runtime behavioural verification**. The 9 manual UAT scenarios cover canvas-rendered ghost ball positions, console.warn on malformed inputs, runtime safety under extreme bias, and cross-trial streak accumulation -- none of which can be reliably checked from static inspection. Per Phase 5 CONTEXT.md's "manual UAT only" decision, these are the gating items before the phase can be marked `passed`.
+
 ## Verification Workflow
 
-To run this verification:
-1. Ensure Phase 5 plans 05-01 and 05-02 are complete (check their SUMMARYs in the same directory).
-2. Run `/gsd:verify-phase 5`. The verifier will:
-   - Read the must-haves from 05-01-PLAN.md and 05-02-PLAN.md frontmatter.
-   - Run static checks (file existence, grep for required patterns).
-   - Mark must-haves with truth-by-truth status.
-   - Surface any gaps in a `gaps_found` block (route to `/gsd:plan-phase 5 --gaps` if so).
-3. After static verification passes, execute the `human_verification` block in this file by spinning up the experiment in a browser and walking each scenario.
-4. On full pass, update frontmatter:
+This verification was run via `/gsd:verify-phase 5`. Static checks are complete (10/10 passed). Next steps:
+
+1. Spin up the experiment in a browser and walk each of the 9 `human_verification` scenarios above.
+2. On full pass, update frontmatter:
    ```yaml
-   verified: <ISO timestamp>
+   verified: <ISO timestamp of UAT completion>
    status: passed
-   score: 9/9 must-haves verified
+   score: 10/10 static + 9/9 manual UAT verified
    ```
-5. Move `.planning/todos/pending/2026-04-05-fix-feedback-reward-distance.md` to `.planning/todos/completed/` after verifying scenario 5.
+3. If any UAT scenario fails, append a `gaps:` block to frontmatter and route to `/gsd:plan-phase 5 --gaps`.
 
 ---
 
-_Pending verification — to be run via `/gsd:verify-phase 5`._
+_Verified: 2026-04-30T08:15:00Z (static)_
+_Verifier: Claude (gsd-verifier)_
+_Manual UAT: pending -- see Human Verification Required section_
