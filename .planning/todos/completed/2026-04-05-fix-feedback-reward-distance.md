@@ -14,3 +14,7 @@ The feedback/reward system needs to be fixed for how far off the prediction was 
 ## Solution
 
 TBD - investigate current feedback trial implementation and scoring logic to identify what's broken.
+
+---
+
+**Resolved 2026-04-30** via Phase 5 Plan 05-02: distance label normalised to screen diagonal via `Math.hypot(aspectRatio, 1)`; see `jspsych/src/plugins/feedback-trial.js` near line 189.
