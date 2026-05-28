@@ -37,6 +37,7 @@ import PhysicsTrialPlugin, { createConfidenceSlider } from './plugins/physics-tr
 import FeedbackTrialPlugin, { createFeedbackTrial } from './plugins/feedback-trial.js';
 import { initScoreOverlay, hideScore, showScore, getTotal, getTrialCount } from './utils/score-tracker.js';
 import { generateDistractors } from './utils/distractor-generator.js';
+import { buildEntityConfig } from './utils/initial-conditions.js';
 // Surveys temporarily disabled for testing — uncomment when ready
 // import { initSurveyTrials } from './surveys/survey-trials.js';
 
@@ -217,48 +218,31 @@ async function buildTimeline() {
       ] : []),
 
       // ── Multi-object practice trial (if multi-object enabled in live mode) ─
-      ...(CONFIG.MULTI_OBJECT.enabled && CONFIG.PHYSICS_MODE === 'live' ? [{
+      ...(CONFIG.MULTI_OBJECT.enabled && CONFIG.PHYSICS_MODE === 'live' ? (() => {
+        const practiceMeta = metadata[0] ?? {
+          cueSizeA: CONFIG.CUE_SIZE_A, cueSizeB: CONFIG.CUE_SIZE_B,
+          block_type: 'michotte', speed_factor: 1.0,
+          overlap: 1.0, egress: 0.0, temporal: 0, mass: 1.0, size: 1.0,
+        };
+        const ec = buildEntityConfig(practiceMeta);
+        return [{
         type: PhysicsTrialPlugin,
         trial_index: 0,
-        path_number:  metadata[0] ? (metadata[0].path_number ?? 0) : 0,
-        path_data:    paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0],
-        cue_size_a:   metadata[0] ? metadata[0].cueSizeA : CONFIG.CUE_SIZE_A,
-        cue_size_b:   metadata[0] ? metadata[0].cueSizeB : CONFIG.CUE_SIZE_B,
+        path_number:  0,
+        path_data:    paths[0],
+        cue_size_a:   practiceMeta.cueSizeA,
+        cue_size_b:   practiceMeta.cueSizeB,
         ball_a_image: 'assets/ball_red.png',
         ball_b_image: 'assets/ball_blue.png',
         canvas_width:  window.innerWidth,
         canvas_height: window.innerHeight,
         mode:          'live',
-        entity_config: {
-          cubeA: {
-            name: 'cubeA',
-            diameter: metadata[0] ? metadata[0].cueSizeA : CONFIG.CUE_SIZE_A,
-            startX: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.ax[0] ?? 0) + 0.5,
-            startY: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.ay[0] ?? 0) + 0.5,
-            startVx: 0, startVy: 0.01, types: 'kinematic',
-          },
-          cubeB: {
-            name: 'cubeB',
-            diameter: metadata[0] ? metadata[0].cueSizeB : CONFIG.CUE_SIZE_B,
-            startX: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.bx[0] ?? 0) + 0.5,
-            startY: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.by[0] ?? 0) + 0.5,
-            startVx: 0, startVy: 0, types: 'kinematic',
-          },
-          boundary: { restitution: 0.95, catch_side: 'top' },
-        },
+        entity_config: ec,
         distractor_configs: generateDistractors(
           2,
           CONFIG.MULTI_OBJECT.default_seed,
-          {
-            x: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.ax[0] ?? 0) + 0.5,
-            y: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.ay[0] ?? 0) + 0.5,
-            diameter: metadata[0] ? metadata[0].cueSizeA : CONFIG.CUE_SIZE_A,
-          },
-          {
-            x: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.bx[0] ?? 0) + 0.5,
-            y: (paths[metadata[0] ? (metadata[0].path_number ?? 0) : 0]?.by[0] ?? 0) + 0.5,
-            diameter: metadata[0] ? metadata[0].cueSizeB : CONFIG.CUE_SIZE_B,
-          },
+          { x: ec.cubeA.startX, y: ec.cubeA.startY, diameter: practiceMeta.cueSizeA },
+          { x: ec.cubeB.startX, y: ec.cubeB.startY, diameter: practiceMeta.cueSizeB },
           {
             diameter: CONFIG.MULTI_OBJECT.distractor_default_diameter,
             density: CONFIG.MULTI_OBJECT.distractor_default_density,
@@ -266,7 +250,7 @@ async function buildTimeline() {
         ),
         distractor_collision_enabled: false,
         data: { trial_part: 'practice_multi_object' },
-      }] : []),
+      }]; })() : []),
 
       // ── Example confidence slider ──────────────────────────────────────
       createConfidenceSlider(0),
@@ -300,40 +284,25 @@ async function buildTimeline() {
     },
   };
 
-  timeline.push(instructionBlock);
+  // TESTING: instructions skipped
+  // timeline.push(instructionBlock);
 
   // ── Multi-object distractor instruction screen ───────────────────────────
-  // Shown only when MULTI_OBJECT.enabled = true, after the practice loop,
-  // before the main trials begin.
-  if (CONFIG.MULTI_OBJECT.enabled) {
-    timeline.push({
-      type: jsPsychHtmlKeyboardResponse,
-      stimulus: `
-        <div style="max-width:800px; margin:0 auto; text-align:left; padding:20px;">
-          <h2>New: Distractor Balls</h2>
-          <p>Some trials now include <strong style="color:#888888">grey balls</strong>.
-             These are <em>distractor balls</em> — they move around and bounce, but they
-             are not the target.</p>
-          <p>Your task is still the same: predict where the
-             <strong style="color:#4444ff">blue ball</strong> will land.</p>
-          <p>Press <strong>Space</strong> to continue.</p>
-        </div>`,
-      choices: [' '],
-      data: { trial_part: 'multi_object_instructions' },
-    });
-  }
+  // TESTING: skipped
+  // if (CONFIG.MULTI_OBJECT.enabled) { ... }
 
-  // ── Main trial block: 81 trials ──────────────────────────────────────────
-  //
-  // For each trial index i (0–80):
-  //   1. Optional cue reminder interstitial at CONFIG.CUE_REMINDER_TRIALS positions
-  //   2. Physics trial (type: PhysicsTrialPlugin)
-  //   3. [Feedback trial (if enabled)]
-  //   4. Confidence slider (createConfidenceSlider)
+  // ── Main trial block ──────────────────────────────────────────────────────
+
+  // TESTING: only collision-type trials with PV/PA divergence > 0.05
+  const testTrials = [8,11,14,15,25,26,29,31,32,35,37,38,47,48,50,51,52,54,56,60,62,69,74,75,79];
+
+  // TESTING: trial counter overlay (bottom-right)
+  const trialCounterEl = document.createElement('div');
+  trialCounterEl.id = 'trial-counter';
+  trialCounterEl.style.cssText = 'position:fixed;bottom:10px;right:10px;color:#888;font:14px monospace;z-index:9999;';
+  document.body.appendChild(trialCounterEl);
 
   // Show score overlay when main trials begin (zero-duration trial).
-  // Uses trial_duration: 1 with empty choices — avoids issues with jsPsych.NO_KEYS
-  // compatibility across versions, and 1 ms is imperceptible.
   if (CONFIG.FEEDBACK.enabled && CONFIG.FEEDBACK.show_score) {
     timeline.push({
       type: jsPsychHtmlKeyboardResponse,
@@ -345,26 +314,14 @@ async function buildTimeline() {
     });
   }
 
-  for (let i = 0; i < CONFIG.NUM_TRIALS; i++) {
-    // Resolve path number from metadata (metadata indexed by path_number).
-    // Fall back to trial index if metadata is missing for this trial.
+  let testTrialNum = 0;
+  for (const i of testTrials) {
     const trialMeta   = metadata[i];
     const pathNumber  = trialMeta ? (trialMeta.path_number ?? i) : i;
     const cueSizeA    = trialMeta ? trialMeta.cueSizeA : CONFIG.CUE_SIZE_A;
     const cueSizeB    = trialMeta ? trialMeta.cueSizeB : CONFIG.CUE_SIZE_B;
 
-    // ── Cue reminder (at specific trial indices) ────────────────────────
-    if (CONFIG.CUE_REMINDER_TRIALS.includes(i)) {
-      timeline.push({
-        type: jsPsychHtmlKeyboardResponse,
-        stimulus: `
-          <div style="max-width:800px; margin:0 auto; text-align:center; padding:40px;">
-            <p>${CONFIG.CUE_REMINDER_MESSAGES[i]}</p>
-          </div>`,
-        choices: [' '],
-        data: { trial_part: 'cue_reminder', trial_index: i },
-      });
-    }
+    const currentTestNum = testTrialNum;
 
     // ── Physics trial ───────────────────────────────────────────────────
     const trialNode = {
@@ -379,38 +336,25 @@ async function buildTimeline() {
       canvas_width:  window.innerWidth,
       canvas_height: window.innerHeight,
       mode:          CONFIG.PHYSICS_MODE,
+      on_start: () => { trialCounterEl.textContent = `Trial ${currentTestNum + 1}/${testTrials.length} (idx ${i})`; },
       data: { trial_part: 'physics_trial', trial_index: i },
     };
 
     // Supply entity config when running in live mode
     if (CONFIG.PHYSICS_MODE === 'live') {
-      trialNode.entity_config = {
-        cubeA: {
-          name: 'cubeA', diameter: cueSizeA,
-          startX: paths[pathNumber].ax[0] + 0.5,
-          startY: paths[pathNumber].ay[0] + 0.5,
-          startVx: 0, startVy: 0.01, types: 'kinematic',
-        },
-        cubeB: {
-          name: 'cubeB', diameter: cueSizeB,
-          startX: paths[pathNumber].bx[0] + 0.5,
-          startY: paths[pathNumber].by[0] + 0.5,
-          startVx: 0, startVy: 0, types: 'kinematic',
-        },
-        boundary: { restitution: 0.95, catch_side: 'top' },
-      };
+      trialNode.entity_config = buildEntityConfig(trialMeta);
 
-      // Wire distractor configs when multi-object mode is enabled
       if (CONFIG.MULTI_OBJECT.enabled) {
         const distractorSeed = CONFIG.MULTI_OBJECT.default_seed + i;
+        const ec = trialNode.entity_config;
         const ballAPos = {
-          x: paths[pathNumber].ax[0] + 0.5,
-          y: paths[pathNumber].ay[0] + 0.5,
+          x: ec.cubeA.startX,
+          y: ec.cubeA.startY,
           diameter: cueSizeA,
         };
         const ballBPos = {
-          x: paths[pathNumber].bx[0] + 0.5,
-          y: paths[pathNumber].by[0] + 0.5,
+          x: ec.cubeB.startX,
+          y: ec.cubeB.startY,
           diameter: cueSizeB,
         };
         trialNode.distractor_configs = generateDistractors(
@@ -437,8 +381,8 @@ async function buildTimeline() {
       ));
     }
 
-    // ── Confidence slider ───────────────────────────────────────────────
-    timeline.push(createConfidenceSlider(i));
+    // TESTING: confidence slider skipped
+    testTrialNum++;
   }
 
   // ── Score summary screen (if feedback enabled) ───────────────────────────

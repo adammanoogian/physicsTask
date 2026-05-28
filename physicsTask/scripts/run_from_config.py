@@ -536,17 +536,22 @@ def run_experiment_from_config(config_path: str, output_dir: str = None):
                 {"original_trial": original_trial, "path_number": path_counter}
             )
 
+            # Pull per-trial physics parameters from the design row
+            trial_design = df_design.iloc[original_trial] if original_trial < len(df_design) else {}
             metadata.append(
                 {
                     "path_number": path_counter,
                     "original_trial": original_trial,
+                    "block_type": trial_design.get("block_type", "michotte"),
+                    "michotte_angle": trial_design.get("michotte_angle", ""),
+                    "speed_factor": trial_design.get("speed_factor", 1.0),
+                    "overlap": trial_design.get("overlap", 1.0),
+                    "egress": trial_design.get("egress", 0.0),
+                    "temporal": trial_design.get("temporal", 0),
+                    "mass": trial_design.get("mass", 1.0),
+                    "size": size_multiplier,
                     "cueSizeA": size_multiplier * base_diameter,
                     "cueSizeB": base_diameter,
-                    # feedback_bias: 0 = pure PV feedback (Phase 3 default behaviour),
-                    # 1 = pure PA feedback. JS interpolates as
-                    #   feedback_endpoint = PV + bias × (PA - PV)
-                    # Appended last so hand-edited values survive column-reorder
-                    # surprises in Excel.
                     "feedback_bias": 0,
                 }
             )

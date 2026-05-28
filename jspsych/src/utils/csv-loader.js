@@ -171,9 +171,17 @@ export async function loadMetadata(csvUrl) {
     }
 
     metadata[n] = {
-      cueSizeA:     row['cueSizeA'],
-      cueSizeB:     row['cueSizeB'],
-      feedbackBias: bias,
+      cueSizeA:      row['cueSizeA'],
+      cueSizeB:      row['cueSizeB'],
+      feedbackBias:  bias,
+      block_type:    row['block_type']    ?? 'michotte',
+      michotte_angle: row['michotte_angle'] ?? null,
+      speed_factor:  row['speed_factor']  ?? 1.0,
+      overlap:       row['overlap']       ?? 1.0,
+      egress:        row['egress']        ?? 0.0,
+      temporal:      row['temporal']      ?? 0,
+      mass:          row['mass']          ?? 1.0,
+      size:          row['size']          ?? 1.0,
     };
   }
 

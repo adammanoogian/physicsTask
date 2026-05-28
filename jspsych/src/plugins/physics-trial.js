@@ -184,6 +184,12 @@ class PhysicsTrialPlugin {
         const boundary = new Boundary(cfg.boundary);
         liveEntities = [cubeA, cubeB, boundary];
       }
+      // Apply mass after creation — constructor overwrites mass with
+      // density*diameter^2, but the Python runner sets mass to the
+      // condition ratio (matching apply_physics_conditions).
+      const cfg = trial.entity_config;
+      if (cfg.cubeA.mass != null) liveEntities[0].mass = cfg.cubeA.mass;
+      if (cfg.cubeB.mass != null) liveEntities[1].mass = cfg.cubeB.mass;
     }
 
     // ── Trial state ──────────────────────────────────────────────────────────
