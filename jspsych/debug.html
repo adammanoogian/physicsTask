@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Physics Task — Debug Page</title>
+
+    <!-- jsPsych core CSS -->
+    <link rel="stylesheet" href="node_modules/jspsych/css/jspsych.css" />
+
+    <style>
+      /* Dark background for the whole page so it matches the canvas */
+      body {
+        background: #000;
+        margin: 0;
+        padding: 0;
+      }
+    </style>
+  </head>
+  <body>
+
+    <!-- PapaParse: exposes window.Papa (used by csv-loader.js) -->
+    <script src="node_modules/papaparse/papaparse.min.js"></script>
+
+    <!-- jsPsych core: exposes jsPsychModule namespace and initJsPsych global -->
+    <script src="node_modules/jspsych/dist/index.browser.js"></script>
+
+    <!--
+      Alias jsPsych to jsPsychModule so custom ES-module plugins can reference
+      jsPsych.ParameterType (used in PhysicsTrialPlugin.info static field).
+      Must run AFTER jspsych core is loaded and BEFORE any plugin script tags.
+    -->
+    <script>
+      window.jsPsych = jsPsychModule;
+    </script>
+
+    <!-- jsPsych plugins: each exposes its own global -->
+    <script src="node_modules/@jspsych/plugin-preload/dist/index.browser.js"></script>
+    <script src="node_modules/@jspsych/plugin-fullscreen/dist/index.browser.js"></script>
+    <script src="node_modules/@jspsych/plugin-html-keyboard-response/dist/index.browser.js"></script>
+    <script src="node_modules/@jspsych/plugin-html-slider-response/dist/index.browser.js"></script>
+
+    <!-- Debug experiment entry point (ES module) -->
+    <script type="module" src="src/debug-experiment.js"></script>
+
+  </body>
+</html>
