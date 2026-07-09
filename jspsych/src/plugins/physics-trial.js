@@ -23,9 +23,17 @@ import {
 } from '../utils/coordinates.js';
 import { CONFIG } from '../config.js';
 import { Engine, PhysicsEntity, Boundary, EntityManager, KINEMATIC } from '../engine/index.js';
+import * as discArena from './disc-arena.js';
+import { checkDiscExit, exitAngle } from '../utils/disc-geometry.js';
 
 // ─── Trial phases ────────────────────────────────────────────────────────────
-const PHASE = Object.freeze({ WAITING: 'WAITING', ANIMATING: 'ANIMATING', PREDICTING: 'PREDICTING' });
+// OCCLUDED is disc-mode only (Phase 6) — rect mode never enters this phase.
+const PHASE = Object.freeze({
+  WAITING: 'WAITING',
+  ANIMATING: 'ANIMATING',
+  OCCLUDED: 'OCCLUDED',
+  PREDICTING: 'PREDICTING',
+});
 
 // ─── Catch-zone style ────────────────────────────────────────────────────────
 const CATCH_ZONE_FILL   = 'rgba(0, 180, 0, 0.3)';
@@ -113,6 +121,22 @@ class PhysicsTrialPlugin {
         type: jsPsych.ParameterType.BOOL,
         default: false,
       },
+      /** Arena mode gate (Phase 6). 'rect' (default) reproduces all existing
+       *  validated behaviour byte-for-byte; 'disc' enables the radial arena.
+       */
+      arena_mode: {
+        type: jsPsych.ParameterType.STRING,
+        default: 'rect',
+      },
+      /** Per-trial disc-arena params. Required when arena_mode === 'disc'.
+       *  Shape: { center: {x, y}, arena_radius, moving_ball_diameter,
+       *  center_ball_diameter, entity_config, relative_angle_alpha,
+       *  mass_ratio_k, spawn_index, spawn_jitter }
+       */
+      disc_params: {
+        type: jsPsych.ParameterType.OBJECT,
+        default: null,
+      },
     },
   };
 
@@ -166,7 +190,36 @@ class PhysicsTrialPlugin {
     let liveFrameCount = 0;
     const LIVE_MAX_FRAMES = 120; // same as Python default
 
-    if (trial.mode === 'live' && trial.entity_config) {
+    // ── Disc-mode setup (Phase 6) ─────────────────────────────────────────────
+    // Populated only when trial.arena_mode === 'disc'; left inert (null/false)
+    // otherwise so rect-mode control flow never observes them.
+    let discParams        = null;  // trial.disc_params (center, arena_radius, ...)
+    let discAnimStartTime = null;  // performance.now() when ANIMATING begins
+    let discOcclusionTime = null;  // performance.now() when OCCLUDED begins
+    let spawnDist0        = null;  // initial engine-space dist(movingBall, centre) == arena_radius
+    let hasLeftSpawn      = false; // latched true once the ball has moved inward (spawn guard)
+    let discExitCaptured  = false; // latched true once ground_truth_exit_angle is captured
+    let groundTruthExitAngle = null;
+    let rimGo             = false; // red (false) -> green (true) go-cue state
+
+    if (trial.arena_mode === 'disc') {
+      if (!trial.disc_params) {
+        console.error(
+          `disc mode requires disc_params; expected object, got ${trial.disc_params === null ? 'null' : typeof trial.disc_params}`
+        );
+        this.jsPsych.finishTrial({ error: 'disc mode requires disc_params' });
+        return;
+      }
+      discParams = trial.disc_params;
+      liveEntities = discArena.buildDiscEntities(discParams.entity_config);
+      // liveEntities[0] = movingBall, liveEntities[1] = centerBall; NO boundary,
+      // NO mass override (center-ball mass ratio derives from its diameter).
+      const centerEngineX = discParams.center.x + 0.5;
+      const centerEngineY = discParams.center.y + 0.5;
+      const dx0 = liveEntities[0].x - centerEngineX;
+      const dy0 = liveEntities[0].y - centerEngineY;
+      spawnDist0 = Math.sqrt(dx0 * dx0 + dy0 * dy0);
+    } else if (trial.mode === 'live' && trial.entity_config) {
       if (trial.distractor_configs && trial.distractor_configs.length > 0) {
         // Multi-object: use EntityManager to build entities and passthrough pairs
         const entityManager = new EntityManager({
@@ -215,6 +268,7 @@ class PhysicsTrialPlugin {
     // ── Prediction result ────────────────────────────────────────────────────
     let predictionNormX = null;
     let predictionNormY = null;
+    let predictedExitAngle = null; // disc mode only
 
     // ── True endpoint (Ball B's last known position before occlusion) ─────────
     let trueEndpointX = null;
@@ -269,6 +323,19 @@ class PhysicsTrialPlugin {
     // Helper: full canvas render for one frame
     // ────────────────────────────────────────────────────────────────────────
     function render(axNorm, ayNorm, bxNorm, byNorm, distractorPositions, showBalls) {
+      if (trial.arena_mode === 'disc') {
+        // axNorm/ayNorm carry the moving ball's current norm position; the
+        // center ball is stationary at discParams.center (read by renderDisc
+        // itself). No rectangular catch zone is ever drawn in disc mode.
+        discArena.renderDisc(ctx, cw, ch, discParams, {
+          showBalls,
+          rimGo,
+          movingNormX: axNorm,
+          movingNormY: ayNorm,
+        });
+        return;
+      }
+
       // Black background
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, cw, ch);
@@ -290,6 +357,20 @@ class PhysicsTrialPlugin {
     // Returns 'objA' | 'objB' | 'catch_zone' | null
     // ────────────────────────────────────────────────────────────────────────
     function getClickedName(mNormX, mNormY, axNorm, ayNorm, bxNorm, byNorm, ballsVisible) {
+      if (trial.arena_mode === 'disc') {
+        // No CATCH_ZONE hit-test in disc mode — the response zone is the rim,
+        // only live after the go-cue turns green.
+        if (
+          rimGo &&
+          discArena.isClickInResponseZone(
+            mNormX, mNormY, discParams.center.x, discParams.center.y, CONFIG.DISC.min_click_radius
+          )
+        ) {
+          return 'rim';
+        }
+        return null;
+      }
+
       // Balls tested only when visible and non-NaN
       if (ballsVisible) {
         const aValid = axNorm !== null && !isNaN(axNorm) && ayNorm !== null && !isNaN(ayNorm);
@@ -324,23 +405,46 @@ class PhysicsTrialPlugin {
       canvas.removeEventListener('mouseup',    onMouseUp);
       canvas.removeEventListener('contextmenu', onContextMenu);
 
-      const trialData = {
-        'mouse.x':            JSON.stringify(mouseData.x),
-        'mouse.y':            JSON.stringify(mouseData.y),
-        'mouse.leftButton':   JSON.stringify(mouseData.leftButton),
-        'mouse.midButton':    JSON.stringify(mouseData.midButton),
-        'mouse.rightButton':  JSON.stringify(mouseData.rightButton),
-        'mouse.time':         JSON.stringify(mouseData.time),
-        'mouse.clicked_name': JSON.stringify(mouseData.clicked_name),
-        'PhysicsBlock.thisN':      trial.trial_index,
-        'PhysicsBlock.thisTrialN': trial.trial_index,
-        'path_number':             trial.path_number,
-        'catch_x':                 predictionNormX,
-        'catch_y':                 predictionNormY,
-        'mode':                    trial.mode,
-        'true_endpoint_x':         trueEndpointX,
-        'true_endpoint_y':         trueEndpointY,
-      };
+      let trialData;
+      if (trial.arena_mode === 'disc') {
+        // Disc schema (Phase 6). circular_error is NOT computed/emitted here —
+        // feedback-trial.js (Plan 05) is its sole owner.
+        trialData = {
+          'mouse.x':            JSON.stringify(mouseData.x),
+          'mouse.y':            JSON.stringify(mouseData.y),
+          'mouse.leftButton':   JSON.stringify(mouseData.leftButton),
+          'mouse.midButton':    JSON.stringify(mouseData.midButton),
+          'mouse.rightButton':  JSON.stringify(mouseData.rightButton),
+          'mouse.time':         JSON.stringify(mouseData.time),
+          'mouse.clicked_name': JSON.stringify(mouseData.clicked_name),
+          trial_index:              trial.trial_index,
+          predicted_exit_angle:     predictedExitAngle,
+          ground_truth_exit_angle:  groundTruthExitAngle,
+          relative_angle_alpha:     discParams.relative_angle_alpha,
+          mass_ratio_k:             discParams.mass_ratio_k,
+          spawn_index:              discParams.spawn_index,
+          spawn_jitter:             discParams.spawn_jitter,
+          arena_mode:               'disc',
+        };
+      } else {
+        trialData = {
+          'mouse.x':            JSON.stringify(mouseData.x),
+          'mouse.y':            JSON.stringify(mouseData.y),
+          'mouse.leftButton':   JSON.stringify(mouseData.leftButton),
+          'mouse.midButton':    JSON.stringify(mouseData.midButton),
+          'mouse.rightButton':  JSON.stringify(mouseData.rightButton),
+          'mouse.time':         JSON.stringify(mouseData.time),
+          'mouse.clicked_name': JSON.stringify(mouseData.clicked_name),
+          'PhysicsBlock.thisN':      trial.trial_index,
+          'PhysicsBlock.thisTrialN': trial.trial_index,
+          'path_number':             trial.path_number,
+          'catch_x':                 predictionNormX,
+          'catch_y':                 predictionNormY,
+          'mode':                    trial.mode,
+          'true_endpoint_x':         trueEndpointX,
+          'true_endpoint_y':         trueEndpointY,
+        };
+      }
 
       this.jsPsych.finishTrial(trialData);
     }
@@ -388,7 +492,69 @@ class PhysicsTrialPlugin {
       let ballsVisible = true;
       let distractorPositions = [];
 
-      if (trial.mode === 'live' && liveEntities) {
+      if (trial.arena_mode === 'disc') {
+        // ── Disc mode: inward-collide-exit, OCCLUDED go-cue gate ────────────
+        // liveEntities[0] = movingBall (tracked here), liveEntities[1] =
+        // centerBall (stationary; rendered directly from discParams.center).
+        bxNorm = byNorm = null; // unused in disc mode — centerBall never moves
+
+        const centerEngineX = discParams.center.x + 0.5;
+        const centerEngineY = discParams.center.y + 0.5;
+
+        if (phase === PHASE.WAITING) {
+          // Frozen spawn frame — moving ball shown at its rim spawn position.
+          axNorm = liveEntities[0].x - 0.5;
+          ayNorm = liveEntities[0].y - 0.5;
+          // Auto-start: disc has no click-to-launch (Long auto-plays).
+          discAnimStartTime = performance.now();
+          phase = PHASE.ANIMATING;
+        } else if (phase === PHASE.ANIMATING || phase === PHASE.OCCLUDED) {
+          // Step the engine every frame regardless of occlusion, so the exit
+          // can still be captured while the balls are hidden.
+          Engine.step(liveEntities, 0, null);
+          axNorm = liveEntities[0].x - 0.5;
+          ayNorm = liveEntities[0].y - 0.5;
+
+          const dx = liveEntities[0].x - centerEngineX;
+          const dy = liveEntities[0].y - centerEngineY;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+
+          // SPAWN GUARD (mandatory): checkDiscExit is already true at frame 0
+          // (the ball spawns AT dist === arena_radius). Only trust it once the
+          // ball has demonstrably moved inward past a comfortable margin.
+          if (!hasLeftSpawn && dist < discParams.arena_radius - 2 * liveEntities[0].radius) {
+            hasLeftSpawn = true;
+          }
+
+          if (
+            hasLeftSpawn && !discExitCaptured &&
+            checkDiscExit(liveEntities[0].x, liveEntities[0].y, liveEntities[0].radius, centerEngineX, centerEngineY, discParams.arena_radius)
+          ) {
+            groundTruthExitAngle = exitAngle(liveEntities[0].x, liveEntities[0].y, centerEngineX, centerEngineY);
+            discExitCaptured = true;
+          }
+
+          if (phase === PHASE.ANIMATING && (performance.now() - discAnimStartTime) >= CONFIG.DISC.occlusion_ms) {
+            phase = PHASE.OCCLUDED;
+            discOcclusionTime = performance.now();
+          }
+
+          if (phase === PHASE.OCCLUDED) {
+            ballsVisible = false;
+            axNorm = ayNorm = NaN;
+            // Go-cue: only fires once the true exit is known AND the
+            // configured delay has elapsed since occlusion began.
+            if (discExitCaptured && (performance.now() - discOcclusionTime) >= CONFIG.DISC.go_cue_delay_ms) {
+              rimGo = true;
+              phase = PHASE.PREDICTING;
+            }
+          }
+        } else {
+          // PREDICTING — balls hidden, rim green, awaiting a rim click.
+          ballsVisible = false;
+          axNorm = ayNorm = NaN;
+        }
+      } else if (trial.mode === 'live' && liveEntities) {
         // ── Live mode: positions computed by JS engine each frame ────────────
         // Coordinate transform: Engine runs in [0,1] space → display [-0.5, 0.5]
         if (phase === PHASE.WAITING) {
@@ -513,17 +679,32 @@ class PhysicsTrialPlugin {
         }
       }
 
-      // ANIMATING or PREDICTING: left click inside catch zone ends the trial.
-      // The catch zone is active as soon as the animation starts (Ball A clicked),
-      // so participants can respond at any time during or after the animation.
-      if ((phase === PHASE.ANIMATING || phase === PHASE.PREDICTING) && leftClickedThisFrame) {
-        if (hitTestRect(mNormX, mNormY, CZ.x, CZ.y, CZ.w, CZ.h)) {
-          predictionNormX = mNormX;
-          predictionNormY = mNormY;
-          // Consume the click before ending so we don't double-fire
-          leftClickedThisFrame = false;
-          endTrial();
-          return; // stop the loop
+      if (trial.arena_mode === 'disc') {
+        // Rim click ONLY accepted after the green go-cue (PREDICTING + rimGo).
+        // Rect's ANIMATING-or-PREDICTING catch-zone acceptance never applies here.
+        if (phase === PHASE.PREDICTING && rimGo && leftClickedThisFrame) {
+          if (discArena.isClickInResponseZone(mNormX, mNormY, discParams.center.x, discParams.center.y, CONFIG.DISC.min_click_radius)) {
+            predictedExitAngle = discArena.clickToExitAngle(mNormX, mNormY, discParams.center.x, discParams.center.y);
+            predictionNormX = mNormX;
+            predictionNormY = mNormY;
+            leftClickedThisFrame = false;
+            endTrial();
+            return; // stop the loop
+          }
+        }
+      } else {
+        // ANIMATING or PREDICTING: left click inside catch zone ends the trial.
+        // The catch zone is active as soon as the animation starts (Ball A clicked),
+        // so participants can respond at any time during or after the animation.
+        if ((phase === PHASE.ANIMATING || phase === PHASE.PREDICTING) && leftClickedThisFrame) {
+          if (hitTestRect(mNormX, mNormY, CZ.x, CZ.y, CZ.w, CZ.h)) {
+            predictionNormX = mNormX;
+            predictionNormY = mNormY;
+            // Consume the click before ending so we don't double-fire
+            leftClickedThisFrame = false;
+            endTrial();
+            return; // stop the loop
+          }
         }
       }
 
