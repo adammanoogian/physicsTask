@@ -1,0 +1,192 @@
+/**
+ * disc-trial-generator.js
+ *
+ * Seeded runtime generation of Phase 6 radial-disc-arena trials: 12
+ * jittered spawn positions, an analytically-calibrated alpha-Gaussian for a
+ * config-driven target collision rate, and config-driven mass-ratio (k)
+ * levels that scale the center ball's DIAMETER (not mass — see the
+ * MASS-RATIO TRAP note below).
+ *
+ * No CSV, no Python — trials are generated entirely in JS from a seed at
+ * experiment start, mirroring initial-conditions.js's entity_config shape.
+ *
+ * mulberry32 makeRng is duplicated verbatim from distractor-generator.js
+ * (module-private there, not exported — Research Risk #6) to keep that
+ * Phase-4 file at zero diff.
+ */
+
+import { spawnAngle, criticalAlpha, calibrateSigma } from './disc-geometry.js';
+
+/**
+ * Mulberry32 seeded PRNG. Duplicated verbatim from distractor-generator.js
+ * (private there). Returns a function that generates deterministic floats
+ * in [0, 1).
+ *
+ * @param {number} seed - 32-bit unsigned integer seed
+ * @returns {function} - PRNG function
+ */
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return function () {
+    s += 0x6D2B79F5;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Draw a standard-normal sample via the Box-Muller transform, using the
+ * supplied seeded rng for both underlying uniforms.
+ *
+ * @param {function} rng - PRNG returning floats in [0, 1)
+ * @returns {number} sample from N(0, 1)
+ */
+function gaussianSample(rng) {
+  let u1 = 0;
+  while (u1 === 0) u1 = rng(); // avoid log(0)
+  const u2 = rng();
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+
+/**
+ * Fisher-Yates shuffle using a seeded rng, in place.
+ *
+ * @param {Array} arr
+ * @param {function} rng
+ * @returns {Array} the same array, shuffled
+ */
+function shuffle(arr, rng) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
+/**
+ * Generate numTrials seeded disc-arena trials.
+ *
+ * @param {number} numTrials - number of trials to generate
+ * @param {number} seed      - mulberry32 seed (same seed -> identical output)
+ * @param {object} discConfig - shaped like CONFIG.DISC:
+ *   { arena_radius, center: {x, y}, moving_ball_diameter,
+ *     center_ball_base_diameter, mass_ratio_levels, target_collision_rate,
+ *     num_spawn_positions, spawn_jitter_deg, ball_speed }
+ * @returns {Array<object>} array of per-trial disc params + entity_config
+ */
+export function generateDiscTrials(numTrials, seed, discConfig) {
+  const {
+    arena_radius: Rspawn,
+    center = { x: 0, y: 0 },
+    moving_ball_diameter: movingDiameter,
+    center_ball_base_diameter: centerBaseDiameter,
+    mass_ratio_levels: massRatioLevels,
+    target_collision_rate: targetRate,
+    num_spawn_positions: numSpawnPositions,
+    spawn_jitter_deg: jitterDegMax,
+    ball_speed: ballSpeed,
+  } = discConfig;
+
+  const rng = makeRng(seed);
+
+  const rMoving = movingDiameter * 0.5;
+  const rCenterBase = centerBaseDiameter * 0.5;
+
+  // alphaThreshold uses the BASE center diameter for the calibration target
+  // (acceptable for the MVP per plan — per-k thresholds are a possible
+  // future refinement, documented here rather than implemented).
+  const alphaThreshold = criticalAlpha(rMoving, rCenterBase, Rspawn);
+  const sigma = calibrateSigma(targetRate, alphaThreshold);
+
+  const jitterMaxRad = (jitterDegMax * Math.PI) / 180;
+
+  // Coordinate note (RESEARCH decision 3): engine [0,1] space; arena centre
+  // = engine (0.5, 0.5) = norm (0, 0). discConfig.center is norm-centred.
+  const centerEngineX = center.x + 0.5;
+  const centerEngineY = center.y + 0.5;
+
+  // Shuffled-cycle helpers guarantee full coverage of spawn positions (and
+  // mass-ratio levels) once per block, while still being rng-driven and
+  // deterministic from the seed.
+  let spawnOrder = [];
+  let spawnPos = 0;
+  function nextSpawnIndex() {
+    if (spawnPos >= spawnOrder.length) {
+      spawnOrder = shuffle(
+        Array.from({ length: numSpawnPositions }, (_, i) => i),
+        rng
+      );
+      spawnPos = 0;
+    }
+    return spawnOrder[spawnPos++];
+  }
+
+  let massOrder = [];
+  let massPos = 0;
+  function nextMassRatioK() {
+    if (massPos >= massOrder.length) {
+      massOrder = shuffle([...massRatioLevels], rng);
+      massPos = 0;
+    }
+    return massOrder[massPos++];
+  }
+
+  const trials = [];
+
+  for (let t = 0; t < numTrials; t++) {
+    const spawnIndex = nextSpawnIndex();
+    const spawnJitter = (rng() * 2 - 1) * jitterMaxRad;
+    const relativeAngleAlpha = gaussianSample(rng) * sigma;
+    const massRatioK = nextMassRatioK();
+
+    const spawnBase = spawnAngle(spawnIndex, numSpawnPositions, spawnJitter);
+
+    const startX = centerEngineX + Rspawn * Math.cos(spawnBase);
+    const startY = centerEngineY + Rspawn * Math.sin(spawnBase);
+
+    // Inward-radial direction, rotated by alpha (impact-parameter offset).
+    const inwardAngle = spawnBase + Math.PI;
+    const aimAngle = inwardAngle + relativeAngleAlpha;
+    const startVx = ballSpeed * Math.cos(aimAngle);
+    const startVy = ballSpeed * Math.sin(aimAngle);
+
+    // MASS-RATIO TRAP: scale DIAMETER by sqrt(k); do NOT set a `mass`
+    // override. PhysicsEntity's constructor derives mass = density *
+    // diameter^2, so the relative mass ratio between two k levels ends up
+    // equal to k automatically, without decoupling mass from size (the
+    // opposite of rect mode's explicit post-construction mass override).
+    const centerDiameter = centerBaseDiameter * Math.sqrt(massRatioK);
+
+    trials.push({
+      spawn_index: spawnIndex,
+      spawn_jitter: spawnJitter,
+      relative_angle_alpha: relativeAngleAlpha,
+      mass_ratio_k: massRatioK,
+      entity_config: {
+        movingBall: {
+          name: 'movingBall',
+          diameter: movingDiameter,
+          startX,
+          startY,
+          startVx,
+          startVy,
+          types: 'kinematic',
+        },
+        centerBall: {
+          name: 'centerBall',
+          diameter: centerDiameter,
+          startX: centerEngineX,
+          startY: centerEngineY,
+          startVx: 0,
+          startVy: 0,
+          types: 'kinematic',
+        },
+      },
+    });
+  }
+
+  return trials;
+}
