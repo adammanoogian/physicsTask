@@ -598,3 +598,85 @@ export function createFeedbackTrial(trialIndex, trueEndpoints, paEndpoints, bias
     },
   };
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// createDiscFeedbackTrial helper (Phase 6)
+//
+// Builds a jsPsych trial definition for FeedbackTrialPlugin in disc (angular)
+// mode. Mirrors createFeedbackTrial's structure but resolves ANGLES instead of
+// xy endpoints. The feedback exit angle MUST be resolved via the wrap-safe
+// angleLerp(pv, pa, bias) helper (angular.js) — NEVER a naive linear
+// `pv + bias*(pa-pv)` on raw angle values, which breaks at the +/-180deg wrap
+// boundary (see angular.js / 06-RESEARCH.md Risk 5).
+//
+// predicted_exit_angle/pv_exit_angle are read lazily from the previous
+// physics trial's jsPsych data (trial_part:'physics_trial', trial_index),
+// mirroring the rect builder's lazy catch_x/y pattern for live-mode trials.
+//
+// PA exit angle: the MVP has no separate PA disc source, so pa_exit_angle
+// falls back to pv_exit_angle (bias collapses to PV) UNLESS discParams
+// supplies a numeric pa_exit_angle — this parallels the rect builder's
+// PA-missing collapse to PV.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Build a disc (circular-error) feedback trial node for a given trial index.
+ *
+ * @param {number} trialIndex - 0-based trial index.
+ * @param {number} biasOverride - Per-trial bias scalar (from metadata[i].feedbackBias).
+ * @param {object} discParams - Disc geometry: { center: {x, y}, arena_radius, ball_diameter,
+ *   pa_exit_angle? }. Optional pa_exit_angle overrides the PV fallback.
+ * @param {object} jsPsychInstance - Running jsPsych instance (for lazy data lookups).
+ * @returns {object} jsPsych trial definition for FeedbackTrialPlugin in disc mode.
+ */
+export function createDiscFeedbackTrial(trialIndex, biasOverride, discParams, jsPsychInstance) {
+  const bias = (typeof biasOverride === 'number' && Number.isFinite(biasOverride))
+    ? biasOverride
+    : CONFIG.FEEDBACK.default_bias;
+
+  // ── Resolve predicted + PV (ground-truth) exit angles lazily from the
+  // previous physics trial's jsPsych data ─────────────────────────────────
+  const predictedAngle = () => {
+    const rows = jsPsychInstance.data.get()
+      .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
+      .last(1).values();
+    return rows[0]?.predicted_exit_angle ?? 0;
+  };
+  const pvAngle = () => {
+    const rows = jsPsychInstance.data.get()
+      .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
+      .last(1).values();
+    return rows[0]?.ground_truth_exit_angle ?? 0;
+  };
+
+  // ── PA exit angle: no separate PA disc source in the MVP, falls back to PV
+  // (bias collapses to PV) unless discParams supplies a numeric override ────
+  const paIsProvided = discParams && typeof discParams.pa_exit_angle === 'number';
+  const paAngle = paIsProvided ? discParams.pa_exit_angle : pvAngle; // pvAngle is lazy
+
+  // ── Wrap-safe bias interpolation: feedback_exit_angle = angleLerp(pv, pa, bias) ─
+  // WRAP TRAP: must use angleLerp (wrap-safe), never `pv + bias*(pa-pv)`.
+  const feedbackAngle = () => {
+    const pv = pvAngle();
+    const pa = paIsProvided ? paAngle : pv; // PA falls back to the same PV read
+    return angleLerp(pv, pa, bias);
+  };
+
+  return {
+    type: FeedbackTrialPlugin,
+    arena_mode: 'disc',
+    trial_index: trialIndex,
+    predicted_exit_angle: predictedAngle,
+    pv_exit_angle:        pvAngle,
+    pa_exit_angle:        paAngle,
+    feedback_exit_angle:  feedbackAngle,
+    feedback_bias:        bias,
+    disc_params:          discParams,
+    canvas_width:  window.innerWidth,
+    canvas_height: window.innerHeight,
+    data: {
+      trial_part:  'feedback',
+      trial_index: trialIndex,
+    },
+  };
+}
