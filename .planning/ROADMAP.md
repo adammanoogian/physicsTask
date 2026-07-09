@@ -114,7 +114,7 @@ Plans:
 **Plans:** 6 plans
 
 Plans:
-- [ ] 06-01-PLAN.md — Config + survey foundation: ARENA_MODE, CONFIG.DISC/DVA blocks, demographics DVA self-report fields
+- [x] 06-01-PLAN.md — Config + survey foundation: ARENA_MODE, CONFIG.DISC/DVA blocks, demographics DVA self-report fields
 - [ ] 06-02-PLAN.md — Pure math utils (TDD): DVA conversion + wrap-safe angular (wrapAngle/angularError/angleLerp)
 - [ ] 06-03-PLAN.md — Disc geometry + seeded trial generator (TDD): spawns/jitter, 50%-collision α calibration, k→size (not mass)
 - [ ] 06-04-PLAN.md — physics-trial disc mode + disc-arena sibling: OCCLUDED go-cue phase, rim-click angle, moving-ball exit tracking
@@ -154,4 +154,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 | 3. Feedback & Reward | 2/2 | Complete | 2026-03-28 |
 | 4. Multi-Object | 2/2 | Complete | 2026-04-05 |
 | 5. Feedback Bias Manipulation | 3/3 | Complete | 2026-04-30 |
-| 6. Radial Arena Configuration | 0/6 | Planned | — |
+| 6. Radial Arena Configuration | 1/6 | In progress | — |

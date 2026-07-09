@@ -4,25 +4,25 @@
 
 See: .planning/PROJECT.md (updated 2026-03-27)
 
-**Core value:** JS physics engine must produce numerically identical trajectories to Python engine
-**Current focus:** Phase 5 — Feedback Bias Manipulation (added 2026-04-29)
-**Next Phase:** Phase 6 — Radial Arena Configuration (added 2026-07-09, not planned)
+**Core value:** JS physics engine must produce numerically identical trajectories to Python engine (waived for disc mode — see Phase 6 decisions)
+**Current focus:** Phase 6 — Radial Arena Configuration (added 2026-07-09)
+**Next Phase:** Phase 6 continues (5 plans remaining)
 
 ## Current Position
 
-Phase: 5 of 5 (Feedback Bias Manipulation)
-Plan: 3 of 3 in current phase
-Status: Phase complete — all 3 plans (PA generator, JS bias wiring, UAT scaffold) done; awaiting `/gsd:verify-phase 5` for manual UAT
-Last activity: 2026-04-30 — Completed 05-02-PLAN.md (JS bias wiring)
+Phase: 6 of 6 (Radial Arena Configuration)
+Plan: 1 of 6 in current phase
+Status: In progress
+Last activity: 2026-07-09 - Completed 06-01-PLAN.md (config + survey foundation)
 
-Progress: [███████████████] 15/15 plans (100%)
+Progress: [███████████████░] 16/21 plans (76%)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 15
-- Average duration: 5.3 min
-- Total execution time: ~1.32 hours
+- Total plans completed: 16
+- Average duration: 5.4 min
+- Total execution time: ~1.45 hours
 
 **By Phase:**
 
@@ -33,9 +33,10 @@ Progress: [███████████████] 15/15 plans (100%)
 | 03-feedback-reward | 2/2 | 6 min | 3 min |
 | 04-multi-object | 2/2 | 14 min | 7 min |
 | 05-feedback-bias-manipulation | 3/3 | 20 min | 6.7 min |
+| 06-radial-arena-config | 1/6 | 8 min | 8 min |
 
 **Recent Trend:**
-- Last 6 plans: 3 min, 3 min, 6 min, 5 min, 9 min, 6 min
+- Last 6 plans: 3 min, 6 min, 5 min, 9 min, 6 min, 8 min
 - Trend: fast execution, small focused plans
 
 *Updated after each plan completion*
@@ -110,6 +111,11 @@ Recent decisions affecting current work:
 - Feedback finishTrial schema break: removed legacy error_distance and endpoint_mode fields; added displayed_distance, scoring_distance, reward_target, feedback_bias, and four endpoint coords. Phase 3 outputs predate this rename.
 - PA-CSV-missing fallback: paX collapses to pvX when paEndpoints null/undefined — formula degrades silently to bias=0 effective, console.warn but no crash, no NaN
 - createFeedbackTrial uses both eager (static numeric) and lazy (closure-wrapped) bias formula paths — eager for precomputed CSV endpoints, lazy for live-mode trials reading from jsPsych data at runtime
+- CONFIG.ARENA_MODE added as new top-level key defaulting to 'rect', mirroring PHYSICS_MODE's existing top-level placement (Phase 6 Plan 01)
+- DVA metadata collected via self-report survey fields (screen_diagonal_inches, viewing_distance_cm) rather than @jspsych/plugin-virtual-chinrest — avoids new npm dependency; virtual-chinrest documented as later upgrade path
+- CONFIG.DISC.min_click_radius added as soft gate to avoid degenerate atan2 near arena centre on rim-click response
+- CONFIG.DISC.spawn_jitter_deg defaulted to 5 (Claude's discretion) — preserves 12-position discrete factorial while breaking exact retinal-position repetition
+- CONFIG.DISC.occlusion_ms and go_cue_delay_ms both placeholder 1000ms, explicitly marked "needs tuning" — Long's exact timings deferred to a later calibration task
 
 ### Pending Todos
 
@@ -125,13 +131,14 @@ Recent decisions affecting current work:
 - 2026-04-30: 05-01 complete — Python PA generator. full_paths_aligned.csv shipped at jspsych/resources/ (300×324, parallel schema to full_paths.csv). trial_metadata.csv extended with feedback_bias=0 column. runner.save_results and run_from_config.py both emit PV+PA in lockstep via shared counter. 47/81 trials show PA endpoint_x ≠ PV endpoint_x — manipulation is alive in PA. 05-02 (JS wiring) is the only remaining wave-2 plan.
 - 2026-07-09: Phase 6 added — Radial Arena Configuration. Goal: config-toggled circular disc arena (`ARENA_MODE = 'rect' | 'disc'`, default rect) with frictionless/gravity-off outward radial motion and an angular exit-point response scored by circular (von Mises) error. Inspired by Long et al. (2026) disc collision paradigm and Eicke-Kanani et al. (2026) DVA/anti-adaptation controls. Deliberate sanctioned divergence from the PsychoPy-faithful default — must be strictly additive so existing validated trial types are untouched. Biggest open decision for /gsd:plan-phase 6: whether circular-boundary + gravity-off physics must also land in the Python engine to preserve the numeric-parity invariant, or is accepted as a JS-only paradigm.
 - 2026-04-30: 05-02 complete — JS bias wiring. CONFIG.FEEDBACK extended with default_bias and reward_target; endpoint_mode and custom_endpoint_offset removed cleanly from entire jspsych/src tree. createFeedbackTrial signature now (trialIndex, trueEndpoints, paEndpoints, biasOverride, jsPsychInstance); bias formula `feedback_endpoint = PV + bias × (PA - PV)` is the sole endpoint-resolution path. reward_target dispatch routes both score and streak via scoringDistance. Distance label normalised to screen diagonal — pre-Phase-5 todo migrated from pending/ to completed/. Phase 5 is feature-complete; awaiting `/gsd:verify-phase 5` for manual UAT.
+- 2026-07-09: 06-01 complete — config + survey foundation. CONFIG.ARENA_MODE added (defaults 'rect'); CONFIG.DISC block (geometry, mass-ratio levels, 50%-collision target, spawn/jitter, go-cue timing placeholders, seed, visuals) and CONFIG.DVA block (viewing-distance/screen-width fallbacks, 14.5° disc target) added, purely additive. demographics.json gained screen_diagonal_inches + viewing_distance_cm self-report fields. Rect mode confirmed byte-for-byte unaffected via diff. 5 plans remain in Phase 6 (DVA/angular math utils, disc trial generator, physics-trial disc mode, feedback circular-error, timeline wiring + UAT).
 
 ### Blockers/Concerns
 
-None. Phase 5 implementation is feature-complete; 05-VERIFICATION.md scenarios are now exercisable end-to-end. One acknowledged concern: feedback finishTrial data-schema break — any post-hoc analysis script keyed on the old `endpoint_mode` or `error_distance` columns will need to be updated to read `reward_target`, `displayed_distance`, `scoring_distance`. Phase 3 outputs unaffected.
+None. Phase 5 implementation is feature-complete; 05-VERIFICATION.md scenarios are now exercisable end-to-end. One acknowledged concern: feedback finishTrial data-schema break — any post-hoc analysis script keyed on the old `endpoint_mode` or `error_distance` columns will need to be updated to read `reward_target`, `displayed_distance`, `scoring_distance`. Phase 3 outputs unaffected. Phase 6 Plan 01 introduced no new blockers — config/survey foundation is additive and self-contained.
 
 ## Session Continuity
 
-Last session: 2026-04-30
-Stopped at: Completed 05-02-PLAN.md (Phase 5 JS bias wiring). All 3 Phase 5 plans done; awaiting `/gsd:verify-phase 5` for manual UAT.
+Last session: 2026-07-09
+Stopped at: Completed 06-01-PLAN.md (Phase 6 config + survey foundation). 5 plans remain in Phase 6.
 Resume file: None
