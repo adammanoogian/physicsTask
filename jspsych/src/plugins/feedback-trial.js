@@ -26,6 +26,7 @@
  */
 
 import { normToPixel, normSizeToPixel } from '../utils/coordinates.js';
+import { angularError, angleLerp, wrapAngle } from '../utils/angular.js';
 import { CONFIG } from '../config.js';
 import { updateScore } from '../utils/score-tracker.js';
 
@@ -97,6 +98,38 @@ class FeedbackTrialPlugin {
         type: jsPsych.ParameterType.INT,
         default: CONFIG.CANVAS_HEIGHT,
       },
+      // ── Phase 6: disc (circular-error) arena params — additive, default keeps
+      // rect behaviour unchanged when arena_mode is left at its default.
+      /** 'rect' (default, byte-for-byte unchanged) | 'disc' (Phase 6 circular-error path). */
+      arena_mode: {
+        type: jsPsych.ParameterType.STRING,
+        default: 'rect',
+      },
+      /** Participant's predicted exit angle on the disc rim, radians. */
+      predicted_exit_angle: {
+        type: jsPsych.ParameterType.FLOAT,
+        default: 0,
+      },
+      /** Ground-truth (PV) exit angle, radians — used by reward_target='pv'. */
+      pv_exit_angle: {
+        type: jsPsych.ParameterType.FLOAT,
+        default: 0,
+      },
+      /** Physics-aligned (PA) exit angle, radians — used by reward_target='pa'; falls back to PV. */
+      pa_exit_angle: {
+        type: jsPsych.ParameterType.FLOAT,
+        default: 0,
+      },
+      /** Bias-resolved feedback exit angle (via angleLerp), radians — the displayed ghost. */
+      feedback_exit_angle: {
+        type: jsPsych.ParameterType.FLOAT,
+        default: 0,
+      },
+      /** Disc geometry: { center: {x, y}, arena_radius, ball_diameter } (norm/height units). */
+      disc_params: {
+        type: jsPsych.ParameterType.OBJECT,
+        default: null,
+      },
     },
   };
 
@@ -121,6 +154,164 @@ class FeedbackTrialPlugin {
     display_element.appendChild(canvas);
 
     const ctx = canvas.getContext('2d');
+
+    // ── Disc (circular-error) feedback path (Phase 6) ────────────────────────
+    // Entirely separate render + scoring path, gated by arena_mode. Returns
+    // BEFORE any rect-mode drawing/scoring/finishTrial below, so the rect path
+    // is byte-for-byte unchanged when arena_mode !== 'disc'.
+    if (trial.arena_mode === 'disc') {
+      const jsPsychRef = this.jsPsych;
+      const dp = trial.disc_params || {
+        center: CONFIG.DISC.center,
+        arena_radius: CONFIG.DISC.arena_radius,
+        ball_diameter: CONFIG.DISC.moving_ball_diameter,
+      };
+
+      // Black background
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, cw, ch);
+
+      // ── Arena rim (stroked circle) ───────────────────────────────────────
+      const { px: centerPx, py: centerPy } = normToPixel(dp.center.x, dp.center.y, cw, ch);
+      const arenaRadiusPx = normSizeToPixel(dp.arena_radius, ch);
+      ctx.save();
+      ctx.strokeStyle = CONFIG.DISC.rim_color_go;
+      ctx.lineWidth   = CONFIG.DISC.rim_line_width;
+      ctx.beginPath();
+      ctx.arc(centerPx, centerPy, arenaRadiusPx, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Rim point helper: angle (radians) -> norm/height-unit {x, y}
+      const rimPoint = (angle) => ({
+        x: dp.center.x + dp.arena_radius * Math.cos(angle),
+        y: dp.center.y + dp.arena_radius * Math.sin(angle),
+      });
+
+      const predictedPoint = rimPoint(trial.predicted_exit_angle);
+      const feedbackPoint  = rimPoint(trial.feedback_exit_angle);
+      const { px: predPx, py: predPy } = normToPixel(predictedPoint.x, predictedPoint.y, cw, ch);
+      const { px: fbPx, py: fbPy }     = normToPixel(feedbackPoint.x, feedbackPoint.y, cw, ch);
+
+      // ── Displayed angular error (predicted vs the ghost/feedback endpoint) ──
+      // Normalised to [0,1] against PI (the max possible circular error) so the
+      // existing CONFIG.FEEDBACK.error_line_thresholds fractions apply unchanged.
+      const displayedAngErr = angularError(trial.predicted_exit_angle, trial.feedback_exit_angle);
+      const displayedAngErrRatio = displayedAngErr / Math.PI;
+
+      function errorColor(ratio) {
+        const thresholds = CONFIG.FEEDBACK.error_line_thresholds;
+        for (const t of thresholds) {
+          if (ratio <= t.max) return t.color;
+        }
+        return CONFIG.FEEDBACK.error_line_color_far;
+      }
+
+      // ── Dashed chord line from prediction to feedback (ghost) rim point ─────
+      ctx.save();
+      ctx.strokeStyle = errorColor(displayedAngErrRatio);
+      ctx.lineWidth   = CONFIG.FEEDBACK.error_line_width;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(predPx, predPy);
+      ctx.lineTo(fbPx, fbPy);
+      ctx.stroke();
+      ctx.restore();
+
+      // ── Ghost target (outlined circle, no fill) at feedback exit rim point ──
+      const ghostRadiusPx = normSizeToPixel(dp.ball_diameter / 2, ch);
+      ctx.save();
+      ctx.strokeStyle = CONFIG.FEEDBACK.ghost_ball_color;
+      ctx.lineWidth   = CONFIG.FEEDBACK.ghost_ball_line_width;
+      ctx.beginPath();
+      ctx.arc(fbPx, fbPy, ghostRadiusPx, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // ── "+" crosshair at participant's predicted exit rim point ────────────
+      const ARM = 8; // arm length in pixels
+      ctx.save();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth   = 2;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(predPx - ARM, predPy);
+      ctx.lineTo(predPx + ARM, predPy);
+      ctx.moveTo(predPx, predPy - ARM);
+      ctx.lineTo(predPx, predPy + ARM);
+      ctx.stroke();
+      ctx.restore();
+
+      // ── Scoring: pick scoring angle per CONFIG.FEEDBACK.reward_target ───────
+      // 'pv' -> pv_exit_angle; 'pa' -> pa_exit_angle; else -> feedback_exit_angle.
+      const target = CONFIG.FEEDBACK.reward_target;
+      let scoringAngle;
+      if (target === 'pv') {
+        scoringAngle = trial.pv_exit_angle;
+      } else if (target === 'pa') {
+        scoringAngle = trial.pa_exit_angle;
+      } else {
+        scoringAngle = trial.feedback_exit_angle;
+      }
+      const scoringAngErr = angularError(trial.predicted_exit_angle, scoringAngle);
+      // Arc-length distance keeps updateScore/streak thresholds in the same
+      // height-unit scale as rect mode (RESEARCH: arc-length metric).
+      const arcLenDistance = dp.arena_radius * scoringAngErr;
+
+      let points = 0;
+      if (CONFIG.FEEDBACK.show_score) {
+        points = updateScore(arcLenDistance);
+      }
+
+      // ── Points earned and degree-based error readout ────────────────────────
+      // Circular error is naturally bounded [0,180] deg, so no screen-diagonal
+      // normalisation is needed here (replaces the rect '%' readout).
+      ctx.save();
+      ctx.textAlign    = 'center';
+      ctx.textBaseline = 'middle';
+      if (CONFIG.FEEDBACK.show_score) {
+        ctx.fillStyle = errorColor(displayedAngErrRatio);
+        ctx.font      = 'bold 28px sans-serif';
+        ctx.fillText(`+${points} points`, cw / 2, ch / 2 - 30);
+      }
+      ctx.fillStyle = '#aaaaaa';
+      ctx.font      = '14px sans-serif';
+      const errDeg = (scoringAngErr * 180 / Math.PI).toFixed(1);
+      ctx.fillText(`Error: ${errDeg} deg`, cw / 2, ch / 2 + 10);
+      ctx.restore();
+
+      // ── "Press any key to continue" prompt ───────────────────────────────────
+      ctx.save();
+      ctx.fillStyle    = '#ffffff';
+      ctx.font         = '16px sans-serif';
+      ctx.textAlign    = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('Press any key to continue', cw / 2, ch - 20);
+      ctx.restore();
+
+      // ── Keypress handler ─────────────────────────────────────────────────────
+      function onDiscKeyDown() {
+        document.removeEventListener('keydown', onDiscKeyDown);
+        jsPsychRef.finishTrial({
+          trial_part:              'feedback',
+          trial_index:             trial.trial_index,
+          arena_mode:              'disc',
+          predicted_exit_angle:    trial.predicted_exit_angle,
+          ground_truth_exit_angle: trial.pv_exit_angle,
+          pa_exit_angle:           trial.pa_exit_angle,
+          feedback_exit_angle:     trial.feedback_exit_angle,
+          circular_error:          displayedAngErr,
+          scoring_circular_error:  scoringAngErr,
+          reward_target:           CONFIG.FEEDBACK.reward_target,
+          feedback_bias:           trial.feedback_bias,
+          points_earned:           points,
+          feedback_rt:             performance.now() - trialStartTime,
+        });
+      }
+
+      document.addEventListener('keydown', onDiscKeyDown);
+      return;
+    }
 
     // ── Draw black background ────────────────────────────────────────────────
     ctx.fillStyle = '#000000';
