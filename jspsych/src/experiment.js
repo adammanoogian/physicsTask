@@ -34,10 +34,12 @@
 import { CONFIG } from './config.js';
 import { loadAllTrialData, loadFullPaths, extractTrueEndpoints } from './utils/csv-loader.js';
 import PhysicsTrialPlugin, { createConfidenceSlider } from './plugins/physics-trial.js';
-import FeedbackTrialPlugin, { createFeedbackTrial } from './plugins/feedback-trial.js';
+import FeedbackTrialPlugin, { createFeedbackTrial, createDiscFeedbackTrial } from './plugins/feedback-trial.js';
 import { initScoreOverlay, hideScore, showScore, getTotal, getTrialCount } from './utils/score-tracker.js';
 import { generateDistractors } from './utils/distractor-generator.js';
 import { buildEntityConfig } from './utils/initial-conditions.js';
+import { generateDiscTrials } from './utils/disc-trial-generator.js';
+import { degToSizeNorm, diagonalInchesToWidthMm } from './utils/dva.js';
 // Surveys temporarily disabled for testing — uncomment when ready
 // import { initSurveyTrials } from './surveys/survey-trials.js';
 
@@ -293,96 +295,192 @@ async function buildTimeline() {
 
   // ── Main trial block ──────────────────────────────────────────────────────
 
-  // TESTING: only collision-type trials with PV/PA divergence > 0.05
-  const testTrials = [8,11,14,15,25,26,29,31,32,35,37,38,47,48,50,51,52,54,56,60,62,69,74,75,79];
+  if (CONFIG.ARENA_MODE === 'disc') {
+    // ── Disc arena (Phase 6, Long-style radial arena) ─────────────────────
 
-  // TESTING: trial counter overlay (bottom-right)
-  const trialCounterEl = document.createElement('div');
-  trialCounterEl.id = 'trial-counter';
-  trialCounterEl.style.cssText = 'position:fixed;bottom:10px;right:10px;color:#888;font:14px monospace;z-index:9999;';
-  document.body.appendChild(trialCounterEl);
+    // ── DVA sizing ────────────────────────────────────────────────────────
+    // Reads screen_diagonal_inches / viewing_distance_cm from the
+    // demographics survey response if present in jsPsych's data store.
+    // Surveys are currently disabled for testing (see top of buildTimeline),
+    // so this normally falls straight through to the CONFIG.DVA fallbacks.
+    const demographicsRows = jsPsych.data.get().filter({ trial_part: 'demographics' }).values();
+    const demographics = demographicsRows.length > 0 ? demographicsRows[demographicsRows.length - 1] : null;
 
-  // Show score overlay when main trials begin (zero-duration trial).
-  if (CONFIG.FEEDBACK.enabled && CONFIG.FEEDBACK.show_score) {
-    timeline.push({
-      type: jsPsychHtmlKeyboardResponse,
-      stimulus: '',
-      choices: [],
-      trial_duration: 1,
-      on_start: () => showScore(),
-      data: { trial_part: 'score_show' },
-    });
-  }
+    const discCanvasW = window.innerWidth;
+    const discCanvasH = window.innerHeight;
 
-  let testTrialNum = 0;
-  for (const i of testTrials) {
-    const trialMeta   = metadata[i];
-    const pathNumber  = trialMeta ? (trialMeta.path_number ?? i) : i;
-    const cueSizeA    = trialMeta ? trialMeta.cueSizeA : CONFIG.CUE_SIZE_A;
-    const cueSizeB    = trialMeta ? trialMeta.cueSizeB : CONFIG.CUE_SIZE_B;
+    const screenWidthMm = (demographics && typeof demographics.screen_diagonal_inches === 'number')
+      ? diagonalInchesToWidthMm(demographics.screen_diagonal_inches, discCanvasW, discCanvasH)
+      : CONFIG.DVA.screen_width_mm;
 
-    const currentTestNum = testTrialNum;
+    const viewDistMm = (demographics && typeof demographics.viewing_distance_cm === 'number')
+      ? demographics.viewing_distance_cm * 10
+      : CONFIG.DVA.viewing_distance_mm;
 
-    // ── Physics trial ───────────────────────────────────────────────────
-    const trialNode = {
-      type: PhysicsTrialPlugin,
-      trial_index:   i,
-      path_number:   pathNumber,
-      path_data:     paths[pathNumber],
-      cue_size_a:    cueSizeA,
-      cue_size_b:    cueSizeB,
-      ball_a_image:  'assets/ball_red.png',
-      ball_b_image:  'assets/ball_blue.png',
-      canvas_width:  window.innerWidth,
-      canvas_height: window.innerHeight,
-      mode:          CONFIG.PHYSICS_MODE,
-      on_start: () => { trialCounterEl.textContent = `Trial ${currentTestNum + 1}/${testTrials.length} (idx ${i})`; },
-      data: { trial_part: 'physics_trial', trial_index: i },
+    let arenaRadiusNorm;
+    if (CONFIG.DVA.use_dva_sizing) {
+      const arenaDiameterNorm = degToSizeNorm(
+        CONFIG.DVA.disc_dva, viewDistMm, screenWidthMm, discCanvasW, discCanvasH
+      );
+      arenaRadiusNorm = arenaDiameterNorm / 2;
+    } else {
+      arenaRadiusNorm = CONFIG.DISC.arena_radius;
+    }
+
+    // Ball diameters are kept as the configured norm/height-unit values
+    // directly (RESEARCH: height-units == engine units, no rescale for the
+    // MVP) — only the arena radius itself is DVA-derived.
+    const discConfig = { ...CONFIG.DISC, arena_radius: arenaRadiusNorm };
+
+    const discTrials = generateDiscTrials(CONFIG.DISC.num_trials, CONFIG.DISC.seed, discConfig);
+
+    // Show score overlay when disc trials begin (zero-duration trial).
+    if (CONFIG.FEEDBACK.enabled && CONFIG.FEEDBACK.show_score) {
+      timeline.push({
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: '',
+        choices: [],
+        trial_duration: 1,
+        on_start: () => showScore(),
+        data: { trial_part: 'score_show' },
+      });
+    }
+
+    // Slim geometry object shared by every disc feedback trial (rim/ghost
+    // rendering only needs center + arena_radius + the moving ball's size).
+    const discFeedbackGeometry = {
+      center: CONFIG.DISC.center,
+      arena_radius: arenaRadiusNorm,
+      ball_diameter: CONFIG.DISC.moving_ball_diameter,
     };
 
-    // Supply entity config when running in live mode
-    if (CONFIG.PHYSICS_MODE === 'live') {
-      trialNode.entity_config = buildEntityConfig(trialMeta);
+    discTrials.forEach((dt, i) => {
+      const centerBallDiameter = CONFIG.DISC.center_ball_base_diameter * Math.sqrt(dt.mass_ratio_k);
 
-      if (CONFIG.MULTI_OBJECT.enabled) {
-        const distractorSeed = CONFIG.MULTI_OBJECT.default_seed + i;
-        const ec = trialNode.entity_config;
-        const ballAPos = {
-          x: ec.cubeA.startX,
-          y: ec.cubeA.startY,
-          diameter: cueSizeA,
-        };
-        const ballBPos = {
-          x: ec.cubeB.startX,
-          y: ec.cubeB.startY,
-          diameter: cueSizeB,
-        };
-        trialNode.distractor_configs = generateDistractors(
-          2, distractorSeed, ballAPos, ballBPos,
-          {
-            diameter: CONFIG.MULTI_OBJECT.distractor_default_diameter,
-            density: CONFIG.MULTI_OBJECT.distractor_default_density,
-          }
-        );
-        trialNode.distractor_collision_enabled = trialMeta?.distractor_collision ?? false;
+      const discParams = {
+        ...dt,
+        center: CONFIG.DISC.center,
+        arena_radius: arenaRadiusNorm,
+        moving_ball_diameter: CONFIG.DISC.moving_ball_diameter,
+        center_ball_diameter: centerBallDiameter,
+      };
+
+      // ── Physics trial ─────────────────────────────────────────────────
+      timeline.push({
+        type: PhysicsTrialPlugin,
+        arena_mode: 'disc',
+        trial_index: i,
+        canvas_width: discCanvasW,
+        canvas_height: discCanvasH,
+        disc_params: discParams,
+        data: { trial_part: 'physics_trial', trial_index: i },
+      });
+
+      // ── Feedback trial (if enabled) ──────────────────────────────────
+      if (CONFIG.FEEDBACK.enabled) {
+        timeline.push(createDiscFeedbackTrial(
+          i,
+          CONFIG.FEEDBACK.default_bias,
+          discFeedbackGeometry,
+          jsPsych,
+        ));
       }
+
+      // ── Confidence slider (arena-agnostic, unchanged) ────────────────
+      timeline.push(createConfidenceSlider(i));
+    });
+  } else {
+    // TESTING: only collision-type trials with PV/PA divergence > 0.05
+    const testTrials = [8,11,14,15,25,26,29,31,32,35,37,38,47,48,50,51,52,54,56,60,62,69,74,75,79];
+
+    // TESTING: trial counter overlay (bottom-right)
+    const trialCounterEl = document.createElement('div');
+    trialCounterEl.id = 'trial-counter';
+    trialCounterEl.style.cssText = 'position:fixed;bottom:10px;right:10px;color:#888;font:14px monospace;z-index:9999;';
+    document.body.appendChild(trialCounterEl);
+
+    // Show score overlay when main trials begin (zero-duration trial).
+    if (CONFIG.FEEDBACK.enabled && CONFIG.FEEDBACK.show_score) {
+      timeline.push({
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: '',
+        choices: [],
+        trial_duration: 1,
+        on_start: () => showScore(),
+        data: { trial_part: 'score_show' },
+      });
     }
 
-    timeline.push(trialNode);
+    let testTrialNum = 0;
+    for (const i of testTrials) {
+      const trialMeta   = metadata[i];
+      const pathNumber  = trialMeta ? (trialMeta.path_number ?? i) : i;
+      const cueSizeA    = trialMeta ? trialMeta.cueSizeA : CONFIG.CUE_SIZE_A;
+      const cueSizeB    = trialMeta ? trialMeta.cueSizeB : CONFIG.CUE_SIZE_B;
 
-    // ── Feedback trial (if enabled) ─────────────────────────────────────
-    if (CONFIG.FEEDBACK.enabled) {
-      timeline.push(createFeedbackTrial(
-        i,
-        trueEndpoints,
-        paEndpoints,
-        metadata[i]?.feedbackBias ?? CONFIG.FEEDBACK.default_bias,
-        jsPsych,
-      ));
+      const currentTestNum = testTrialNum;
+
+      // ── Physics trial ───────────────────────────────────────────────────
+      const trialNode = {
+        type: PhysicsTrialPlugin,
+        trial_index:   i,
+        path_number:   pathNumber,
+        path_data:     paths[pathNumber],
+        cue_size_a:    cueSizeA,
+        cue_size_b:    cueSizeB,
+        ball_a_image:  'assets/ball_red.png',
+        ball_b_image:  'assets/ball_blue.png',
+        canvas_width:  window.innerWidth,
+        canvas_height: window.innerHeight,
+        mode:          CONFIG.PHYSICS_MODE,
+        on_start: () => { trialCounterEl.textContent = `Trial ${currentTestNum + 1}/${testTrials.length} (idx ${i})`; },
+        data: { trial_part: 'physics_trial', trial_index: i },
+      };
+
+      // Supply entity config when running in live mode
+      if (CONFIG.PHYSICS_MODE === 'live') {
+        trialNode.entity_config = buildEntityConfig(trialMeta);
+
+        if (CONFIG.MULTI_OBJECT.enabled) {
+          const distractorSeed = CONFIG.MULTI_OBJECT.default_seed + i;
+          const ec = trialNode.entity_config;
+          const ballAPos = {
+            x: ec.cubeA.startX,
+            y: ec.cubeA.startY,
+            diameter: cueSizeA,
+          };
+          const ballBPos = {
+            x: ec.cubeB.startX,
+            y: ec.cubeB.startY,
+            diameter: cueSizeB,
+          };
+          trialNode.distractor_configs = generateDistractors(
+            2, distractorSeed, ballAPos, ballBPos,
+            {
+              diameter: CONFIG.MULTI_OBJECT.distractor_default_diameter,
+              density: CONFIG.MULTI_OBJECT.distractor_default_density,
+            }
+          );
+          trialNode.distractor_collision_enabled = trialMeta?.distractor_collision ?? false;
+        }
+      }
+
+      timeline.push(trialNode);
+
+      // ── Feedback trial (if enabled) ─────────────────────────────────────
+      if (CONFIG.FEEDBACK.enabled) {
+        timeline.push(createFeedbackTrial(
+          i,
+          trueEndpoints,
+          paEndpoints,
+          metadata[i]?.feedbackBias ?? CONFIG.FEEDBACK.default_bias,
+          jsPsych,
+        ));
+      }
+
+      // TESTING: confidence slider skipped
+      testTrialNum++;
     }
-
-    // TESTING: confidence slider skipped
-    testTrialNum++;
   }
 
   // ── Score summary screen (if feedback enabled) ───────────────────────────
