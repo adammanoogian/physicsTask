@@ -114,4 +114,45 @@ export const CONFIG = {
     default_seed: 42,
     distractor_csv_url: null,
   },
+
+  // ----- Arena mode (Phase 6) -----
+  // Additive gate for the Phase 6 radial disc arena. 'rect' (default)
+  // reproduces all existing validated behaviour byte-for-byte; 'disc'
+  // enables the Long-style radial arena (see CONFIG.DISC / CONFIG.DVA below).
+  ARENA_MODE: 'rect', // 'rect' (default, existing gravity task) | 'disc' (Long-style radial arena)
+
+  // ----- Disc arena geometry, manipulations, and timing (Phase 6) -----
+  // All values here are the disc-mode defaults; every knob is retunable
+  // without code changes. Inert when ARENA_MODE !== 'disc'.
+  DISC: {
+    center: { x: 0, y: 0 }, // norm/height-units; arena centre = screen centre
+    arena_radius: 0.4, // height units; fallback (Plan 06 may override from DVA)
+    moving_ball_diameter: 0.06, // height units; fallback
+    center_ball_base_diameter: 0.08, // height units; scaled by sqrt(k) at generation
+    mass_ratio_levels: [3.375, 1, 0.422], // Long defaults; CONFIG-driven, retunable
+    target_collision_rate: 0.5, // drives the alpha-Gaussian sigma calibration
+    num_spawn_positions: 12, // 30 deg apart
+    spawn_jitter_deg: 5, // anti-adaptation jitter magnitude
+    ball_speed: 0.01, // engine units/frame, constant-speed ballistic motion
+    occlusion_ms: 1000, // PLACEHOLDER — needs tuning to Long's ~0.87s
+    go_cue_delay_ms: 1000, // PLACEHOLDER — needs tuning; red->green delay after occlusion
+    seed: 12345, // mulberry32 seed for runtime disc-trial generation
+    num_trials: 24, // disc-block trial count; retunable
+    rim_color_wait: '#cc0000', // red — clicks NOT accepted
+    rim_color_go: '#00cc00', // green — go-cue, clicks accepted
+    rim_line_width: 3,
+    center_ball_color: '#ffffff',
+    moving_ball_color: '#4488ff',
+    min_click_radius: 0.05, // height units; soft gate to avoid degenerate atan2 near centre
+  },
+
+  // ----- Degrees-of-visual-angle scaling (Phase 6) -----
+  // Fallback viewing-distance/screen-width used when participant self-report
+  // (demographics.json) is absent; used to size the disc arena in true DVA.
+  DVA: {
+    viewing_distance_mm: 600, // fallback when survey field absent
+    screen_width_mm: 340, // fallback when survey field absent
+    disc_dva: 14.5, // Long's disc subtends 14.5 deg; arena sized to this when DVA active
+    use_dva_sizing: true, // true: derive arena_radius from disc_dva; false: use DISC.arena_radius literally
+  },
 };
