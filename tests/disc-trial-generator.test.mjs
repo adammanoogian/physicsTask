@@ -1,0 +1,210 @@
+/**
+ * disc-trial-generator.test.mjs
+ *
+ * Node.js unit tests for the seeded runtime disc-trial generator: determinism,
+ * spawn-position coverage, mass-ratio assignment, and — critically — the
+ * mass-ratio-SIZE (not mass) inversion trap plus the spawn-guard correctness
+ * gap documented in Research Risk #3 and the plan's PREMATURE-TRIGGER note.
+ *
+ * Usage:
+ *   node --test tests/disc-trial-generator.test.mjs
+ *   node --test tests/       (runs alongside all other test files)
+ */
+
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { generateDiscTrials } from '../jspsych/src/utils/disc-trial-generator.js';
+import { Engine, PhysicsEntity } from '../jspsych/src/engine/index.js';
+import { checkDiscExit } from '../jspsych/src/utils/disc-geometry.js';
+
+const TOL = 1e-9;
+
+// Mirrors the CONFIG.DISC shape (config.js) — passed as a plain parameter,
+// no CONFIG import (Plan 06-01 owns config.js and may be running in parallel).
+const BASE_CONFIG = {
+  center: { x: 0, y: 0 },
+  arena_radius: 0.4,
+  moving_ball_diameter: 0.06,
+  center_ball_base_diameter: 0.08,
+  mass_ratio_levels: [3.375, 1, 0.422],
+  target_collision_rate: 0.5,
+  num_spawn_positions: 12,
+  spawn_jitter_deg: 5,
+  ball_speed: 0.01,
+};
+
+describe('generateDiscTrials determinism', () => {
+  it('two calls with the same (numTrials, seed, config) deep-equal', () => {
+    const a = generateDiscTrials(24, 12345, BASE_CONFIG);
+    const b = generateDiscTrials(24, 12345, BASE_CONFIG);
+    assert.deepEqual(a, b);
+  });
+
+  it('different seeds produce different alpha/spawn sequences', () => {
+    const a = generateDiscTrials(24, 12345, BASE_CONFIG);
+    const b = generateDiscTrials(24, 99999, BASE_CONFIG);
+    assert.notDeepEqual(a, b);
+  });
+});
+
+describe('generateDiscTrials spawn coverage', () => {
+  it('12 distinct spawn_index values appear across enough trials', () => {
+    const trials = generateDiscTrials(24, 12345, BASE_CONFIG);
+    const seen = new Set(trials.map((t) => t.spawn_index));
+    assert.equal(seen.size, 12);
+    for (const idx of seen) {
+      assert.ok(idx >= 0 && idx < 12);
+    }
+  });
+});
+
+describe('generateDiscTrials mass ratio assignment', () => {
+  it('mass_ratio_k values are all drawn from mass_ratio_levels', () => {
+    const trials = generateDiscTrials(30, 12345, BASE_CONFIG);
+    for (const trial of trials) {
+      assert.ok(BASE_CONFIG.mass_ratio_levels.includes(trial.mass_ratio_k));
+    }
+  });
+});
+
+describe('MASS-RATIO-SIZE trap (inversion of rect-mode mass override)', () => {
+  it('centerBall diameter ratio between k levels equals sqrt(k); no mass field emitted', () => {
+    const trials = generateDiscTrials(30, 12345, BASE_CONFIG);
+    const trialK1 = trials.find((t) => t.mass_ratio_k === 1);
+    const trialK375 = trials.find((t) => t.mass_ratio_k === 3.375);
+
+    assert.ok(trialK1, 'expected a trial with mass_ratio_k === 1');
+    assert.ok(trialK375, 'expected a trial with mass_ratio_k === 3.375');
+
+    // Trap: generator must NOT emit a `mass` override on centerBall.
+    assert.equal(trialK1.entity_config.centerBall.mass, undefined);
+    assert.equal(trialK375.entity_config.centerBall.mass, undefined);
+
+    const ratio = trialK375.entity_config.centerBall.diameter
+      / trialK1.entity_config.centerBall.diameter;
+    assert.ok(
+      Math.abs(ratio - Math.sqrt(3.375)) < TOL,
+      `expected diameter ratio (${ratio}) to equal sqrt(3.375)`
+    );
+  });
+
+  it('PhysicsEntity reconstruction derives mass from diameter^2, matching the k ratio', () => {
+    const trials = generateDiscTrials(30, 12345, BASE_CONFIG);
+    const trialK1 = trials.find((t) => t.mass_ratio_k === 1);
+    const trialK375 = trials.find((t) => t.mass_ratio_k === 3.375);
+
+    const centerK1 = new PhysicsEntity(trialK1.entity_config.centerBall);
+    const centerK375 = new PhysicsEntity(trialK375.entity_config.centerBall);
+
+    // Constructor derives mass = density * diameter^2 (PhysicsEntity.js:59).
+    assert.ok(
+      Math.abs(centerK1.mass - centerK1.density * (centerK1.diameter ** 2)) < 1e-12
+    );
+    assert.ok(
+      Math.abs(centerK375.mass - centerK375.density * (centerK375.diameter ** 2)) < 1e-12
+    );
+
+    const massRatio = centerK375.mass / centerK1.mass;
+    assert.ok(
+      Math.abs(massRatio - 3.375) < TOL,
+      `expected mass ratio (${massRatio}) to equal 3.375`
+    );
+  });
+});
+
+describe('movingBall spawn position', () => {
+  it('lies on the arena rim (dist(start, center) approx arena_radius)', () => {
+    const trials = generateDiscTrials(5, 12345, BASE_CONFIG);
+    const cx = BASE_CONFIG.center.x + 0.5;
+    const cy = BASE_CONFIG.center.y + 0.5;
+    for (const trial of trials) {
+      const { startX, startY } = trial.entity_config.movingBall;
+      const dist = Math.sqrt((startX - cx) ** 2 + (startY - cy) ** 2);
+      assert.ok(
+        Math.abs(dist - BASE_CONFIG.arena_radius) < TOL,
+        `expected dist (${dist}) to equal arena_radius (${BASE_CONFIG.arena_radius})`
+      );
+    }
+  });
+});
+
+describe('SPAWN-GUARD (Research correctness gap — mandatory)', () => {
+  it('raw checkDiscExit is true at spawn; guarded predicate stays false until the ball leaves the spawn radius, and correctly fires on a later legitimate exit', () => {
+    const trials = generateDiscTrials(1, 12345, BASE_CONFIG);
+    const trial = trials[0];
+
+    const cx = BASE_CONFIG.center.x + 0.5;
+    const cy = BASE_CONFIG.center.y + 0.5;
+    const R = BASE_CONFIG.arena_radius;
+
+    const movingBall = new PhysicsEntity(trial.entity_config.movingBall);
+    const centerBall = new PhysicsEntity(trial.entity_config.centerBall);
+
+    // Frame 0 (spawn): raw predicate is TRUE (dist == R). Documents the
+    // premature-trigger risk — checkDiscExit is a pure geometric test with
+    // NO built-in spawn guard.
+    const rawAtSpawn = checkDiscExit(
+      movingBall.x, movingBall.y, movingBall.radius, cx, cy, R
+    );
+    assert.equal(rawAtSpawn, true);
+
+    let hasLeftSpawn = false;
+    const spawnGuardRadius = R - 2 * movingBall.radius;
+
+    const rawResults = [];
+    const guardedResults = [];
+
+    const NUM_FRAMES = 150;
+    for (let frame = 0; frame < NUM_FRAMES; frame++) {
+      const dist = Math.sqrt(
+        (movingBall.x - cx) ** 2 + (movingBall.y - cy) ** 2
+      );
+      if (dist < spawnGuardRadius) hasLeftSpawn = true;
+
+      const raw = checkDiscExit(
+        movingBall.x, movingBall.y, movingBall.radius, cx, cy, R
+      );
+      const guarded = hasLeftSpawn && raw;
+
+      rawResults.push(raw);
+      guardedResults.push(guarded);
+
+      Engine.step([movingBall, centerBall], 1);
+    }
+
+    // Guarded predicate never fires at spawn.
+    assert.equal(guardedResults[0], false);
+
+    // The ball moves inward and raw checkDiscExit becomes false (interior)
+    // within a handful of frames.
+    const firstInteriorIdx = rawResults.findIndex((r) => r === false);
+    assert.ok(
+      firstInteriorIdx > 0 && firstInteriorIdx < 20,
+      `expected ball to move inside the arena within 20 frames, got index ${firstInteriorIdx}`
+    );
+
+    // Guarded predicate stays false for every frame before the ball has left
+    // the spawn radius.
+    for (let i = 0; i < firstInteriorIdx; i++) {
+      assert.equal(guardedResults[i], false);
+    }
+
+    // Eventually the ball reaches the rim again (far side, possibly after an
+    // elastic bounce off the center ball) — a legitimate exit. The guarded
+    // predicate must correctly fire there, proving the latch does not
+    // permanently suppress real exits.
+    let exitIdx = -1;
+    for (let i = firstInteriorIdx + 1; i < rawResults.length; i++) {
+      if (rawResults[i] === true) {
+        exitIdx = i;
+        break;
+      }
+    }
+    assert.ok(
+      exitIdx !== -1,
+      'expected the ball to reach the arena rim again within 150 frames'
+    );
+    assert.equal(guardedResults[exitIdx], true);
+  });
+});
