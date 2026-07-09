@@ -15,6 +15,7 @@ This roadmap delivers a jsPsych 7.x web experiment that replicates the existing 
 - [x] **Phase 3: Feedback & Reward** - Post-trial feedback visualization and scoring system
 - [x] **Phase 4: Multi-Object** - N-ball extension with independent physics per entity
 - [x] **Phase 5: Feedback Bias Manipulation** - PA endpoint loading, bias-scalar feedback mode, reward verification
+- [ ] **Phase 6: Radial Arena Configuration** - Config-toggled circular disc arena with outward radial motion and angular exit-point response, for psychophysics
 
 ## Phase Details
 
@@ -104,10 +105,47 @@ Plans:
    - Biased toward/away from PA — `endpoint = PV + bias × (PA - PV)`; bias=0 ⇒ PV, bias=1 ⇒ PA, values outside [0,1] exaggerate or invert
 4. Resolve pending todo `2026-04-05-fix-feedback-reward-distance.md`
 
+### Phase 6: Radial Arena Configuration
+
+**Goal:** Add a config-selectable "disc" arena so the collision-prediction task can run inside a circle with motion directed outward toward the circumference and an angular exit-point response, following the psychophysics paradigm of Long et al. (2026) and the eccentricity/anti-adaptation controls of Eicke-Kanani et al. (2026). The existing rectangular gravity task remains the default and is untouched.
+
+**Depends on:** Phase 2 (live JS engine — reused unchanged; circular boundary is an application-level per-frame check, not an engine extension), Phase 3 (feedback plugin — circular-error feedback variant)
+
+**Plans:** 6 plans
+
+Plans:
+- [ ] 06-01-PLAN.md — Config + survey foundation: ARENA_MODE, CONFIG.DISC/DVA blocks, demographics DVA self-report fields
+- [ ] 06-02-PLAN.md — Pure math utils (TDD): DVA conversion + wrap-safe angular (wrapAngle/angularError/angleLerp)
+- [ ] 06-03-PLAN.md — Disc geometry + seeded trial generator (TDD): spawns/jitter, 50%-collision α calibration, k→size (not mass)
+- [ ] 06-04-PLAN.md — physics-trial disc mode + disc-arena sibling: OCCLUDED go-cue phase, rim-click angle, moving-ball exit tracking
+- [ ] 06-05-PLAN.md — feedback-trial circular-error variant: angular scoring, wrap-safe angleLerp bias, reward_target dispatch
+- [ ] 06-06-PLAN.md — experiment.js disc timeline wiring + DVA sizing + end-to-end manual UAT
+
+**Details:**
+
+This phase is a *deliberate, sanctioned divergence* from the "faithful PsychoPy port" default (see `[[feedback_match_psychopy]]` memory): it introduces a NEW experimental configuration rather than replicating existing PsychoPy behavior. To keep that memory's guarantee intact, the disc arena must be gated behind a config toggle (e.g. `CONFIG.ARENA_MODE = 'rect' | 'disc'`, default `'rect'`) so every currently-validated trial type is byte-for-byte unaffected when the toggle is off.
+
+**Inspiration / reference paradigms**
+- *Long et al. (2026), "Dynamic resource allocation orchestrates physical simulation in the human brain"* (bioRxiv, local PDF `YVALZWAD`): white ball stationary at disc center; blue ball spawns at one of 12 equidistant boundary positions (30° intervals), moves at constant speed on a **frictionless, gravity-free** plane; balls occlude ~0.87 s after onset (before collision, ~1.01 s), invisible epoch 2.5 s; participant predicts the blue ball's **exit point on the disc circumference** by clicking the edge; response converted to a **world-coordinate angle** and scored with a **circular (von Mises) error** metric. Mass ratio *k* manipulated at 3 levels (3.375, 1, 0.422) by scaling the white ball. Relative angle α sampled from a Gaussian calibrated for **50% collision probability**. Stimuli subtend 14.5° × 14.5° visual angle. A 1-minute full-trajectory preview precedes the main block.
+- *Eicke-Kanani et al. (2026), "Predictive visual uncertainty around moving trajectories influences causality judgments in launching displays"* (i-Perception, the SagePub link): chin-rest viewing at a fixed distance; all geometry in **degrees of visual angle**; launch positions **jittered around an invisible circle** to prevent local retinal adaptation; disc speeds uniformly sampled from a range; endpoint reported via an **adjustment task**; exploits the oblique effect to modulate prediction uncertainty without staircases.
+
+**What must be built (scope, to be broken into plans by /gsd:plan-phase)**
+1. **Engine — circular boundary + gravity toggle.** Current `Boundary.js` models axis-aligned walls (`X_BOUND`/`Y_BOUND`, `getTop/Left/Right/Bottom`) and `DYNAMIC` entities carry gravity. Disc mode needs (a) a circular boundary whose collision/exit test is radial (`|pos - center| >= R`), and (b) a gravity-off / frictionless-plane mode so motion is ballistic and outward. Add without breaking rectangular-mode collision math.
+2. **Radial stimulus generator (Python side).** Extend `initial-conditions` / `run_from_config` to emit disc trials: 12 spawn positions, Gaussian-α calibration for ~50% collisions, mass-ratio-*k* via center-ball scaling, occlusion timing tied to expected collision time, and outward exit trajectories. Emit `ground_truth_exit_angle` per trial.
+3. **Response + rendering.** `physics-trial.js`: render the disc, the center ball, and the moving ball; replace the bottom rectangular catch-zone (`CONFIG.CATCH_ZONE`, `hitTestRect`) with **angular exit reporting** — click the circumference, capture the exit angle (a `hitTestCircle` util already exists to reuse). Optionally an adjustment-marker report per Eicke-Kanani.
+4. **Circular feedback + scoring.** `feedback-trial.js` currently scores Euclidean/screen-diagonal distance; add a **circular-error** variant (ghost ball on the circumference, angular error arc, reward on angular distance). Must respect the Phase 5 bias-scalar / `reward_target` machinery.
+5. **Psychophysics rigor layer.** DVA-scaling utilities (viewing-distance + physical screen-size config → convert height units ↔ degrees of visual angle), spawn-position jitter around the circle for anti-adaptation, speed sampling, and the 50%-collision calibration surface. Extend the data schema (`predicted_exit_angle`, `ground_truth_exit_angle`, `circular_error`, `relative_angle_alpha`, `mass_ratio_k`, `spawn_index`) and flag downstream analysis-script impact.
+
+**Key factors / open decisions for planning**
+- **Python-parity invariant.** STATE.md's core value is "JS engine produces numerically identical trajectories to Python." The Python engine is rectangular+gravity. Disc mode either (a) also lands in the Python engine so parity is preserved, or (b) is accepted as a JS-only paradigm without a Python reference. This is the single biggest decision and should be resolved in `/gsd:plan-phase 6`.
+- **Config-gating discipline** — disc mode must be strictly additive; rectangular mode stays the default and passes existing validation untouched.
+- **Response modality** — click-on-edge (Long) vs. adjustment-marker (Eicke-Kanani); circular error vs. exit-position Euclidean error.
+- **Units** — introducing DVA means the experiment needs viewing-distance metadata it currently doesn't collect.
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -116,3 +154,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 3. Feedback & Reward | 2/2 | Complete | 2026-03-28 |
 | 4. Multi-Object | 2/2 | Complete | 2026-04-05 |
 | 5. Feedback Bias Manipulation | 3/3 | Complete | 2026-04-30 |
+| 6. Radial Arena Configuration | 0/6 | Planned | — |

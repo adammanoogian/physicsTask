@@ -6,6 +6,7 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 
 **Core value:** JS physics engine must produce numerically identical trajectories to Python engine
 **Current focus:** Phase 5 — Feedback Bias Manipulation (added 2026-04-29)
+**Next Phase:** Phase 6 — Radial Arena Configuration (added 2026-07-09, not planned)
 
 ## Current Position
 
@@ -114,6 +115,7 @@ Recent decisions affecting current work:
 
 - Replace 'COMPLETION_CODE' placeholder in experiment.js on_finish with real Prolific completion code before deployment.
 - Fix two-ball launch trial type in jsPsych (todo: 2026-04-30-fix-two-ball-launch-jspsych.md) — discovered during Phase 5 UAT scoping; deferred until after Phase 5 verification.
+- Feedback display enhancements (todo: 2026-05-15-feedback-display-enhancements.md) — (A) multi-endpoint display showing PV/PA/chosen simultaneously, (B) horizontal-only distance between endpoints in catch zone. Discovered during Phase 5 UAT.
 - ~~Fix feedback/reward for prediction distance (todo: 2026-04-05-fix-feedback-reward-distance.md)~~ — RESOLVED 2026-04-30 via Phase 5 Plan 05-02; todo migrated to .planning/todos/completed/
 
 ### Roadmap Evolution
@@ -121,6 +123,7 @@ Recent decisions affecting current work:
 - 2026-04-29: Phase 5 added — Feedback Bias Manipulation. Goal: load PA endpoints, add bias-scalar feedback mode (PV ↔ PA interpolation), verify feedback display and reward tally end-to-end. Driven by experimenter need to manipulate whether feedback aligns with the manipulated stimulus or the underlying physics.
 - 2026-04-30: 05-03 complete — manual UAT scaffold authored at .planning/phases/05-feedback-bias-manipulation/05-VERIFICATION.md (9 human_verification scenarios, status pending, awaiting /gsd:verify-phase 5).
 - 2026-04-30: 05-01 complete — Python PA generator. full_paths_aligned.csv shipped at jspsych/resources/ (300×324, parallel schema to full_paths.csv). trial_metadata.csv extended with feedback_bias=0 column. runner.save_results and run_from_config.py both emit PV+PA in lockstep via shared counter. 47/81 trials show PA endpoint_x ≠ PV endpoint_x — manipulation is alive in PA. 05-02 (JS wiring) is the only remaining wave-2 plan.
+- 2026-07-09: Phase 6 added — Radial Arena Configuration. Goal: config-toggled circular disc arena (`ARENA_MODE = 'rect' | 'disc'`, default rect) with frictionless/gravity-off outward radial motion and an angular exit-point response scored by circular (von Mises) error. Inspired by Long et al. (2026) disc collision paradigm and Eicke-Kanani et al. (2026) DVA/anti-adaptation controls. Deliberate sanctioned divergence from the PsychoPy-faithful default — must be strictly additive so existing validated trial types are untouched. Biggest open decision for /gsd:plan-phase 6: whether circular-boundary + gravity-off physics must also land in the Python engine to preserve the numeric-parity invariant, or is accepted as a JS-only paradigm.
 - 2026-04-30: 05-02 complete — JS bias wiring. CONFIG.FEEDBACK extended with default_bias and reward_target; endpoint_mode and custom_endpoint_offset removed cleanly from entire jspsych/src tree. createFeedbackTrial signature now (trialIndex, trueEndpoints, paEndpoints, biasOverride, jsPsychInstance); bias formula `feedback_endpoint = PV + bias × (PA - PV)` is the sole endpoint-resolution path. reward_target dispatch routes both score and streak via scoringDistance. Distance label normalised to screen diagonal — pre-Phase-5 todo migrated from pending/ to completed/. Phase 5 is feature-complete; awaiting `/gsd:verify-phase 5` for manual UAT.
 
 ### Blockers/Concerns
