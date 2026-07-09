@@ -77,6 +77,20 @@
             {"value": 7, "text": "Doctoral degree (PhD, EdD, etc.)"},
             {"value": 8, "text": "Professional degree (MD, JD, etc.)"}
           ]
+        },
+        {
+          "type": "text",
+          "name": "screen_diagonal_inches",
+          "title": "What is your screen's diagonal size in inches? (check the box your monitor/laptop came in, or the model spec — e.g. 13, 15.6, 24, 27)",
+          "inputType": "number",
+          "isRequired": true
+        },
+        {
+          "type": "text",
+          "name": "viewing_distance_cm",
+          "title": "Roughly how far is your face from the screen right now, in centimetres? (a typical arm's length is about 50-60 cm)",
+          "inputType": "number",
+          "isRequired": true
         }
       ]
     }
