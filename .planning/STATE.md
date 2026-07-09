@@ -6,23 +6,23 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 
 **Core value:** JS physics engine must produce numerically identical trajectories to Python engine (waived for disc mode — see Phase 6 decisions)
 **Current focus:** Phase 6 — Radial Arena Configuration (added 2026-07-09)
-**Next Phase:** Phase 6 continues (2 plans remaining: 04, 06 — 04 in progress concurrently)
+**Next Phase:** Phase 6 continues (1 plan remaining: 06, timeline wiring + UAT)
 
 ## Current Position
 
 Phase: 6 of 6 (Radial Arena Configuration)
-Plan: 4 of 6 in current phase (05 complete; 04 executing concurrently, not yet summarized)
+Plan: 5 of 6 in current phase
 Status: In progress
-Last activity: 2026-07-09 - Completed 06-05-PLAN.md (disc circular-error feedback)
+Last activity: 2026-07-09 - Completed 06-04-PLAN.md (physics-trial disc-arena state machine)
 
-Progress: [███████████████████░] 19/21 plans (90%)
+Progress: [███████████████████░] 20/21 plans (95%)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 19
-- Average duration: 6.2 min
-- Total execution time: ~1.97 hours
+- Total plans completed: 20
+- Average duration: 6.5 min
+- Total execution time: ~2.30 hours
 
 **By Phase:**
 
@@ -33,11 +33,11 @@ Progress: [███████████████████░] 19/21 p
 | 03-feedback-reward | 2/2 | 6 min | 3 min |
 | 04-multi-object | 2/2 | 14 min | 7 min |
 | 05-feedback-bias-manipulation | 3/3 | 20 min | 6.7 min |
-| 06-radial-arena-config | 4/6 | 39 min | 9.75 min |
+| 06-radial-arena-config | 5/6 | 59 min | 11.8 min |
 
 **Recent Trend:**
-- Last 6 plans: 9 min, 6 min, 8 min, 7 min, 12 min, 12 min
-- Trend: fast execution, small focused plans
+- Last 6 plans: 6 min, 8 min, 7 min, 12 min, 12 min, 20 min
+- Trend: fast execution, small focused plans; 06-04 ran longer due to a concurrent-execution git race requiring investigation/documentation (see Roadmap Evolution)
 
 *Updated after each plan completion*
 
@@ -127,6 +127,10 @@ Recent decisions affecting current work:
 - Disc feedback error-line/points color reuses CONFIG.FEEDBACK.error_line_thresholds by normalising angular error to a [0,1] ratio (error/PI) rather than adding new disc-specific threshold config
 - createDiscFeedbackTrial resolves feedback_exit_angle exclusively via angleLerp(pv, pa, bias) (wrap-safe) — never a linear pv+bias*(pa-pv) port of the Phase 5 xy formula
 - createDiscFeedbackTrial's PA exit angle falls back to the same lazy PV read when discParams.pa_exit_angle is not a number, so bias collapses to PV silently (parallels the rect builder's PA-missing regression shield)
+- disc-arena.js's renderDisc/isClickInResponseZone are called from physics-trial.js's render()/getClickedName() reading rimGo/discParams via closure rather than widening those functions' shared call signatures — keeps the single shared call sites in animationLoop() identical for both rect and disc modes
+- Disc mode auto-starts (WAITING flips to ANIMATING on the very first animationLoop() call) since Long's paradigm has no click-to-launch step, unlike rect mode's click-on-Ball-A launch
+- Disc PREDICTING transition requires BOTH discExitCaptured AND go_cue_delay_ms elapsed since occlusion — if the moving ball hasn't exited yet, OCCLUDED is extended rather than firing an uninformed go-cue
+- Disc endTrial() schema omits rect-only PsychoPy-compat fields (PhysicsBlock.thisN, path_number, mode, true_endpoint_x/y) in favor of a clean disc-specific column set (predicted_exit_angle, ground_truth_exit_angle, relative_angle_alpha, mass_ratio_k, spawn_index, spawn_jitter, arena_mode)
 
 ### Pending Todos
 
@@ -146,13 +150,14 @@ Recent decisions affecting current work:
 - 2026-07-09: 06-02 complete — pure math utils (TDD). `jspsych/src/utils/dva.js` (degToSizeNorm/sizeNormToDeg/diagonalInchesToWidthMm) and `jspsych/src/utils/angular.js` (wrapAngle/angularError/angleLerp) built RED-then-GREEN with full node:test coverage, including the mandatory +/-180deg wrap-boundary regression case for angleLerp. Both modules are pure/config-injectable, ready for later disc-arena sizing and angular feedback-scoring plans. Environment note: `node --test tests/` (explicit dir arg) fails on this Node v22.14.0/Windows setup — use bare `node --test` or explicit file lists instead.
 - 2026-07-09: 06-03 complete — disc geometry + seeded trial generator (TDD). `jspsych/src/utils/disc-geometry.js` (spawnAngle/checkDiscExit/exitAngle/criticalAlpha/gaussianCdf/collisionProb/calibrateSigma) and `jspsych/src/utils/disc-trial-generator.js` (generateDiscTrials) built RED-then-GREEN, both GREEN on first implementation attempt. Mandatory Engine.step()-driven test proves the spawn-guard pattern (raw checkDiscExit true at spawn; guarded hasLeftSpawn&&checkDiscExit false until ball leaves spawn radius, then correctly fires on later legitimate exit). Mass-ratio-SIZE trap explicitly avoided and verified via PhysicsEntity reconstruction. 3 plans remain in Phase 6 (physics-trial disc-arena state machine, feedback circular-error scoring, experiment timeline wiring + UAT).
 - 2026-07-09: 06-05 complete — disc circular-error feedback (executed ahead of 06-04, which was still in progress concurrently). `feedback-trial.js` gained an `arena_mode === 'disc'` branch at the top of `trial()` (rim, ghost target, crosshair, chord-line rendering; scoring via `angularError` -> arc-length distance; degree-based error readout; disc-specific `finishTrial` schema) and an exported `createDiscFeedbackTrial` builder using wrap-safe `angleLerp` bias interpolation. Rect Euclidean path and `createFeedbackTrial` verified byte-for-byte unchanged (zero deleted lines across both task commits). Git-hygiene note: a concurrent-execution race briefly swept 06-04's staged, uncommitted `physics-trial.js` changes into a 06-05 commit; caught immediately via `git show --stat`, corrected with `git reset --soft` + selective unstage, and re-committed cleanly — no code was lost or altered, see 06-05-SUMMARY.md Deviations section. 1 plan remains fully unstarted in Phase 6 (06-06, timeline wiring + UAT); 06-04 (physics-trial disc-arena state machine) remains in progress.
+- 2026-07-09: 06-04 complete — physics-trial disc-arena state machine. New `jspsych/src/plugins/disc-arena.js` sibling module (buildDiscEntities/renderDisc/clickToExitAngle/isClickInResponseZone) plus a complete `arena_mode === 'disc'` code path added to `physics-trial.js`: PHASE enum gains OCCLUDED; live-entity construction (no Boundary, no mass override — center-ball mass ratio derives from sqrt(k)-scaled diameter); animation loop auto-starts, steps Engine.step() every frame through ANIMATING/OCCLUDED, and only trusts checkDiscExit once the moving ball has left the spawn radius (hasLeftSpawn guard — verified via a standalone Node smoke test, 12/12 generated trials captured a valid exit, spawn-guard never fired on frame 1); red->green go-cue (rimGo) gates rim-click acceptance to PREDICTING only; endTrial emits the disc schema (predicted_exit_angle, ground_truth_exit_angle, relative_angle_alpha, mass_ratio_k, spawn_index, spawn_jitter, arena_mode) with NO circular_error (feedback-trial.js/06-05 is its sole owner) — confirmed field names match what createDiscFeedbackTrial (06-05) expects. Rect mode confirmed byte-for-byte unchanged at every juncture (diff-reviewed). Git-hygiene note (same concurrent-execution race as 06-05, other side of it): 06-05's commit momentarily swept up my staged Task-2a changes, then self-corrected via reset+unstage; my subsequent Task-2b commit (`f999741`) ended up containing both Task 2a and 2b's work in one commit instead of two — content verified complete and correct via `git show`, `node --check`, and `node tests/validate-engine.js` (ALL PASS). Only 06-06 (timeline wiring + UAT) remains in Phase 6.
 
 ### Blockers/Concerns
 
-None. Phase 5 implementation is feature-complete; 05-VERIFICATION.md scenarios are now exercisable end-to-end. One acknowledged concern: feedback finishTrial data-schema break — any post-hoc analysis script keyed on the old `endpoint_mode` or `error_distance` columns will need to be updated to read `reward_target`, `displayed_distance`, `scoring_distance`. Phase 3 outputs unaffected. Phase 6 Plan 01 introduced no new blockers — config/survey foundation is additive and self-contained. Phase 6 Plan 02 introduced no new blockers; one environment quirk noted (test-runner directory-arg invocation) — see 06-02-SUMMARY.md. Phase 6 Plan 03 introduced no new blockers; the same environment quirk reconfirmed unrelated to this plan's files (see 06-03-SUMMARY.md). Plan 04 (physics-trial disc-arena state machine) must replicate the spawn-guard pattern documented by this plan's mandatory test — do not poll checkDiscExit raw from frame 0. Phase 6 Plan 05 introduced no new blockers to the codebase itself; the next plan (06-06, timeline wiring + UAT) should cross-check that 06-04's disc physics-trial `finishTrial` payload actually emits `predicted_exit_angle`/`ground_truth_exit_angle` field names exactly as `createDiscFeedbackTrial` (06-05) expects, since 06-04 was still uncommitted/in-progress when 06-05 completed.
+None. Phase 5 implementation is feature-complete; 05-VERIFICATION.md scenarios are now exercisable end-to-end. One acknowledged concern: feedback finishTrial data-schema break — any post-hoc analysis script keyed on the old `endpoint_mode` or `error_distance` columns will need to be updated to read `reward_target`, `displayed_distance`, `scoring_distance`. Phase 3 outputs unaffected. Phase 6 Plan 01 introduced no new blockers — config/survey foundation is additive and self-contained. Phase 6 Plan 02 introduced no new blockers; one environment quirk noted (test-runner directory-arg invocation) — see 06-02-SUMMARY.md. Phase 6 Plan 03 introduced no new blockers; the same environment quirk reconfirmed unrelated to this plan's files (see 06-03-SUMMARY.md). Phase 6 Plan 04/05 introduced no code blockers; the `predicted_exit_angle`/`ground_truth_exit_angle` field-name contract between 06-04's physics-trial `finishTrial` and 06-05's `createDiscFeedbackTrial` has been cross-checked and matches. Only remaining Phase 6 work is 06-06 (timeline wiring + UAT), which should also double-check the still-untuned `CONFIG.DISC.occlusion_ms`/`go_cue_delay_ms` placeholders (1000ms each) during manual verification.
 
 ## Session Continuity
 
 Last session: 2026-07-09
-Stopped at: Completed 06-05-PLAN.md (Phase 6 disc circular-error feedback). 06-04 in progress concurrently; 06-06 (timeline wiring + UAT) remains after that.
+Stopped at: Completed 06-04-PLAN.md (Phase 6 physics-trial disc-arena state machine). 06-06 (timeline wiring + UAT) is the only plan remaining in Phase 6.
 Resume file: None
