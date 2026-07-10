@@ -88,6 +88,7 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     num_spawn_positions: numSpawnPositions,
     spawn_jitter_deg: jitterDegMax,
     ball_speed: ballSpeed,
+    collision_only: collisionOnly = false,
   } = discConfig;
 
   const rng = makeRng(seed);
@@ -139,7 +140,24 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
   for (let t = 0; t < numTrials; t++) {
     const spawnIndex = nextSpawnIndex();
     const spawnJitter = (rng() * 2 - 1) * jitterMaxRad;
-    const relativeAngleAlpha = gaussianSample(rng) * sigma;
+    // collision_only: rejection-sample alpha from the same calibrated
+    // Gaussian until it falls inside the collision threshold, so every trial
+    // collides while the WITHIN-threshold alpha distribution is unchanged.
+    // Deterministic from the seed (the rng sequence is consumed identically
+    // on every run). Bounded: P(|alpha|<=thresh) ~= target_collision_rate,
+    // so the expected resample count is ~1/rate.
+    let relativeAngleAlpha = gaussianSample(rng) * sigma;
+    if (collisionOnly) {
+      let guard = 0;
+      while (Math.abs(relativeAngleAlpha) > alphaThreshold && guard < 1000) {
+        relativeAngleAlpha = gaussianSample(rng) * sigma;
+        guard++;
+      }
+      if (guard >= 1000) {
+        // Pathological config (threshold ~0); clamp rather than hang.
+        relativeAngleAlpha = Math.sign(relativeAngleAlpha) * alphaThreshold;
+      }
+    }
     const massRatioK = nextMassRatioK();
 
     const spawnBase = spawnAngle(spawnIndex, numSpawnPositions, spawnJitter);
@@ -165,6 +183,7 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
       spawn_jitter: spawnJitter,
       relative_angle_alpha: relativeAngleAlpha,
       mass_ratio_k: massRatioK,
+      will_collide: Math.abs(relativeAngleAlpha) <= alphaThreshold,
       entity_config: {
         movingBall: {
           name: 'movingBall',

@@ -128,9 +128,10 @@ export const CONFIG = {
     center: { x: 0, y: 0 }, // norm/height-units; arena centre = screen centre
     arena_radius: 0.4, // height units; fallback (Plan 06 may override from DVA)
     moving_ball_diameter: 0.06, // height units; fallback
-    center_ball_base_diameter: 0.08, // height units; scaled by sqrt(k) at generation
-    mass_ratio_levels: [3.375, 1, 0.422], // Long defaults; CONFIG-driven, retunable
+    center_ball_base_diameter: 0.06, // height units; scaled by sqrt(k) at generation. Same as moving ball for now (equal size at k=1).
+    mass_ratio_levels: [1], // equal mass/size for now; Long defaults were [3.375, 1, 0.422] (sqrt(k) scales center-ball size)
     target_collision_rate: 0.5, // drives the alpha-Gaussian sigma calibration
+    collision_only: true, // true: resample alpha until every trial collides (misses excluded)
     num_spawn_positions: 12, // 30 deg apart
     spawn_jitter_deg: 5, // anti-adaptation jitter magnitude
     ball_speed: 0.01, // engine units/frame, constant-speed ballistic motion

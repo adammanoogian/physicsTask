@@ -208,3 +208,36 @@ describe('SPAWN-GUARD (Research correctness gap — mandatory)', () => {
     assert.equal(guardedResults[exitIdx], true);
   });
 });
+
+describe('collision_only mode', () => {
+  it('every trial has |alpha| within the collision threshold and will_collide=true', async () => {
+    const { criticalAlpha } = await import('../jspsych/src/utils/disc-geometry.js');
+    const cfg = {
+      ...BASE_CONFIG,
+      center_ball_base_diameter: 0.06,
+      mass_ratio_levels: [1],
+      collision_only: true,
+    };
+    const thresh = criticalAlpha(0.03, 0.03, cfg.arena_radius);
+    const trials = generateDiscTrials(48, 12345, cfg);
+    for (const t of trials) {
+      assert.ok(
+        Math.abs(t.relative_angle_alpha) <= thresh + TOL,
+        `alpha ${t.relative_angle_alpha} exceeds threshold ${thresh}`
+      );
+      assert.equal(t.will_collide, true);
+    }
+  });
+
+  it('is deterministic and default-off (misses still occur without the flag)', () => {
+    const a = generateDiscTrials(24, 777, { ...BASE_CONFIG, collision_only: true });
+    const b = generateDiscTrials(24, 777, { ...BASE_CONFIG, collision_only: true });
+    assert.deepEqual(a, b);
+
+    const withMisses = generateDiscTrials(48, 12345, BASE_CONFIG);
+    assert.ok(
+      withMisses.some((t) => t.will_collide === false),
+      'default config (rate 0.5) should still produce designed misses'
+    );
+  });
+});
