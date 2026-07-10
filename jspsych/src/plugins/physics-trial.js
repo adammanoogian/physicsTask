@@ -25,6 +25,7 @@ import { CONFIG } from '../config.js';
 import { Engine, PhysicsEntity, Boundary, EntityManager, KINEMATIC } from '../engine/index.js';
 import * as discArena from './disc-arena.js';
 import { checkDiscExit, exitAngle } from '../utils/disc-geometry.js';
+import { stepDiscFrame } from '../utils/disc-physics.js';
 
 // ─── Trial phases ────────────────────────────────────────────────────────────
 // OCCLUDED is disc-mode only (Phase 6) — rect mode never enters this phase.
@@ -201,6 +202,11 @@ class PhysicsTrialPlugin {
     let discExitCaptured  = false; // latched true once ground_truth_exit_angle is captured
     let groundTruthExitAngle = null;
     let rimGo             = false; // red (false) -> green (true) go-cue state
+    // One-shot collision latch (disc-physics.js): Engine-internal resolution
+    // for the movingBall/centerBall pair is disabled via passthroughPairs and
+    // the elastic exchange is applied exactly once — prevents the slow-speed
+    // re-detection undo that let the moving ball pass through the center ball.
+    const discCollisionState = { collided: false };
 
     if (trial.arena_mode === 'disc') {
       if (!trial.disc_params) {
@@ -324,14 +330,17 @@ class PhysicsTrialPlugin {
     // ────────────────────────────────────────────────────────────────────────
     function render(axNorm, ayNorm, bxNorm, byNorm, distractorPositions, showBalls) {
       if (trial.arena_mode === 'disc') {
-        // axNorm/ayNorm carry the moving ball's current norm position; the
-        // center ball is stationary at discParams.center (read by renderDisc
-        // itself). No rectangular catch zone is ever drawn in disc mode.
+        // axNorm/ayNorm carry the moving ball's current norm position;
+        // bxNorm/byNorm carry the center ball's (it moves after being struck
+        // — momentum transfer). renderDisc falls back to discParams.center
+        // when they are null/NaN. No rectangular catch zone is drawn.
         discArena.renderDisc(ctx, cw, ch, discParams, {
           showBalls,
           rimGo,
           movingNormX: axNorm,
           movingNormY: ayNorm,
+          centerNormX: bxNorm,
+          centerNormY: byNorm,
         });
         return;
       }
@@ -424,6 +433,7 @@ class PhysicsTrialPlugin {
           mass_ratio_k:             discParams.mass_ratio_k,
           spawn_index:              discParams.spawn_index,
           spawn_jitter:             discParams.spawn_jitter,
+          collision_occurred:       discCollisionState.collided,
           arena_mode:               'disc',
         };
       } else {
@@ -494,9 +504,11 @@ class PhysicsTrialPlugin {
 
       if (trial.arena_mode === 'disc') {
         // ── Disc mode: inward-collide-exit, OCCLUDED go-cue gate ────────────
-        // liveEntities[0] = movingBall (tracked here), liveEntities[1] =
-        // centerBall (stationary; rendered directly from discParams.center).
-        bxNorm = byNorm = null; // unused in disc mode — centerBall never moves
+        // liveEntities[0] = movingBall (tracked for exit capture),
+        // liveEntities[1] = centerBall (rendered live — it is knocked away by
+        // the collision's momentum transfer).
+        bxNorm = liveEntities[1].x - 0.5;
+        byNorm = liveEntities[1].y - 0.5;
 
         const centerEngineX = discParams.center.x + 0.5;
         const centerEngineY = discParams.center.y + 0.5;
@@ -509,11 +521,14 @@ class PhysicsTrialPlugin {
           discAnimStartTime = performance.now();
           phase = PHASE.ANIMATING;
         } else if (phase === PHASE.ANIMATING || phase === PHASE.OCCLUDED) {
-          // Step the engine every frame regardless of occlusion, so the exit
-          // can still be captured while the balls are hidden.
-          Engine.step(liveEntities, 0, null);
+          // Step every frame regardless of occlusion, so the exit can still
+          // be captured while the balls are hidden. stepDiscFrame (not raw
+          // Engine.step) applies the one-shot collision resolution.
+          stepDiscFrame(liveEntities, discCollisionState);
           axNorm = liveEntities[0].x - 0.5;
           ayNorm = liveEntities[0].y - 0.5;
+          bxNorm = liveEntities[1].x - 0.5;
+          byNorm = liveEntities[1].y - 0.5;
 
           const dx = liveEntities[0].x - centerEngineX;
           const dy = liveEntities[0].y - centerEngineY;
