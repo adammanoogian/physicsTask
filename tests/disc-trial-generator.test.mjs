@@ -217,13 +217,19 @@ describe('collision_only mode', () => {
       center_ball_base_diameter: 0.06,
       mass_ratio_levels: [1],
       collision_only: true,
+      min_alpha_deg: 2,
     };
     const thresh = criticalAlpha(0.03, 0.03, cfg.arena_radius);
+    const minAlpha = (2 * Math.PI) / 180;
     const trials = generateDiscTrials(48, 12345, cfg);
     for (const t of trials) {
       assert.ok(
         Math.abs(t.relative_angle_alpha) <= thresh + TOL,
         `alpha ${t.relative_angle_alpha} exceeds threshold ${thresh}`
+      );
+      assert.ok(
+        Math.abs(t.relative_angle_alpha) >= minAlpha - TOL,
+        `alpha ${t.relative_angle_alpha} below min_alpha floor ${minAlpha} — near-head-on equal-mass trials stall the exit`
       );
       assert.equal(t.will_collide, true);
     }

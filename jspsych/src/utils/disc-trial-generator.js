@@ -89,6 +89,7 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     spawn_jitter_deg: jitterDegMax,
     ball_speed: ballSpeed,
     collision_only: collisionOnly = false,
+    min_alpha_deg: minAlphaDeg = 0,
   } = discConfig;
 
   const rng = makeRng(seed);
@@ -143,19 +144,28 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     // collision_only: rejection-sample alpha from the same calibrated
     // Gaussian until it falls inside the collision threshold, so every trial
     // collides while the WITHIN-threshold alpha distribution is unchanged.
-    // Deterministic from the seed (the rng sequence is consumed identically
-    // on every run). Bounded: P(|alpha|<=thresh) ~= target_collision_rate,
-    // so the expected resample count is ~1/rate.
+    // A min_alpha_deg floor excludes near-head-on hits: at equal mass a
+    // (near-)head-on collision transfers (nearly) all momentum to the center
+    // ball, leaving the moving ball too slow to reach the rim — the go-cue
+    // waits on exit capture, so such trials would hang. Deterministic from
+    // the seed (the rng sequence is consumed identically on every run).
+    // Bounded: P(accept) ~= target_collision_rate minus the floor sliver, so
+    // the expected resample count is ~1/rate.
+    const minAlphaRad = (minAlphaDeg * Math.PI) / 180;
     let relativeAngleAlpha = gaussianSample(rng) * sigma;
     if (collisionOnly) {
+      const accepted = (a) =>
+        Math.abs(a) <= alphaThreshold && Math.abs(a) >= minAlphaRad;
       let guard = 0;
-      while (Math.abs(relativeAngleAlpha) > alphaThreshold && guard < 1000) {
+      while (!accepted(relativeAngleAlpha) && guard < 1000) {
         relativeAngleAlpha = gaussianSample(rng) * sigma;
         guard++;
       }
       if (guard >= 1000) {
-        // Pathological config (threshold ~0); clamp rather than hang.
-        relativeAngleAlpha = Math.sign(relativeAngleAlpha) * alphaThreshold;
+        // Pathological config (empty acceptance band); clamp rather than hang.
+        relativeAngleAlpha =
+          Math.sign(relativeAngleAlpha || 1) *
+          Math.min(Math.max(Math.abs(relativeAngleAlpha), minAlphaRad), alphaThreshold);
       }
     }
     const massRatioK = nextMassRatioK();

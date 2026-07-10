@@ -132,6 +132,7 @@ export const CONFIG = {
     mass_ratio_levels: [1], // equal mass/size for now; Long defaults were [3.375, 1, 0.422] (sqrt(k) scales center-ball size)
     target_collision_rate: 0.5, // drives the alpha-Gaussian sigma calibration
     collision_only: true, // true: resample alpha until every trial collides (misses excluded)
+    min_alpha_deg: 2, // collision_only floor: equal-mass near-head-on transfers ~all momentum, leaving the moving ball too slow to exit (go-cue waits on exit capture)
     num_spawn_positions: 12, // 30 deg apart
     spawn_jitter_deg: 5, // anti-adaptation jitter magnitude
     ball_speed: 0.01, // engine units/frame, constant-speed ballistic motion
