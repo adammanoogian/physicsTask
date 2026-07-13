@@ -53,8 +53,15 @@ export const CONFIG = {
     step: 1,
     start: 500,
     labels: ['not at all', 'a little', 'maybe', 'probably', 'yes'],
-    prompt: 'Do you believe that the red ball caused the movement of the blue ball?',
+    // {mover}/{struck} resolve per arena mode from the *_color_name keys
+    // below, so the question always matches the rendered ball colors.
+    prompt_template: 'Do you believe that the {mover} ball caused the movement of the {struck} ball?',
   },
+
+  // Human-readable ball color names for participant-facing text (rect mode).
+  // Must match the ball PNG assets; disc mode uses DISC.*_color_name instead.
+  BALL_A_COLOR_NAME: 'red',
+  BALL_B_COLOR_NAME: 'blue',
 
   // ----- Data resource URLs (relative to index.html) -----
   PATHS_CSV_URL: 'resources/reduced_paths.csv',
@@ -144,7 +151,9 @@ export const CONFIG = {
     rim_color_go: '#00cc00', // green — go-cue, clicks accepted
     rim_line_width: 3,
     center_ball_color: '#ffffff',
+    center_ball_color_name: 'white', // participant-facing name; keep in sync with center_ball_color
     moving_ball_color: '#4488ff',
+    moving_ball_color_name: 'blue', // participant-facing name; keep in sync with moving_ball_color
     min_click_radius: 0.05, // height units; soft gate to avoid degenerate atan2 near centre
   },
 
