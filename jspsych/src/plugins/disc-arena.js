@@ -64,13 +64,17 @@ export function renderDisc(ctx, cw, ch, discParams, state) {
   ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, cw, ch);
 
-  // Arena rim — stroked circle, color keyed off go-cue state
+  // Arena rim — stroked circle, color keyed off go-cue state. Stroke width
+  // matches the moving ball's diameter so the response ring is an easy
+  // click target (falls back to rim_line_width if the diameter is absent).
   const { px: rimPx, py: rimPy } = normToPixel(center.x, center.y, cw, ch);
   const rimRadiusPx = normSizeToPixel(arena_radius, ch);
   ctx.beginPath();
   ctx.arc(rimPx, rimPy, rimRadiusPx, 0, Math.PI * 2);
   ctx.strokeStyle = rimGo ? CONFIG.DISC.rim_color_go : CONFIG.DISC.rim_color_wait;
-  ctx.lineWidth = CONFIG.DISC.rim_line_width;
+  ctx.lineWidth = moving_ball_diameter
+    ? normSizeToPixel(moving_ball_diameter, ch)
+    : CONFIG.DISC.rim_line_width;
   ctx.stroke();
 
   if (showBalls) {
