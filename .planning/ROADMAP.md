@@ -16,6 +16,7 @@ This roadmap delivers a jsPsych 7.x web experiment that replicates the existing 
 - [x] **Phase 4: Multi-Object** - N-ball extension with independent physics per entity
 - [x] **Phase 5: Feedback Bias Manipulation** - PA endpoint loading, bias-scalar feedback mode, reward verification
 - [ ] **Phase 6: Radial Arena Configuration** - Config-toggled circular disc arena with outward radial motion and angular exit-point response, for psychophysics
+- [ ] **Phase 7: Adaptive Susceptibility Measurement (Staircase / PSE)** - Discrete reference-discrimination response + per-condition point-of-subjective-equality as a susceptibility readout (planned; 6 plans / 4 waves)
 
 ## Phase Details
 
@@ -142,10 +143,41 @@ This phase is a *deliberate, sanctioned divergence* from the "faithful PsychoPy 
 - **Response modality** — click-on-edge (Long) vs. adjustment-marker (Eicke-Kanani); circular error vs. exit-position Euclidean error.
 - **Units** — introducing DVA means the experiment needs viewing-distance metadata it currently doesn't collect.
 
+### Phase 7: Adaptive Susceptibility Measurement (Staircase / PSE)
+
+**Goal:** Measure, per participant and **per condition**, where a person's predicted disc exit
+sits between the physics-aligned (PA) and physics-violating (PV) angles — a susceptibility index
+= the point of subjective equality (PSE) of a binary reference-discrimination judgment. Replaces
+per-person post-hoc PV/PA classification with a fitted PSE against an experimenter-set reference.
+
+**Depends on:** Phase 6 (disc arena, geometry, angular utils, PV/PA generation, bias machinery).
+
+**Status:** Planned — 6 plans across 4 waves. Design resolved in `07-CONTEXT.md`; all remaining
+procedure/condition choices are carried as CONFIG per the toolbox mandate (nothing hardcoded).
+Discrete discrimination is the primary instrument; continuous estimation is an optional separate
+block (never same-trial). Runtime does only the staircase update; PSE/DDM/meta-d′ fitting is offline.
+
+**Design import:** Gu et al. (2025), Neuron 113:3476–3490 (discrimination→estimation, PSE,
+decision-consistent bias). Their procedure is method-of-constant-stimuli + cumulative-Gaussian
+MLE, *not* a staircase; task-presentation code unpublished.
+
+**Prototype:** `jspsych/disc-staircase-demo.html` (self-contained interactive demo of the
+discrete rim-bar discrimination + 1-up/1-down staircase).
+
+**Plans:** 6 plans
+
+Plans:
+- [ ] 07-01-PLAN.md — Pure 1-up/1-down staircase reducer + PSE bracket + susceptibility (TDD, wave 1)
+- [ ] 07-02-PLAN.md — Additive CONFIG.STAIRCASE + CONFIG.DISC.{blocks,reference,occlusion_trigger,N-levels} surface (wave 1)
+- [ ] 07-03-PLAN.md — Per-cell seeded staircase bank: interleaving, constant/hybrid, midpoint-centered φ (TDD, wave 2)
+- [ ] 07-04-PLAN.md — Generator emits visible_post_collision_frames + disc-arena renderReferenceTick (wave 2)
+- [ ] 07-05-PLAN.md — physics-trial discrimination branch: N-frame occlusion, reference tick, keyboard 2AFC, data schema (wave 3)
+- [ ] 07-06-PLAN.md — experiment.js config-driven block loop + staircase-bank dynamic-param wiring (wave 4)
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -155,3 +187,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 | 4. Multi-Object | 2/2 | Complete | 2026-04-05 |
 | 5. Feedback Bias Manipulation | 3/3 | Complete | 2026-04-30 |
 | 6. Radial Arena Configuration | 3/6 | In progress | — |
+| 7. Adaptive Susceptibility (Staircase / PSE) | 0/6 | Planned | — |
