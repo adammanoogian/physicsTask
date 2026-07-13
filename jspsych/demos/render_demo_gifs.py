@@ -64,7 +64,9 @@ def render_trial(trial: dict, meta: dict) -> Path:
 
     pv = norm_xy(trial["pv"]["frames"], "mx", "my")
     pv_c = norm_xy(trial["pv"]["frames"], "cx", "cy")
-    pa = norm_xy(trial["pa"]["frames"], "mx", "my")
+    # PA reference is the STRUCK CENTER BALL's path in the egress-0 run —
+    # the trial endpoint is its rim exit (Michotte launching semantics).
+    pa = norm_xy(trial["pa"]["frames"], "cx", "cy")
 
     coll_f = trial["pv"]["collision_frame"]
     exit_f = trial["pv"]["exit_frame"]
@@ -101,7 +103,7 @@ def render_trial(trial: dict, meta: dict) -> Path:
 
     # Static: PA reference path (dashed ghost) + endpoints on the rim.
     ax.plot(pa[:, 0], pa[:, 1], ls="--", lw=1.2, color=C_PA, alpha=0.8,
-            label="physics-aligned path (egress 0)")
+            label="struck-ball physics-aligned path (egress 0)")
     if pa_ang is not None:
         pa_pt = (r_arena * np.cos(pa_ang), r_arena * np.sin(pa_ang))
         ax.plot(*pa_pt, marker="o", ms=13, mfc="none", mec=C_PA, mew=2.5, ls="none",
@@ -192,11 +194,13 @@ def main() -> None:
         f"Occlusion onset at frame {meta['occlusion_frame']} (trail turns dotted — "
         "hidden from the participant). Rim flips red->green shortly after the true "
         "exit, mimicking the go-cue.",
-        "PA endpoint: exit of the egress-0 (un-manipulated) simulation. PV endpoint: "
-        "exit of the displayed simulation. They coincide unless egress != 0.",
-        "NOTE: alpha = 0 is excluded by design — at equal mass a perfect head-on stops "
-        "the moving ball dead (all momentum to the center ball), so it never exits; "
-        "CONFIG.DISC.min_alpha_deg enforces this floor in the task.",
+        "Endpoints are the STRUCK CENTER BALL's rim exits (Michotte launching: the "
+        "launcher knocks it to the rim; participants predict ITS exit). PA endpoint: "
+        "exit of the egress-0 (un-manipulated) run. PV endpoint: exit of the displayed "
+        "run (egress rotates the struck ball's launch direction). They coincide unless "
+        "egress != 0. Miss trials have no struck-ball exit and are excluded by "
+        "collision_only; glancing hits that leave the struck ball too slow to exit "
+        "within CONFIG.DISC.max_exit_frames are resampled at generation.",
         "",
     ]
     for trial in data["trials"]:

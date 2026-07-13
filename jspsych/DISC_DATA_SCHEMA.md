@@ -8,6 +8,16 @@ consumes — its Euclidean machinery (`true_error_distance`, `points_true`, the
 bias manipulation check in `04_main_analysis/02_analyze_task_performance.py`)
 works on disc rows unchanged, while native circular metrics ride alongside.
 
+## Trial semantics (Michotte launching)
+
+The launcher (blue) strikes the resting center ball (white); the center ball
+is knocked to the rim. **The trial endpoint is the STRUCK CENTER BALL's rim
+exit** — participants predict where IT will exit, and all exit-angle columns
+refer to it. Miss trials have no endpoint (excluded by `collision_only`);
+glancing hits that leave the struck ball too slow to exit within
+`CONFIG.DISC.max_exit_frames` are resampled at generation, and the live
+trial falls back to the precomputed PV exit if capture ever times out.
+
 ## False feedback (bias) in disc mode
 
 Same formula as rect, on angles instead of xy endpoints:
@@ -18,11 +28,14 @@ feedback_exit_angle = angleLerp(PV, PA, bias)     // wrap-safe
 
 - **PV** (physics-violating, displayed) — the live simulation's exit angle.
   The manipulation is `CONFIG.DISC.egress_levels` (degrees): each trial draws
-  one level via a shuffled cycle; a nonzero level rotates the moving ball's
-  post-collision velocity delta (`PhysicsEntity.egress`, solver semantics).
+  one level via a shuffled cycle; a nonzero level rotates the STRUCK CENTER
+  BALL's post-collision launch direction (`PhysicsEntity.egress`, rect cubeB
+  parity). Because the struck ball starts at rest, PV − PA equals the egress
+  angle exactly (clean symmetric manipulation).
 - **PA** (physics-aligned) — a headless shadow simulation of the identical
-  trial with egress forced to 0 (`disc-physics.js::simulateDiscTrial`), run
-  at generation time in `disc-trial-generator.js`. PA == PV when egress is 0.
+  trial with the struck ball's egress forced to 0
+  (`disc-physics.js::simulateDiscTrial`), run at generation time in
+  `disc-trial-generator.js`. PA == PV when egress is 0.
 - **bias** — per-trial. Sources, highest priority first: runtime stratified
   randomization (`CONFIG.FEEDBACK.bias_randomize` + `bias_range`, same
   `sampleFeedbackBias` sampler as rect / `sports_perception.simulation`),
@@ -37,6 +50,22 @@ CONFIG.DISC.egress_levels = [-25, 0, 25]; // PV/PA divergence source
 CONFIG.FEEDBACK.bias_randomize = true;    // stratified per-participant bias
 CONFIG.FEEDBACK.bias_range = [0, 0.25];
 ```
+
+## Condition parameterization (per-trial shuffled cycles)
+
+All the rect manipulation dimensions exist in disc mode, each as a levels
+array in `CONFIG.DISC` drawn via a shuffled cycle (full coverage per cycle;
+single-element defaults are rng-neutral). Placement follows rect's
+`initial-conditions.js` conventions:
+
+| knob | applies to | meaning |
+|---|---|---|
+| `alpha_levels_deg` (null) | launcher aim | explicit off-center impact angles; null = calibrated Gaussian sampling (`target_collision_rate`) |
+| `egress_levels` ([0]) | struck ball | false-egress rotation of its launch direction (PV/PA source) |
+| `overlap_levels` ([1]) | launcher | contact criterion: <1 collide-at-gap, >1 interpenetration |
+| `temporal_levels` ([0]) | struck ball | frames both balls freeze at contact before launch (Michotte temporal gap; clean freeze, not rect's snap-back) |
+| `mass_ratio_levels` ([1]) | struck ball | mass via sqrt(k)-scaled diameter — size+mass congruent (Long-style) |
+| `mass_levels` (null) | launcher | explicit mass override DECOUPLED from size (rect `mass` parity) |
 
 ## Multi-object distractors (Phase 4 port)
 
@@ -71,13 +100,14 @@ jsPsych overwrites it with its global trial counter.
 |---|---|
 | `task_trial`, `disc_trial_index` | join key (identical values) |
 | `predicted_exit_angle` | participant's rim click, atan2 radians |
-| `ground_truth_exit_angle` | live-captured displayed (PV) exit angle |
+| `ground_truth_exit_angle` | live-captured displayed (PV) exit of the STRUCK ball |
 | `pv_exit_angle_precomputed` | shadow-sim PV exit — cross-check, equals live capture |
-| `pa_exit_angle` | shadow-sim physics-aligned exit (egress 0) |
+| `pa_exit_angle` | shadow-sim physics-aligned exit (struck-ball egress 0) |
 | `catch_x`, `catch_y` | raw click position, norm/height units (rect-schema names) |
-| `true_endpoint_x/y` | PV exit as an xy rim point (rect-schema names) |
-| `relative_angle_alpha` | impact-parameter angle (radians) |
-| `mass_ratio_k`, `egress_deg`, `will_collide` | design factors (will_collide from simulation) |
+| `true_endpoint_x/y` | struck-ball PV exit as an xy rim point (rect-schema names) |
+| `relative_angle_alpha` | off-center impact angle (radians; designed when alpha_levels_deg set) |
+| `mass_ratio_k`, `egress_deg`, `overlap`, `temporal_frames`, `moving_mass` | condition levels this trial drew |
+| `will_collide` | from the shadow simulation (exact) |
 | `num_distractors`, `distractor_collision_enabled` | multi-object condition (0 / false when distractors off) |
 | `is_example` | `true` on instruction-loop rows (example trial + its feedback/slider share `task_trial` 0 with the first main trial — exclude on this flag) |
 | `spawn_index`, `spawn_jitter`, `arena_radius` | geometry/reproducibility |

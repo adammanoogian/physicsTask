@@ -42,11 +42,9 @@ const alphaThresholdRad = criticalAlpha(BALL_DIAMETER / 2, BALL_DIAMETER / 2, R)
 const alphaThresholdDeg = (alphaThresholdRad * 180) / Math.PI;
 
 // Demo trial types. alpha_deg = impact-parameter angle off pure-inward aim;
-// egress_deg = false-egress rotation applied to the moving ball's collision
-// delta in the DISPLAYED run only.
-// NOTE alpha=0 is deliberately absent: at equal mass a perfect head-on
-// transfers ALL momentum to the center ball — the moving ball stops dead and
-// never exits (this is why CONFIG.DISC.min_alpha_deg exists).
+// egress_deg = false-egress rotation applied to the STRUCK CENTER BALL's
+// launch direction in the DISPLAYED run only (Michotte semantics: the trial
+// endpoint is the struck ball's rim exit, so the manipulation lives on it).
 const TRIAL_TYPES = [
   { name: 'collision_near_headon', alpha_deg: 3,   egress_deg: 0 },
   { name: 'collision_glancing_up', alpha_deg: 6,   egress_deg: 0 },
@@ -73,12 +71,12 @@ function buildEntities(alphaDeg, egressDeg, typeIndex) {
     startX, startY,
     startVx: BALL_SPEED * Math.cos(aim),
     startVy: BALL_SPEED * Math.sin(aim),
-    types: 'kinematic', egress: egressDeg,
+    types: 'kinematic',
   });
   const center = new PhysicsEntity({
     name: 'centerBall', diameter: BALL_DIAMETER,
     startX: CX, startY: CY, startVx: 0, startVy: 0,
-    types: 'kinematic',
+    types: 'kinematic', egress: egressDeg,
   });
   const distractorConfigs = generateDiscDistractors(
     NUM_DISTRACTORS,
@@ -127,17 +125,28 @@ function simulate(alphaDeg, egressDeg, typeIndex) {
     if (!collidedBefore && state.collided) collisionFrame = f;
     frames.push(snap());
 
-    const d = Math.sqrt((moving.x - CX) ** 2 + (moving.y - CY) ** 2);
-    if (!hasLeftSpawn && d < R - 2 * moving.radius) hasLeftSpawn = true;
+    // Michotte endpoint: the STRUCK CENTER BALL's rim exit (only meaningful
+    // once struck — it spawns at the centre, so no spawn guard needed).
     if (
-      hasLeftSpawn && exitFrame === null &&
-      checkDiscExit(moving.x, moving.y, moving.radius, CX, CY, R)
+      state.collided && exitFrame === null &&
+      checkDiscExit(center.x, center.y, center.radius, CX, CY, R)
     ) {
       exitFrame = f;
-      exit_angle = exitAngle(moving.x, moving.y, CX, CY);
+      exit_angle = exitAngle(center.x, center.y, CX, CY);
     }
+    // Miss trials have no struck-ball exit — end the clip when the launcher
+    // leaves the arena instead (visual completeness only).
+    const d = Math.sqrt((moving.x - CX) ** 2 + (moving.y - CY) ** 2);
+    if (!hasLeftSpawn && d < R - 2 * moving.radius) hasLeftSpawn = true;
+    const launcherGone =
+      !state.collided && hasLeftSpawn &&
+      checkDiscExit(moving.x, moving.y, moving.radius, CX, CY, R);
     // Keep a short tail after exit so the GIF shows the crossing, then stop.
     if (exitFrame !== null && f >= exitFrame + 8) break;
+    if (launcherGone && f > 8) {
+      if (exitFrame === null) frames.push(snap());
+      break;
+    }
   }
 
   return {
