@@ -259,6 +259,70 @@ export const CONFIG = {
       collision_levels: null,
       seed_base: 777,
     },
+
+    // ── Phase 7: response mode + block sequencing ────────────────────────
+    // 'estimation' (default) = existing continuous rim-click path, byte-
+    // identical to Phase 6. 'discrimination' = Phase 7 discrete 2AFC against
+    // a reference marker (see CONFIG.STAIRCASE below). A trial is EITHER
+    // mode, never both (LOCKED — see 07-CONTEXT.md decision-consistent-bias
+    // caution); block sequencing (below) is how both modes coexist across
+    // a session without ever sharing a trial.
+    response_mode: 'estimation',
+
+    // null (default) = reproduce the existing single continuous 'estimation'
+    // block exactly — no block machinery runs, nothing changes downstream.
+    // When set, an ORDERED array of block descriptors, each:
+    //   { mode: 'estimation'|'discrimination', trials: <int>, feedback: <bool> }
+    // Discrimination-only, estimation-only, or a two-block sequence (Gu's
+    // recommended discrete-baseline -> continuous-feedback design) are all
+    // expressible. Blocks never mix modes within a single trial (LOCKED).
+    blocks: null,
+
+    // Short inward radial tick (reference marker) for discrimination trials
+    // — NOT a full chord/diameter line and NOT an arc riding the rim
+    // (LOCKED, user: a chord/arc lets participants visually track which
+    // side the ball passed, turning a prediction into a tracking task).
+    // tick_len is in height units (rendered inward from the rim at phi).
+    // jitter_deg=0 = no anti-caching jitter by default; nonzero jitters the
+    // presented phi at SCHEDULE time (not render time) so a fixed motor
+    // response can't be cached trial-to-trial.
+    reference: { tick_len: 0.08, color: '#ffcc00', jitter_deg: 0 },
+
+    // 'time' (default) = existing wall-clock occlusion_ms behavior, byte-
+    // identical to Phase 6. 'post_collision_frames' = occlude N frames AFTER
+    // the collision resolves — the concrete N condition lever from
+    // 07-CONTEXT.md (evidence-accumulation manipulation).
+    occlusion_trigger: 'time',
+
+    // N levels: frames of post-collision visible motion before occlusion,
+    // used only when occlusion_trigger === 'post_collision_frames'. Drawn
+    // via a shuffled cycle like every other *_levels knob (mass_ratio_levels
+    // etc.). Single-element default is rng-neutral (no-op), matching the
+    // Phase 6 idiom.
+    visible_post_collision_frames_levels: [10],
+  },
+
+  // ----- Adaptive staircase / method-of-constant-stimuli (Phase 7) -----
+  // Locates the per-condition point of subjective equality (PSE) for the
+  // discrimination response mode above. Inert unless CONFIG.DISC.blocks
+  // includes a 'discrimination' block. Every procedure/condition knob is a
+  // CONFIG value per the toolbox mandate — no literal stimulus set, block
+  // order, trial count, or condition list may be hardcoded downstream.
+  STAIRCASE: {
+    method: 'hybrid', // 'adaptive' | 'constant' | 'hybrid'
+    rule: '1up1down', // target is 50% -> simple 1-up/1-down (no 2-down)
+    start_offset_deg: null, // null = center on the PA<->PV midpoint per trial (egress/2). A number overrides.
+    step_deg: 10, // initial staircase step
+    step_halving_after: 1, // reversals between halvings (1 = halve every reversal, matching the prototype)
+    min_step_deg: 1, // step floor
+    max_reversals: 10, // convergence target
+    pse_reversals: 6, // reversal window for the runtime PSE bracket
+    constant_offsets_deg: [-21, -4, 0, 4, 21], // method-of-constant-stimuli offsets (Gu's set); relative to the PA<->PV midpoint
+    hybrid_switch_reversals: 4, // hybrid: after this many reversals a cell switches adaptive->constant. Very high => pure adaptive.
+    condition_axes: ['egress_deg', 'visible_post_collision_frames'], // trial FIELD names that define a condition cell (one interleaved PSE each). Config-supplied list, NOT hardcoded axes.
+    response_keys: { cw: 'ArrowRight', ccw: 'ArrowLeft' }, // discrimination 2AFC keys (config-driven per the toolbox mandate)
+    interleave: true, // interleave one staircase per condition cell within a discrimination block
+    seed: 24680, // OWN mulberry32 stream (numeric=shared schedule for all participants; null=fresh per-participant, still logged). Decoupled from CONFIG.DISC.seed.
   },
 
   // ----- Degrees-of-visual-angle scaling (Phase 6) -----
