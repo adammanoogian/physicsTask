@@ -251,6 +251,10 @@ class PhysicsTrialPlugin {
     // frames) occlusion trigger. Inert (stays 0, never read) in estimation
     // mode / the default 'time' trigger.
     let framesSinceCollision = 0;
+    // Phase 7 discrimination-only: 'cw' | 'ccw' set by the scoped keyboard
+    // handler (onDiscKeydown), read by endTrial's discrimination schema.
+    // Stays null in estimation/rect modes.
+    let responseSide = null;
 
     if (trial.arena_mode === 'disc') {
       if (!trial.disc_params) {
@@ -398,6 +402,15 @@ class PhysicsTrialPlugin {
           centerNormY: byNorm,
           distractors: distractorPositions,
         });
+        // Phase 7 discrimination-only: reference tick drawn ONLY from the
+        // go-cue (PREDICTING + rimGo) — never during ANIMATING/OCCLUDED —
+        // so it can't be eye-tracked against the ball's motion.
+        if (trial.response_mode === 'discrimination' && phase === PHASE.PREDICTING && rimGo) {
+          discArena.renderReferenceTick(
+            ctx, cw, ch, discParams, trial.reference_angle,
+            CONFIG.DISC.reference.tick_len, CONFIG.DISC.reference.color
+          );
+        }
         return;
       }
 
@@ -469,6 +482,11 @@ class PhysicsTrialPlugin {
       canvas.removeEventListener('mousedown',  onMouseDown);
       canvas.removeEventListener('mouseup',    onMouseUp);
       canvas.removeEventListener('contextmenu', onContextMenu);
+      // Phase 7 discrimination-only (Pitfall 4): only remove when it was
+      // actually attached, mirroring the attach-site gate below.
+      if (trial.arena_mode === 'disc' && trial.response_mode === 'discrimination') {
+        window.removeEventListener('keydown', onDiscKeydown);
+      }
 
       let trialData;
       if (trial.arena_mode === 'disc') {
@@ -588,10 +606,31 @@ class PhysicsTrialPlugin {
       e.preventDefault(); // suppress right-click menu on canvas
     }
 
+    // Phase 7 discrimination-only (Pitfall 4 — strict scoping): only ever
+    // attached when arena_mode==='disc' && response_mode==='discrimination'
+    // (attach site below); estimation/rect keep mouse-only input untouched.
+    function onDiscKeydown(e) {
+      if (!(phase === PHASE.PREDICTING && rimGo)) return; // go-cue must be open
+      const keys = CONFIG.STAIRCASE.response_keys;
+      let side = null;
+      if (e.key === keys.cw || e.code === keys.cw) {
+        side = 'cw';
+      } else if (e.key === keys.ccw || e.code === keys.ccw) {
+        side = 'ccw';
+      }
+      if (side === null) return; // not a mapped response key
+      responseSide = side;
+      endTrial(); // choice_rt = now - discGoCueTime, reused verbatim
+    }
+
     canvas.addEventListener('mousemove',   onMouseMove);
     canvas.addEventListener('mousedown',   onMouseDown);
     canvas.addEventListener('mouseup',     onMouseUp);
     canvas.addEventListener('contextmenu', onContextMenu);
+
+    if (trial.arena_mode === 'disc' && trial.response_mode === 'discrimination') {
+      window.addEventListener('keydown', onDiscKeydown);
+    }
 
     // ────────────────────────────────────────────────────────────────────────
     // rAF animation loop — all mouse recording happens here
