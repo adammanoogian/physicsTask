@@ -162,7 +162,12 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     ball_speed: ballSpeed,
     collision_only: collisionOnly = false,
     min_alpha_deg: minAlphaDeg = 0,
+    max_exit_frames: maxExitFrames = 600,
+    alpha_levels_deg: alphaLevelsDeg = null,
     egress_levels: egressLevels = [0],
+    overlap_levels: overlapLevels = [1],
+    temporal_levels: temporalLevels = [0],
+    mass_levels: massLevels = null,
     distractors: distractorCfg = null,
   } = discConfig;
 
@@ -200,141 +205,163 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     return spawnOrder[spawnPos++];
   }
 
-  let massOrder = [];
-  let massPos = 0;
-  function nextMassRatioK() {
-    if (massPos >= massOrder.length) {
-      massOrder = shuffle([...massRatioLevels], rng);
-      massPos = 0;
-    }
-    return massOrder[massPos++];
+  // Shuffled-cycle factory for the per-trial manipulation levels. A
+  // single-element level array consumes NO rng draws (Fisher-Yates on one
+  // element is a no-op), so every neutral default is rng-neutral — enabling
+  // a manipulation is a pure opt-in.
+  function makeCycle(levels) {
+    let order = [];
+    let pos = 0;
+    return function next() {
+      if (pos >= order.length) {
+        order = shuffle([...levels], rng);
+        pos = 0;
+      }
+      return order[pos++];
+    };
   }
 
-  // False-egress cycle. With the default single level [0], shuffle of a
-  // 1-element array consumes NO rng draws, so seeded output is bit-identical
-  // to the pre-egress generator — enabling egress is a pure opt-in.
-  let egressOrder = [];
-  let egressPos = 0;
-  function nextEgressDeg() {
-    if (egressPos >= egressOrder.length) {
-      egressOrder = shuffle([...egressLevels], rng);
-      egressPos = 0;
-    }
-    return egressOrder[egressPos++];
-  }
+  const nextMassRatioK = makeCycle(massRatioLevels);
+  const nextEgressDeg = makeCycle(egressLevels);
+  const nextOverlap = makeCycle(overlapLevels);
+  const nextTemporal = makeCycle(temporalLevels);
+  const nextMovingMass = Array.isArray(massLevels) && massLevels.length > 0
+    ? makeCycle(massLevels)
+    : null;
+  const nextAlphaLevelRad = Array.isArray(alphaLevelsDeg) && alphaLevelsDeg.length > 0
+    ? makeCycle(alphaLevelsDeg.map((d) => (d * Math.PI) / 180))
+    : null;
 
   const trials = [];
+
+  const minAlphaRad = (minAlphaDeg * Math.PI) / 180;
 
   for (let t = 0; t < numTrials; t++) {
     const spawnIndex = nextSpawnIndex();
     const spawnJitter = (rng() * 2 - 1) * jitterMaxRad;
-    // collision_only: rejection-sample alpha from the same calibrated
-    // Gaussian until it falls inside the collision threshold, so every trial
-    // collides while the WITHIN-threshold alpha distribution is unchanged.
-    // A min_alpha_deg floor excludes near-head-on hits: at equal mass a
-    // (near-)head-on collision transfers (nearly) all momentum to the center
-    // ball, leaving the moving ball too slow to reach the rim — the go-cue
-    // waits on exit capture, so such trials would hang. Deterministic from
-    // the seed (the rng sequence is consumed identically on every run).
-    // Bounded: P(accept) ~= target_collision_rate minus the floor sliver, so
-    // the expected resample count is ~1/rate.
-    const minAlphaRad = (minAlphaDeg * Math.PI) / 180;
-    let relativeAngleAlpha = gaussianSample(rng) * sigma;
-    if (collisionOnly) {
-      const accepted = (a) =>
-        Math.abs(a) <= alphaThreshold && Math.abs(a) >= minAlphaRad;
-      let guard = 0;
-      while (!accepted(relativeAngleAlpha) && guard < 1000) {
-        relativeAngleAlpha = gaussianSample(rng) * sigma;
-        guard++;
-      }
-      if (guard >= 1000) {
-        // Pathological config (empty acceptance band); clamp rather than hang.
-        relativeAngleAlpha =
-          Math.sign(relativeAngleAlpha || 1) *
-          Math.min(Math.max(Math.abs(relativeAngleAlpha), minAlphaRad), alphaThreshold);
-      }
-    }
     const massRatioK = nextMassRatioK();
     const egressDeg = nextEgressDeg();
+    const overlapLevel = nextOverlap();
+    const temporalFrames = nextTemporal();
+    const movingMass = nextMovingMass ? nextMovingMass() : null;
 
     const spawnBase = spawnAngle(spawnIndex, numSpawnPositions, spawnJitter);
-
     const startX = centerEngineX + Rspawn * Math.cos(spawnBase);
     const startY = centerEngineY + Rspawn * Math.sin(spawnBase);
 
-    // Inward-radial direction, rotated by alpha (impact-parameter offset).
-    const inwardAngle = spawnBase + Math.PI;
-    const aimAngle = inwardAngle + relativeAngleAlpha;
-    const startVx = ballSpeed * Math.cos(aimAngle);
-    const startVy = ballSpeed * Math.sin(aimAngle);
-
-    // MASS-RATIO TRAP: scale DIAMETER by sqrt(k); do NOT set a `mass`
-    // override. PhysicsEntity's constructor derives mass = density *
-    // diameter^2, so the relative mass ratio between two k levels ends up
-    // equal to k automatically, without decoupling mass from size (the
-    // opposite of rect mode's explicit post-construction mass override).
+    // MASS-RATIO TRAP: scale DIAMETER by sqrt(k) — PhysicsEntity's
+    // constructor derives mass = density * diameter^2, so the relative mass
+    // ratio between two k levels equals k automatically (size+mass
+    // coupled). The separate mass_levels condition instead sets an explicit
+    // `mass` on the LAUNCHER, applied post-construction (rect parity) and
+    // DECOUPLED from size.
     const centerDiameter = centerBaseDiameter * Math.sqrt(massRatioK);
-
-    const entity_config = {
-      movingBall: {
-        name: 'movingBall',
-        diameter: movingDiameter,
-        startX,
-        startY,
-        startVx,
-        startVy,
-        types: 'kinematic',
-        egress: egressDeg,
-      },
-      centerBall: {
-        name: 'centerBall',
-        diameter: centerDiameter,
-        startX: centerEngineX,
-        startY: centerEngineY,
-        startVx: 0,
-        startVy: 0,
-        types: 'kinematic',
-      },
-    };
 
     // Distractors (Phase 4 port): seeded per trial from a SEPARATE rng
     // stream (seed_base + t), so enabling/disabling them never perturbs the
-    // main trial rng sequence above.
+    // main trial rng sequence above. Built once per trial — alpha resampling
+    // below reuses the same layout.
     const distractorsEnabled = !!(distractorCfg && distractorCfg.enabled && distractorCfg.count > 0);
     const distractorCollisionEnabled = distractorsEnabled && !!distractorCfg.collision_enabled;
-    if (distractorsEnabled) {
-      entity_config.distractors = generateDiscDistractors(
-        distractorCfg.count,
-        (distractorCfg.seed_base ?? 0) + t,
-        {
-          arenaCenter: { x: centerEngineX, y: centerEngineY },
-          arenaRadius: Rspawn,
-          avoid: [
-            { x: startX, y: startY, radius: rMoving },
-            { x: centerEngineX, y: centerEngineY, radius: centerDiameter * 0.5 },
-          ],
-          diameter: distractorCfg.diameter,
-          speed: distractorCfg.speed,
-        }
-      );
-    }
+    const distractorConfigs = distractorsEnabled
+      ? generateDiscDistractors(
+          distractorCfg.count,
+          (distractorCfg.seed_base ?? 0) + t,
+          {
+            arenaCenter: { x: centerEngineX, y: centerEngineY },
+            arenaRadius: Rspawn,
+            avoid: [
+              { x: startX, y: startY, radius: rMoving },
+              { x: centerEngineX, y: centerEngineY, radius: centerDiameter * 0.5 },
+            ],
+            diameter: distractorCfg.diameter,
+            speed: distractorCfg.speed,
+          }
+        )
+      : null;
 
-    // Shadow simulations (production stepDiscFrame physics, headless):
-    //   PV = displayed run, configured egress — physics-VIOLATING when
-    //        egress != 0; this is what the participant will see live.
-    //   PA = physics-ALIGNED reference, egress forced to 0.
-    // PA == PV whenever egressDeg is 0, so the bias interpolation in
-    // feedback-trial.js collapses to PV exactly as before the manipulation.
-    // When distractor collisions are enabled the sims include the
-    // distractors (they can deflect the task balls); passthrough
-    // distractors are skipped — they cannot alter the exit.
+    // entity_config for a candidate alpha. Manipulation placement follows
+    // the rect conventions (initial-conditions.js): the LAUNCHER carries
+    // overlap + the decoupled mass override; the STRUCK CENTER BALL carries
+    // egress + temporal.
+    const makeEntityConfig = (alphaRad) => {
+      // Inward-radial direction, rotated by alpha (impact-parameter offset).
+      const aimAngle = spawnBase + Math.PI + alphaRad;
+      const ec = {
+        movingBall: {
+          name: 'movingBall',
+          diameter: movingDiameter,
+          startX,
+          startY,
+          startVx: ballSpeed * Math.cos(aimAngle),
+          startVy: ballSpeed * Math.sin(aimAngle),
+          types: 'kinematic',
+          overlap: overlapLevel,
+          ...(movingMass != null && { mass: movingMass }),
+        },
+        centerBall: {
+          name: 'centerBall',
+          diameter: centerDiameter,
+          startX: centerEngineX,
+          startY: centerEngineY,
+          startVx: 0,
+          startVy: 0,
+          types: 'kinematic',
+          egress: egressDeg,
+          temporal: temporalFrames,
+        },
+      };
+      if (distractorConfigs) ec.distractors = distractorConfigs;
+      return ec;
+    };
+
+    // Shadow-sim options (production stepDiscFrame physics, headless).
+    // maxFrames doubles as the struck-ball exit BUDGET: exit_frame is null
+    // when the center ball cannot reach the rim within max_exit_frames.
     const simOpts = {
       arenaCenter: { x: centerEngineX, y: centerEngineY },
       arenaRadius: Rspawn,
       distractorCollisionEnabled,
+      maxFrames: maxExitFrames + temporalFrames,
     };
-    const pvSim = simulateDiscTrial(entity_config, { ...simOpts });
+
+    // ── Alpha selection ───────────────────────────────────────────────────
+    // Explicit alpha_levels_deg: the off-center impact angle is a designed
+    // factor — take the next level verbatim (no resampling; will_collide /
+    // exit_frame report what the level actually produces).
+    // Gaussian mode: draw from the calibrated Gaussian; with collision_only,
+    // reject until (a) |alpha| passes the analytic threshold/floor
+    // pre-filter, and (b) the SIMULATED struck center ball exits the arena
+    // within the max_exit_frames budget — glancing hits transfer too little
+    // momentum and would leave the go-cue waiting indefinitely.
+    let relativeAngleAlpha;
+    let entity_config;
+    let pvSim;
+    if (nextAlphaLevelRad) {
+      relativeAngleAlpha = nextAlphaLevelRad();
+      entity_config = makeEntityConfig(relativeAngleAlpha);
+      pvSim = simulateDiscTrial(entity_config, { ...simOpts });
+    } else {
+      const analyticOk = (a) =>
+        Math.abs(a) <= alphaThreshold && Math.abs(a) >= minAlphaRad;
+      let guard = 0;
+      for (;;) {
+        relativeAngleAlpha = gaussianSample(rng) * sigma;
+        guard++;
+        if (collisionOnly && !analyticOk(relativeAngleAlpha) && guard < 1000) {
+          continue; // cheap pre-filter before paying for a simulation
+        }
+        entity_config = makeEntityConfig(relativeAngleAlpha);
+        pvSim = simulateDiscTrial(entity_config, { ...simOpts });
+        if (!collisionOnly) break;
+        if (pvSim.exit_frame !== null) break; // struck ball exits in budget
+        if (guard >= 1000) break; // pathological config; accept rather than hang
+      }
+    }
+
+    // PA = physics-ALIGNED reference: the same trial with the struck ball's
+    // egress forced to 0. PA == PV whenever egressDeg is 0, so the bias
+    // interpolation in feedback-trial.js collapses to PV exactly.
     const paSim = egressDeg === 0
       ? pvSim
       : simulateDiscTrial(entity_config, { ...simOpts, egressOverride: 0 });
@@ -345,11 +372,13 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
       relative_angle_alpha: relativeAngleAlpha,
       mass_ratio_k: massRatioK,
       egress_deg: egressDeg,
+      overlap: overlapLevel,
+      temporal: temporalFrames,
+      moving_mass: movingMass,
       num_distractors: distractorsEnabled ? distractorCfg.count : 0,
       distractor_collision_enabled: distractorCollisionEnabled,
-      // will_collide comes from the simulated run (exact), which agrees with
-      // the analytic |alpha| <= threshold check for equal-size straight-line
-      // approaches but stays correct if geometry assumptions change.
+      // will_collide comes from the simulated run (exact); exit angles are
+      // the STRUCK CENTER BALL's rim exits (Michotte launching semantics).
       will_collide: pvSim.collided,
       pv_exit_angle: pvSim.exit_angle,
       pa_exit_angle: paSim.exit_angle,

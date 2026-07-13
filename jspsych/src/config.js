@@ -148,16 +148,37 @@ export const CONFIG = {
     center_ball_base_diameter: 0.06, // height units; scaled by sqrt(k) at generation. Same as moving ball for now (equal size at k=1).
     mass_ratio_levels: [1], // equal mass/size for now; Long defaults were [3.375, 1, 0.422] (sqrt(k) scales center-ball size)
     target_collision_rate: 0.5, // drives the alpha-Gaussian sigma calibration
-    collision_only: true, // true: resample alpha until every trial collides (misses excluded)
-    min_alpha_deg: 2, // collision_only floor: equal-mass near-head-on transfers ~all momentum, leaving the moving ball too slow to exit (go-cue waits on exit capture)
-    // False-egress manipulation levels (degrees). Each trial draws one level
-    // via a shuffled cycle (like mass_ratio_levels). A nonzero egress rotates
-    // the moving ball's post-collision velocity delta, so the DISPLAYED exit
-    // is physics-VIOLATING (PV) while a shadow simulation with egress=0
-    // supplies the physics-ALIGNED (PA) exit angle — the PV/PA pair the
-    // feedback-bias interpolation needs. [0] = honest physics, PA == PV,
-    // bias inert (default, matches pre-manipulation behaviour).
-    egress_levels: [0], // e.g. [-25, 0, 25] to enable false egress (demo GIF values)
+    collision_only: true, // true: resample alpha until every trial produces a struck-ball exit (misses excluded)
+    min_alpha_deg: 0, // optional |alpha| floor (legacy; with struck-ball tracking head-on hits are fine — the hazard is GLANCING hits, handled by max_exit_frames)
+    // Struck-ball exit budget (frames @60fps). collision_only resamples alpha
+    // until the STRUCK CENTER BALL exits the arena within this many frames —
+    // glancing hits transfer little momentum and leave it too slow (the
+    // go-cue waits on exit capture). 300 = 5 s worst case.
+    max_exit_frames: 300,
+    // ── Per-trial manipulation levels ─────────────────────────────────────
+    // Each is drawn via a shuffled cycle (full coverage per cycle length,
+    // like mass_ratio_levels). All defaults are neutral/honest.
+    //
+    // Off-center impact angle (degrees). null = sample from the calibrated
+    // alpha-Gaussian (target_collision_rate); an array (e.g. [-8, -4, 4, 8])
+    // makes the off-center-ness an explicit design factor instead.
+    alpha_levels_deg: null,
+    // False-egress levels (degrees), applied to the STRUCK CENTER BALL: a
+    // nonzero egress rotates its post-collision launch direction, so the
+    // DISPLAYED exit is physics-VIOLATING (PV) while the egress-0 shadow
+    // simulation supplies the physics-ALIGNED (PA) exit — the PV/PA pair
+    // the feedback-bias interpolation needs. [0] = honest, PA == PV.
+    egress_levels: [0], // e.g. [-25, 0, 25] to enable false egress
+    // Contact-criterion levels, applied to the LAUNCHER (rect cubeA parity):
+    // <1 = balls collide with a visible gap, >1 = visible interpenetration.
+    overlap_levels: [1], // e.g. [0.75, 1, 1.25]
+    // Temporal-gap levels (frames): both balls freeze at contact for N
+    // frames before the struck ball launches (Michotte temporal gap).
+    temporal_levels: [0], // e.g. [0, 10, 20]
+    // Launcher mass overrides, DECOUPLED from size (rect `mass` condition
+    // parity — violates size-mass congruence on purpose). null = launcher
+    // mass stays at density*diameter^2.
+    mass_levels: null, // e.g. [0.5, 1, 2]
     num_spawn_positions: 12, // 30 deg apart
     spawn_jitter_deg: 5, // anti-adaptation jitter magnitude
     ball_speed: 0.01, // engine units/frame, constant-speed ballistic motion

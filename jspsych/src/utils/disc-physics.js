@@ -134,10 +134,42 @@ export function stepDiscFrame(entities, state, opts = null) {
     ? buildDiscPassthroughPairs(entities)
     : DISC_PASSTHROUGH_PAIRS;
   Engine.step(entities, 0, passthrough);
-  if (!state.collided && discBallsTouching(entities[0], entities[1])) {
-    resolveDiscCollision(entities[0], entities[1]);
-    state.collided = true;
+
+  // Temporal-gap countdown (Michotte temporal manipulation): both balls are
+  // frozen at contact; when the counter reaches zero their velocities are
+  // restored and the exchange resolves. NOTE: intentionally cleaner than the
+  // rect engine's resolve_temporal (which lets the balls interpenetrate for
+  // N frames and then snaps them back) — the frozen-contact rendering is the
+  // intended phenomenology and avoids the snap-back artifact.
+  if (state.temporalPending) {
+    state.temporalPending.framesLeft -= 1;
+    if (state.temporalPending.framesLeft <= 0) {
+      entities[0].vx = state.temporalPending.moving.vx;
+      entities[0].vy = state.temporalPending.moving.vy;
+      entities[1].vx = state.temporalPending.center.vx;
+      entities[1].vy = state.temporalPending.center.vy;
+      state.temporalPending = null;
+      resolveDiscCollision(entities[0], entities[1]);
+      state.collided = true;
+    }
+  } else if (!state.collided && discBallsTouching(entities[0], entities[1])) {
+    const temporal = entities[1].temporal || 0;
+    if (temporal > 0) {
+      state.temporalPending = {
+        framesLeft: temporal,
+        moving: { vx: entities[0].vx, vy: entities[0].vy },
+        center: { vx: entities[1].vx, vy: entities[1].vy },
+      };
+      entities[0].vx = 0;
+      entities[0].vy = 0;
+      entities[1].vx = 0;
+      entities[1].vy = 0;
+    } else {
+      resolveDiscCollision(entities[0], entities[1]);
+      state.collided = true;
+    }
   }
+
   if (entities.length > 2 && opts) {
     stepDiscDistractors(entities, state, opts);
   }
@@ -221,41 +253,52 @@ export function stepDiscDistractors(entities, state, opts) {
 }
 
 /**
- * Headless shadow simulation of one disc trial: run the entity_config to
- * arena exit with stepDiscFrame (the exact production physics) and return
- * the exit metadata. Used at trial-generation time to precompute the
- * physics-ALIGNED exit angle (egressOverride: 0) alongside the displayed
- * physics-VIOLATING run (egressOverride: null = use the configured egress)
- * — the PV/PA pair the feedback-bias interpolation consumes.
+ * Headless shadow simulation of one disc trial: run the entity_config with
+ * stepDiscFrame (the exact production physics) until the STRUCK CENTER BALL
+ * exits the arena, and return the exit metadata. Michotte-launching
+ * semantics: the launcher strikes the resting center ball, the center ball
+ * is knocked to the rim, and its exit angle is the trial's endpoint.
+ *
+ * Used at trial-generation time to precompute the physics-ALIGNED exit
+ * angle (egressOverride: 0 — neutralises the CENTER ball's egress) alongside
+ * the displayed physics-VIOLATING run (egressOverride: null = use the
+ * configured egress) — the PV/PA pair the feedback-bias interpolation
+ * consumes.
  *
  * Fresh PhysicsEntity instances are built from entity_config every call, so
  * the live trial's entities are never touched. ~600 frames per call — cheap
- * enough to run twice per trial at experiment start.
+ * enough to run repeatedly at experiment start.
  *
  * @param {object} entityConfig - { movingBall: {...PhysicsEntity params}, centerBall: {...},
  *   distractors?: [...] }
  * @param {object} opts
- * @param {number|null} [opts.egressOverride=null] - replaces movingBall.egress
+ * @param {number|null} [opts.egressOverride=null] - replaces centerBall.egress
  *   when a number (0 = physics-aligned shadow run); null keeps the configured value.
  * @param {{x: number, y: number}} opts.arenaCenter - arena centre, engine units.
  * @param {number} opts.arenaRadius - arena radius, engine units.
- * @param {number} [opts.maxFrames=600] - simulation cap (slow equal-mass
- *   post-collision exits need headroom; see demos/simulate-demo-trials.mjs).
+ * @param {number} [opts.maxFrames=600] - simulation cap (glancing hits leave
+ *   the center ball slow; see disc-trial-generator's max_exit_frames budget).
  * @param {boolean} [opts.distractorCollisionEnabled=false] - when true,
  *   entityConfig.distractors are simulated too (they can deflect the task
  *   balls, so the shadow run must include them to stay exact). When false,
  *   distractors are pure passthrough visuals and are skipped entirely.
  * @returns {{exit_angle: number|null, collided: boolean,
  *   collision_frame: number|null, exit_frame: number|null}}
- *   exit_angle is atan2 radians about the arena centre, null if the ball
- *   never exits within maxFrames.
+ *   exit_angle is the CENTER ball's exit, atan2 radians about the arena
+ *   centre; null when it never exits within maxFrames (miss trials — the
+ *   center ball is never struck — or ultra-glancing hits).
  */
 export function simulateDiscTrial(entityConfig, { egressOverride = null, arenaCenter, arenaRadius, maxFrames = 600, distractorCollisionEnabled = false }) {
-  const movingParams = typeof egressOverride === 'number'
-    ? { ...entityConfig.movingBall, egress: egressOverride }
-    : { ...entityConfig.movingBall };
-  const moving = new PhysicsEntity(movingParams);
-  const center = new PhysicsEntity({ ...entityConfig.centerBall });
+  const centerParams = typeof egressOverride === 'number'
+    ? { ...entityConfig.centerBall, egress: egressOverride }
+    : { ...entityConfig.centerBall };
+  const moving = new PhysicsEntity({ ...entityConfig.movingBall });
+  const center = new PhysicsEntity(centerParams);
+  // Explicit mass overrides (mass_levels condition): the constructor
+  // recomputes mass = density*diameter^2, so decoupled masses must be
+  // applied post-construction (rect physics-trial parity).
+  if (entityConfig.movingBall.mass != null) moving.mass = entityConfig.movingBall.mass;
+  if (entityConfig.centerBall.mass != null) center.mass = entityConfig.centerBall.mass;
   const entities = [moving, center];
 
   let stepOpts = null;
@@ -271,25 +314,20 @@ export function simulateDiscTrial(entityConfig, { egressOverride = null, arenaCe
   let collisionFrame = null;
   let exitFrame = null;
   let exit_angle = null;
-  let hasLeftSpawn = false;
 
   for (let f = 1; f <= maxFrames; f++) {
     const collidedBefore = state.collided;
     stepDiscFrame(entities, state, stepOpts);
     if (!collidedBefore && state.collided) collisionFrame = f;
 
-    const dx = moving.x - cx;
-    const dy = moving.y - cy;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-    // Same spawn guard as physics-trial.js: the ball spawns AT dist === R,
-    // so the exit test is only trusted once it has moved inward past margin.
-    if (!hasLeftSpawn && dist < arenaRadius - 2 * moving.radius) hasLeftSpawn = true;
+    // The center ball spawns AT the arena centre, so no spawn guard is
+    // needed — its exit test is only meaningful once it has been struck.
     if (
-      hasLeftSpawn &&
-      checkDiscExit(moving.x, moving.y, moving.radius, cx, cy, arenaRadius)
+      state.collided &&
+      checkDiscExit(center.x, center.y, center.radius, cx, cy, arenaRadius)
     ) {
       exitFrame = f;
-      exit_angle = exitAngle(moving.x, moving.y, cx, cy);
+      exit_angle = exitAngle(center.x, center.y, cx, cy);
       break;
     }
   }

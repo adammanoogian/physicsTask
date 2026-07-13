@@ -359,7 +359,8 @@ async function buildTimeline() {
     const discFeedbackGeometry = {
       center: CONFIG.DISC.center,
       arena_radius: arenaRadiusNorm,
-      ball_diameter: CONFIG.DISC.moving_ball_diameter,
+      // Ghost sized to the STRUCK center ball — its exit is what feedback marks.
+      ball_diameter: CONFIG.DISC.center_ball_base_diameter,
     };
 
     // Per-trial plugin params from a generated trial (shared by the example
@@ -409,9 +410,9 @@ async function buildTimeline() {
                   <li>A <strong>${struckName} ball</strong> resting at the centre</li>
                   <li>A <strong style="color:${moverHex}">${moverName} ball</strong> at the edge of the arena</li>
                 </ul>
-                <p><strong>Step 1:</strong> Each trial starts automatically. The <strong style="color:${moverHex}">${moverName} ball</strong> will move inward and strike the ${struckName} ball.</p>
+                <p><strong>Step 1:</strong> Each trial starts automatically. The <strong style="color:${moverHex}">${moverName} ball</strong> will move inward and strike the ${struckName} ball, knocking it toward the edge of the arena.</p>
                 <p><strong>Step 2:</strong> After a moment the balls will <em>disappear</em> — but they keep moving behind the blank arena.</p>
-                <p><strong>Step 3:</strong> When the ring turns <strong style="color:#00cc00">green</strong>, click on the ring at the point where you think the <strong style="color:${moverHex}">${moverName} ball</strong> will exit the arena.</p>
+                <p><strong>Step 3:</strong> When the ring turns <strong style="color:#00cc00">green</strong>, click on the ring at the point where you think the <strong>${struckName} ball</strong> will exit the arena.</p>
                 <p><strong>Step 4:</strong> Rate your confidence that the ${moverName} ball <em>caused</em> the ${struckName} ball to move.</p>
                 ${distractorsOn ? `<p>Grey balls may also drift around the arena. They are <em>not</em> part of the task — ignore them.</p>` : ''}
                 ${CONFIG.FEEDBACK.enabled ? `<p>After each response you will see the correct exit point and earn points for accuracy.</p>` : ''}

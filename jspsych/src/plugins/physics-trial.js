@@ -197,8 +197,6 @@ class PhysicsTrialPlugin {
     let discParams        = null;  // trial.disc_params (center, arena_radius, ...)
     let discAnimStartTime = null;  // performance.now() when ANIMATING begins
     let discOcclusionTime = null;  // performance.now() when OCCLUDED begins
-    let spawnDist0        = null;  // initial engine-space dist(movingBall, centre) == arena_radius
-    let hasLeftSpawn      = false; // latched true once the ball has moved inward (spawn guard)
     let discExitCaptured  = false; // latched true once ground_truth_exit_angle is captured
     let groundTruthExitAngle = null;
     let rimGo             = false; // red (false) -> green (true) go-cue state
@@ -228,9 +226,6 @@ class PhysicsTrialPlugin {
       // override (center-ball mass ratio derives from its diameter).
       const centerEngineX = discParams.center.x + 0.5;
       const centerEngineY = discParams.center.y + 0.5;
-      const dx0 = liveEntities[0].x - centerEngineX;
-      const dy0 = liveEntities[0].y - centerEngineY;
-      spawnDist0 = Math.sqrt(dx0 * dx0 + dy0 * dy0);
       if (liveEntities.length > 2) {
         discStepOpts = {
           distractorCollisionEnabled: discParams.distractor_collision_enabled ?? false,
@@ -456,6 +451,8 @@ class PhysicsTrialPlugin {
           // same value under the sports_perception pipeline's join-key name.
           disc_trial_index:         trial.trial_index,
           task_trial:               trial.trial_index,
+          // Exit angles are the STRUCK CENTER BALL's rim exit (Michotte
+          // launching: the launcher strikes it, it is knocked to the rim).
           predicted_exit_angle:     predictedExitAngle,
           ground_truth_exit_angle:  groundTruthExitAngle,
           pa_exit_angle:            discParams.pa_exit_angle ?? null,
@@ -471,6 +468,9 @@ class PhysicsTrialPlugin {
           relative_angle_alpha:     discParams.relative_angle_alpha,
           mass_ratio_k:             discParams.mass_ratio_k,
           egress_deg:               discParams.egress_deg ?? 0,
+          overlap:                  discParams.overlap ?? 1,
+          temporal_frames:          discParams.temporal ?? 0,
+          moving_mass:              discParams.moving_mass ?? null,
           will_collide:             discParams.will_collide ?? null,
           num_distractors:          discParams.num_distractors ?? 0,
           distractor_collision_enabled: discParams.distractor_collision_enabled ?? false,
@@ -594,22 +594,16 @@ class PhysicsTrialPlugin {
           bxNorm = liveEntities[1].x - 0.5;
           byNorm = liveEntities[1].y - 0.5;
 
-          const dx = liveEntities[0].x - centerEngineX;
-          const dy = liveEntities[0].y - centerEngineY;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-
-          // SPAWN GUARD (mandatory): checkDiscExit is already true at frame 0
-          // (the ball spawns AT dist === arena_radius). Only trust it once the
-          // ball has demonstrably moved inward past a comfortable margin.
-          if (!hasLeftSpawn && dist < discParams.arena_radius - 2 * liveEntities[0].radius) {
-            hasLeftSpawn = true;
-          }
-
+          // Michotte launching semantics: the trial's endpoint is the STRUCK
+          // CENTER BALL's rim exit (liveEntities[1]), not the launcher's.
+          // The center ball spawns AT the arena centre, so no spawn guard is
+          // needed — its exit test is only meaningful once it has been
+          // struck (collision latch).
           if (
-            hasLeftSpawn && !discExitCaptured &&
-            checkDiscExit(liveEntities[0].x, liveEntities[0].y, liveEntities[0].radius, centerEngineX, centerEngineY, discParams.arena_radius)
+            !discExitCaptured && discCollisionState.collided &&
+            checkDiscExit(liveEntities[1].x, liveEntities[1].y, liveEntities[1].radius, centerEngineX, centerEngineY, discParams.arena_radius)
           ) {
-            groundTruthExitAngle = exitAngle(liveEntities[0].x, liveEntities[0].y, centerEngineX, centerEngineY);
+            groundTruthExitAngle = exitAngle(liveEntities[1].x, liveEntities[1].y, centerEngineX, centerEngineY);
             discExitCaptured = true;
             discExitTime = performance.now();
           }
@@ -622,6 +616,26 @@ class PhysicsTrialPlugin {
           if (phase === PHASE.OCCLUDED) {
             ballsVisible = false;
             axNorm = ayNorm = NaN;
+            // SAFETY NET: if the struck ball never reaches the rim (possible
+            // with explicit alpha_levels_deg grazing hits — collision_only's
+            // sim-budget acceptance can't protect designed levels), fall back
+            // to the precomputed shadow-sim PV exit instead of hanging the
+            // go-cue forever.
+            if (!discExitCaptured) {
+              const budgetMs =
+                CONFIG.DISC.occlusion_ms +
+                ((CONFIG.DISC.max_exit_frames ?? 600) / 60) * 1000 + 2000;
+              if ((performance.now() - discAnimStartTime) >= budgetMs) {
+                console.warn(
+                  `disc trial ${trial.trial_index}: struck-ball exit not captured within ` +
+                  `${Math.round(budgetMs)}ms — falling back to precomputed pv_exit_angle ` +
+                  `(${discParams.pv_exit_angle})`
+                );
+                groundTruthExitAngle = discParams.pv_exit_angle ?? null;
+                discExitCaptured = true;
+                discExitTime = performance.now();
+              }
+            }
             // Go-cue: only fires once the true exit is known AND the
             // configured delay has elapsed since occlusion began.
             if (discExitCaptured && (performance.now() - discOcclusionTime) >= CONFIG.DISC.go_cue_delay_ms) {

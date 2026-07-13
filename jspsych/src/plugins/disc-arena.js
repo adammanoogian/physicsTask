@@ -25,10 +25,11 @@ import { PhysicsEntity } from '../engine/index.js';
  * produced by disc-trial-generator.js: { movingBall: {...}, centerBall: {...} }).
  *
  * NO Boundary entity — arena-exit is an application-level per-frame check
- * (disc-geometry.js:checkDiscExit), outside Engine.step. Do NOT override
- * .mass on either ball: the center ball's mass ratio is derived from its
- * sqrt(k)-scaled diameter via PhysicsEntity's built-in density*diameter^2
- * formula (see disc-trial-generator.js MASS-RATIO TRAP note).
+ * (disc-geometry.js:checkDiscExit), outside Engine.step. Mass defaults to
+ * PhysicsEntity's density*diameter^2 (the center ball's mass ratio derives
+ * from its sqrt(k)-scaled diameter — disc-trial-generator.js MASS-RATIO
+ * TRAP note); an explicit entity_config `mass` (the mass_levels condition,
+ * decoupled from size) is applied as a post-construction override.
  *
  * @param {object} entity_config - { movingBall: {...PhysicsEntity params}, centerBall: {...},
  *   distractors?: [...PhysicsEntity params] }
@@ -37,6 +38,12 @@ import { PhysicsEntity } from '../engine/index.js';
 export function buildDiscEntities(entity_config) {
   const movingBall = new PhysicsEntity(entity_config.movingBall);
   const centerBall = new PhysicsEntity(entity_config.centerBall);
+  // Explicit mass overrides (mass_levels condition, decoupled from size):
+  // the constructor recomputes mass = density*diameter^2, so overrides are
+  // applied post-construction — mirrors rect physics-trial's cubeA/cubeB
+  // mass handling and simulateDiscTrial (keep the three in sync).
+  if (entity_config.movingBall.mass != null) movingBall.mass = entity_config.movingBall.mass;
+  if (entity_config.centerBall.mass != null) centerBall.mass = entity_config.centerBall.mass;
   const entities = [movingBall, centerBall];
   if (Array.isArray(entity_config.distractors)) {
     for (const dc of entity_config.distractors) {

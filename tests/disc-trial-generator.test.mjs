@@ -262,7 +262,7 @@ describe('false-egress levels + PV/PA shadow simulation', () => {
     const withExplicit = generateDiscTrials(24, 12345, { ...COLLIDE_CFG, egress_levels: [0] });
     for (const t of withDefault) {
       assert.equal(t.egress_deg, 0);
-      assert.equal(t.entity_config.movingBall.egress, 0);
+      assert.equal(t.entity_config.centerBall.egress, 0);
       assert.equal(t.pa_exit_angle, t.pv_exit_angle);
     }
     // Omitting the key and passing [0] must produce identical seeded output.
@@ -412,23 +412,102 @@ describe('disc distractors (Phase 4 port)', () => {
     assert.ok(entities[0].vx > 0 && entities[2].vx < 0, 'equal-mass head-on should swap directions');
   });
 
-  it('collision_enabled changes the shadow-sim exits (sims include distractors)', () => {
-    const trialsOff = generateDiscTrials(6, 12345, DIST_CFG);
-    const trialsOn = generateDiscTrials(6, 12345, {
+  it('collision_enabled is honoured; sims run under distractor dynamics', () => {
+    const trialsOn = generateDiscTrials(4, 12345, {
       ...DIST_CFG,
       distractors: { ...DIST_CFG.distractors, collision_enabled: true },
     });
-    // Main entity configs identical; only the sim treatment differs.
-    for (let i = 0; i < trialsOff.length; i++) {
-      assert.deepEqual(trialsOn[i].entity_config.movingBall, trialsOff[i].entity_config.movingBall);
-      assert.equal(trialsOn[i].distractor_collision_enabled, true);
-    }
-    // At least the flag is honoured; exits may or may not differ depending on
-    // whether any distractor happens to intersect the path — assert the sims
-    // still produce valid exits for every collision_only trial.
+    // NOTE: with collision_enabled the shadow sims include the distractors:
+    // a distractor can intercept the launcher or deflect the struck ball, so
+    // even collision_only can end a trial with no struck-ball exit after
+    // guard exhaustion (accepted as-is). Assert the flag propagates and that
+    // the regime still yields exits for at least some trials.
     for (const t of trialsOn) {
-      assert.equal(typeof t.pv_exit_angle, 'number');
-      assert.equal(typeof t.pa_exit_angle, 'number');
+      assert.equal(t.distractor_collision_enabled, true);
+      assert.equal(typeof t.will_collide, 'boolean');
     }
+    assert.ok(
+      trialsOn.some((t) => typeof t.pv_exit_angle === 'number'),
+      'no trial produced a struck-ball exit under distractor dynamics'
+    );
+  });
+});
+
+
+describe('condition parameterization (alpha levels, overlap, temporal, mass)', () => {
+  const COLLIDE_CFG = {
+    ...BASE_CONFIG,
+    center_ball_base_diameter: 0.06,
+    mass_ratio_levels: [1],
+    collision_only: true,
+    max_exit_frames: 300,
+  };
+
+  it('alpha_levels_deg makes the off-center impact an explicit cycled factor', () => {
+    const levels = [-8, -4, 4, 8];
+    const trials = generateDiscTrials(8, 12345, { ...COLLIDE_CFG, alpha_levels_deg: levels });
+    const degs = trials.map((t) => (t.relative_angle_alpha * 180) / Math.PI);
+    for (const d of degs) {
+      assert.ok(
+        levels.some((l) => Math.abs(l - d) < 1e-9),
+        `alpha ${d} deg is not one of the designed levels`
+      );
+    }
+    // Full coverage per cycle of 4.
+    for (let start = 0; start + levels.length <= degs.length; start += levels.length) {
+      const cycle = degs.slice(start, start + levels.length).sort((a, b) => a - b);
+      assert.deepEqual(cycle.map(Math.round), [-8, -4, 4, 8]);
+    }
+  });
+
+  it('collision_only guarantees a struck-ball exit within max_exit_frames', () => {
+    const trials = generateDiscTrials(24, 12345, COLLIDE_CFG);
+    for (const t of trials) {
+      assert.equal(t.will_collide, true);
+      assert.equal(typeof t.pv_exit_angle, 'number', 'struck ball must exit (PV)');
+      assert.ok(
+        t.exit_frame !== null && t.exit_frame <= 300,
+        `struck-ball exit_frame ${t.exit_frame} exceeds the 300-frame budget`
+      );
+    }
+  });
+
+  it('overlap levels ride on the launcher; temporal on the struck ball', () => {
+    const trials = generateDiscTrials(6, 12345, {
+      ...COLLIDE_CFG,
+      overlap_levels: [0.75, 1, 1.25],
+      temporal_levels: [0, 10],
+    });
+    for (const t of trials) {
+      assert.equal(t.entity_config.movingBall.overlap, t.overlap);
+      assert.equal(t.entity_config.centerBall.temporal, t.temporal);
+      assert.ok([0.75, 1, 1.25].includes(t.overlap));
+      assert.ok([0, 10].includes(t.temporal));
+    }
+  });
+
+  it('temporal delay shifts collision/exit frames without changing the exit angle', () => {
+    const base = generateDiscTrials(4, 999, COLLIDE_CFG);
+    const delayed = generateDiscTrials(4, 999, { ...COLLIDE_CFG, temporal_levels: [15] });
+    for (let i = 0; i < base.length; i++) {
+      assert.equal(delayed[i].collision_frame, base[i].collision_frame + 15);
+      assert.ok(Math.abs(delayed[i].pv_exit_angle - base[i].pv_exit_angle) < 1e-9);
+    }
+  });
+
+  it('mass_levels sets a decoupled launcher mass override honoured by the sims', () => {
+    const trials = generateDiscTrials(4, 12345, { ...COLLIDE_CFG, mass_levels: [0.5, 2] });
+    for (const t of trials) {
+      assert.equal(t.entity_config.movingBall.mass, t.moving_mass);
+      assert.ok([0.5, 2].includes(t.moving_mass));
+      // Size untouched: the override is mass-only.
+      assert.equal(t.entity_config.movingBall.diameter, 0.06);
+    }
+    // Unequal masses change the struck ball's exit relative to equal mass.
+    const equal = generateDiscTrials(4, 12345, COLLIDE_CFG);
+    assert.ok(
+      trials.some((t, i) => Math.abs(t.pv_exit_angle - equal[i].pv_exit_angle) > 1e-6),
+      'launcher-mass override should alter at least one struck-ball exit'
+    );
   });
 });

@@ -156,7 +156,6 @@ describe('stepDiscFrame — pass-through regression', () => {
       center_ball_base_diameter: 0.08,
       mass_ratio_levels: [3.375, 1, 0.422],
     });
-    const alphaThresh = criticalAlpha(0.03, 0.04, DISC_CONFIG.arena_radius);
     let collidingTrials = 0;
     for (const t of trials) {
       const entities = [
@@ -164,6 +163,11 @@ describe('stepDiscFrame — pass-through regression', () => {
         new PhysicsEntity(t.entity_config.centerBall),
       ];
       const { collided, minDist, touch } = runToExit(entities);
+      // Per-trial threshold from the ACTUAL sqrt(k)-scaled center diameter
+      // (a base-diameter threshold over/under-predicts for k != 1 trials).
+      const alphaThresh = criticalAlpha(
+        0.03, t.entity_config.centerBall.diameter / 2, DISC_CONFIG.arena_radius
+      );
       if (Math.abs(t.relative_angle_alpha) <= alphaThresh) {
         collidingTrials++;
         assert.equal(collided, true, `designed hit did not collide (alpha=${t.relative_angle_alpha})`);
@@ -214,12 +218,14 @@ describe('simulateDiscTrial — headless PV/PA shadow simulation', () => {
         name: 'movingBall', diameter: D,
         startX: 0.5 + R * Math.cos(spawn), startY: 0.5 + R * Math.sin(spawn),
         startVx: SPEED * Math.cos(aim), startVy: SPEED * Math.sin(aim),
-        types: 'kinematic', egress: egressDeg,
+        types: 'kinematic',
       },
+      // Michotte retarget: egress manipulates the STRUCK center ball's
+      // launch direction; the sim's exit_angle is the center ball's exit.
       centerBall: {
         name: 'centerBall', diameter: D,
         startX: 0.5, startY: 0.5, startVx: 0, startVy: 0,
-        types: 'kinematic',
+        types: 'kinematic', egress: egressDeg,
       },
     };
   }
@@ -256,11 +262,40 @@ describe('simulateDiscTrial — headless PV/PA shadow simulation', () => {
     assert.equal(JSON.stringify(cfg), snapshot);
   });
 
-  it('miss trial: no collision, ball exits opposite the spawn', async () => {
+  it('miss trial: no collision, struck ball never exits (no endpoint)', async () => {
     const { simulateDiscTrial } = await import('../jspsych/src/utils/disc-physics.js');
     const out = simulateDiscTrial(entityConfig(12, 0), { ...OPTS });
     assert.equal(out.collided, false);
     assert.equal(out.collision_frame, null);
-    assert.equal(typeof out.exit_angle, 'number');
+    assert.equal(out.exit_angle, null);
+    assert.equal(out.exit_frame, null);
+  });
+
+  it('temporal freeze: both balls halt at contact, then the struck ball launches', async () => {
+    const { simulateDiscTrial, stepDiscFrame } = await import('../jspsych/src/utils/disc-physics.js');
+    const cfg = entityConfig(5, 0);
+    cfg.centerBall.temporal = 12;
+    const delayed = simulateDiscTrial(cfg, { ...OPTS });
+    const immediate = simulateDiscTrial(entityConfig(5, 0), { ...OPTS });
+    assert.equal(delayed.collided, true);
+    // Collision resolves `temporal` frames after contact -> everything shifts.
+    assert.equal(delayed.collision_frame, immediate.collision_frame + 12);
+    assert.equal(delayed.exit_frame, immediate.exit_frame + 12);
+    // Same launch direction once released (freeze preserves the contact state).
+    assert.ok(
+      Math.abs(delayed.exit_angle - immediate.exit_angle) < 1e-9,
+      `freeze must not change the exit angle: ${delayed.exit_angle} vs ${immediate.exit_angle}`
+    );
+
+    // During the freeze both balls are stationary.
+    const ents = [
+      new PhysicsEntity(cfg.movingBall),
+      new PhysicsEntity(cfg.centerBall),
+    ];
+    const state = { collided: false };
+    while (!state.temporalPending) stepDiscFrame(ents, state);
+    const frozen = [ents[0].x, ents[0].y, ents[1].x, ents[1].y];
+    for (let f = 0; f < 5; f++) stepDiscFrame(ents, state);
+    assert.deepEqual([ents[0].x, ents[0].y, ents[1].x, ents[1].y], frozen);
   });
 });
