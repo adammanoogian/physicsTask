@@ -141,6 +141,40 @@ class PhysicsTrialPlugin {
         type: jsPsych.ParameterType.OBJECT,
         default: null,
       },
+      /** Response-mode gate (Phase 7). 'estimation' (default) reproduces the
+       *  existing continuous rim-click disc path byte-for-byte;
+       *  'discrimination' enables the discrete 2AFC reference-tick path
+       *  (see CONFIG.STAIRCASE). Never affects rect mode.
+       */
+      response_mode: {
+        type: jsPsych.ParameterType.STRING,
+        default: 'estimation',
+      },
+      /** Absolute reference-tick angle (radians) for this discrimination
+       *  trial. Declared FLOAT (not FUNCTION) so a dynamic-parameter function
+       *  assigned by experiment.js is evaluated by jsPsych at trial start,
+       *  not invoked mid-trial (RESEARCH Pattern 1 caveat).
+       */
+      reference_angle: {
+        type: jsPsych.ParameterType.FLOAT,
+        default: null,
+      },
+      /** Staircase/condition-cell metadata for this discrimination trial
+       *  (cell key, offsetDeg, reversalCount, converged, method, seed,
+       *  source, pseDeg, jitterDeg). Declared OBJECT (not FUNCTION) for the
+       *  same dynamic-parameter reason as reference_angle.
+       */
+      staircase_meta: {
+        type: jsPsych.ParameterType.OBJECT,
+        default: null,
+      },
+      /** 0-based index of the current block (estimation/discrimination
+       *  sequencing, CONFIG.DISC.blocks). Rides along on every trial row.
+       */
+      block_index: {
+        type: jsPsych.ParameterType.INT,
+        default: 0,
+      },
     },
   };
 
@@ -213,6 +247,10 @@ class PhysicsTrialPlugin {
     // re-detection undo that let the moving ball pass through the center ball.
     const discCollisionState = { collided: false };
     let discStepOpts = null; // distractor stepping opts (null when no distractors)
+    // Phase 7 discrimination-only: frame counter for the N (post-collision-
+    // frames) occlusion trigger. Inert (stays 0, never read) in estimation
+    // mode / the default 'time' trigger.
+    let framesSinceCollision = 0;
 
     if (trial.arena_mode === 'disc') {
       if (!trial.disc_params) {
@@ -600,6 +638,16 @@ class PhysicsTrialPlugin {
           if (!collidedBeforeStep && discCollisionState.collided) {
             discCollisionTime = performance.now();
           }
+          // Phase 7 discrimination-only: count frames after the collision
+          // latches, for the N (post_collision_frames) occlusion trigger.
+          // Stays 0 / never read under the default 'time' trigger.
+          if (
+            trial.response_mode === 'discrimination' &&
+            CONFIG.DISC.occlusion_trigger === 'post_collision_frames' &&
+            discCollisionState.collided
+          ) {
+            framesSinceCollision++;
+          }
           axNorm = liveEntities[0].x - 0.5;
           ayNorm = liveEntities[0].y - 0.5;
           bxNorm = liveEntities[1].x - 0.5;
@@ -619,7 +667,24 @@ class PhysicsTrialPlugin {
             discExitTime = performance.now();
           }
 
-          if (phase === PHASE.ANIMATING && (performance.now() - discAnimStartTime) >= CONFIG.DISC.occlusion_ms) {
+          // Phase 7 discrimination-only occlusion trigger: N frames after
+          // collision, INSTEAD of the wall-clock occlusion_ms check (Pitfall
+          // 1 — must not write N into occlusion_ms). The 'time' trigger
+          // (default, also used by estimation mode) is the unchanged ELSE.
+          if (
+            trial.response_mode === 'discrimination' &&
+            CONFIG.DISC.occlusion_trigger === 'post_collision_frames'
+          ) {
+            if (
+              phase === PHASE.ANIMATING &&
+              framesSinceCollision >=
+                (trial.disc_params.visible_post_collision_frames ??
+                  CONFIG.DISC.visible_post_collision_frames_levels[0])
+            ) {
+              phase = PHASE.OCCLUDED;
+              discOcclusionTime = performance.now();
+            }
+          } else if (phase === PHASE.ANIMATING && (performance.now() - discAnimStartTime) >= CONFIG.DISC.occlusion_ms) {
             phase = PHASE.OCCLUDED;
             discOcclusionTime = performance.now();
           }
