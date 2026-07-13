@@ -25,6 +25,8 @@
  */
 
 import Engine from '../engine/Engine.js';
+import PhysicsEntity from '../engine/PhysicsEntity.js';
+import { checkDiscExit, exitAngle } from './disc-geometry.js';
 
 /**
  * Passthrough pair set that disables Engine-internal resolution for the
@@ -134,4 +136,73 @@ export function stepDiscFrame(entities, state) {
     state.collided = true;
   }
   return state.collided;
+}
+
+/**
+ * Headless shadow simulation of one disc trial: run the entity_config to
+ * arena exit with stepDiscFrame (the exact production physics) and return
+ * the exit metadata. Used at trial-generation time to precompute the
+ * physics-ALIGNED exit angle (egressOverride: 0) alongside the displayed
+ * physics-VIOLATING run (egressOverride: null = use the configured egress)
+ * — the PV/PA pair the feedback-bias interpolation consumes.
+ *
+ * Fresh PhysicsEntity instances are built from entity_config every call, so
+ * the live trial's entities are never touched. ~600 frames per call — cheap
+ * enough to run twice per trial at experiment start.
+ *
+ * @param {object} entityConfig - { movingBall: {...PhysicsEntity params}, centerBall: {...} }
+ * @param {object} opts
+ * @param {number|null} [opts.egressOverride=null] - replaces movingBall.egress
+ *   when a number (0 = physics-aligned shadow run); null keeps the configured value.
+ * @param {{x: number, y: number}} opts.arenaCenter - arena centre, engine units.
+ * @param {number} opts.arenaRadius - arena radius, engine units.
+ * @param {number} [opts.maxFrames=600] - simulation cap (slow equal-mass
+ *   post-collision exits need headroom; see demos/simulate-demo-trials.mjs).
+ * @returns {{exit_angle: number|null, collided: boolean,
+ *   collision_frame: number|null, exit_frame: number|null}}
+ *   exit_angle is atan2 radians about the arena centre, null if the ball
+ *   never exits within maxFrames.
+ */
+export function simulateDiscTrial(entityConfig, { egressOverride = null, arenaCenter, arenaRadius, maxFrames = 600 }) {
+  const movingParams = typeof egressOverride === 'number'
+    ? { ...entityConfig.movingBall, egress: egressOverride }
+    : { ...entityConfig.movingBall };
+  const moving = new PhysicsEntity(movingParams);
+  const center = new PhysicsEntity({ ...entityConfig.centerBall });
+  const entities = [moving, center];
+
+  const { x: cx, y: cy } = arenaCenter;
+  const state = { collided: false };
+  let collisionFrame = null;
+  let exitFrame = null;
+  let exit_angle = null;
+  let hasLeftSpawn = false;
+
+  for (let f = 1; f <= maxFrames; f++) {
+    const collidedBefore = state.collided;
+    stepDiscFrame(entities, state);
+    if (!collidedBefore && state.collided) collisionFrame = f;
+
+    const dx = moving.x - cx;
+    const dy = moving.y - cy;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    // Same spawn guard as physics-trial.js: the ball spawns AT dist === R,
+    // so the exit test is only trusted once it has moved inward past margin.
+    if (!hasLeftSpawn && dist < arenaRadius - 2 * moving.radius) hasLeftSpawn = true;
+    if (
+      hasLeftSpawn &&
+      checkDiscExit(moving.x, moving.y, moving.radius, cx, cy, arenaRadius)
+    ) {
+      exitFrame = f;
+      exit_angle = exitAngle(moving.x, moving.y, cx, cy);
+      break;
+    }
+  }
+
+  return {
+    exit_angle,
+    collided: state.collided,
+    collision_frame: collisionFrame,
+    exit_frame: exitFrame,
+  };
 }

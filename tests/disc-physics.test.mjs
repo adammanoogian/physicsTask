@@ -199,3 +199,68 @@ describe('stepDiscFrame — pass-through regression', () => {
     assert.ok(DISC_PASSTHROUGH_PAIRS.has('centerBall:movingBall'));
   });
 });
+
+describe('simulateDiscTrial — headless PV/PA shadow simulation', () => {
+  const R = 0.4;
+  const D = 0.06;
+  const SPEED = 0.01;
+
+  function entityConfig(alphaDeg, egressDeg) {
+    const spawn = (135 * Math.PI) / 180;
+    const alpha = (alphaDeg * Math.PI) / 180;
+    const aim = spawn + Math.PI + alpha;
+    return {
+      movingBall: {
+        name: 'movingBall', diameter: D,
+        startX: 0.5 + R * Math.cos(spawn), startY: 0.5 + R * Math.sin(spawn),
+        startVx: SPEED * Math.cos(aim), startVy: SPEED * Math.sin(aim),
+        types: 'kinematic', egress: egressDeg,
+      },
+      centerBall: {
+        name: 'centerBall', diameter: D,
+        startX: 0.5, startY: 0.5, startVx: 0, startVy: 0,
+        types: 'kinematic',
+      },
+    };
+  }
+
+  const OPTS = { arenaCenter: { x: 0.5, y: 0.5 }, arenaRadius: R };
+
+  it('returns exit metadata for a colliding trial', async () => {
+    const { simulateDiscTrial } = await import('../jspsych/src/utils/disc-physics.js');
+    const out = simulateDiscTrial(entityConfig(5, 0), { ...OPTS });
+    assert.equal(out.collided, true);
+    assert.equal(typeof out.exit_angle, 'number');
+    assert.ok(out.collision_frame > 0);
+    assert.ok(out.exit_frame > out.collision_frame);
+  });
+
+  it('egressOverride 0 neutralises the configured egress (PA run == honest run)', async () => {
+    const { simulateDiscTrial } = await import('../jspsych/src/utils/disc-physics.js');
+    const pa = simulateDiscTrial(entityConfig(5, 25), { ...OPTS, egressOverride: 0 });
+    const honest = simulateDiscTrial(entityConfig(5, 0), { ...OPTS });
+    assert.equal(pa.exit_angle, honest.exit_angle);
+
+    const pv = simulateDiscTrial(entityConfig(5, 25), { ...OPTS });
+    assert.ok(
+      Math.abs(pv.exit_angle - pa.exit_angle) > 1e-6,
+      'configured egress must deflect the PV exit away from the PA exit'
+    );
+  });
+
+  it('does not mutate the entity_config it is given', async () => {
+    const { simulateDiscTrial } = await import('../jspsych/src/utils/disc-physics.js');
+    const cfg = entityConfig(5, 25);
+    const snapshot = JSON.stringify(cfg);
+    simulateDiscTrial(cfg, { ...OPTS, egressOverride: 0 });
+    assert.equal(JSON.stringify(cfg), snapshot);
+  });
+
+  it('miss trial: no collision, ball exits opposite the spawn', async () => {
+    const { simulateDiscTrial } = await import('../jspsych/src/utils/disc-physics.js');
+    const out = simulateDiscTrial(entityConfig(12, 0), { ...OPTS });
+    assert.equal(out.collided, false);
+    assert.equal(out.collision_frame, null);
+    assert.equal(typeof out.exit_angle, 'number');
+  });
+});

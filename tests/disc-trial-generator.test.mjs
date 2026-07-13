@@ -247,3 +247,64 @@ describe('collision_only mode', () => {
     );
   });
 });
+
+describe('false-egress levels + PV/PA shadow simulation', () => {
+  const COLLIDE_CFG = {
+    ...BASE_CONFIG,
+    center_ball_base_diameter: 0.06,
+    mass_ratio_levels: [1],
+    collision_only: true,
+    min_alpha_deg: 2,
+  };
+
+  it('default egress_levels [0]: every trial honest, PA === PV, rng-neutral', () => {
+    const withDefault = generateDiscTrials(24, 12345, COLLIDE_CFG);
+    const withExplicit = generateDiscTrials(24, 12345, { ...COLLIDE_CFG, egress_levels: [0] });
+    for (const t of withDefault) {
+      assert.equal(t.egress_deg, 0);
+      assert.equal(t.entity_config.movingBall.egress, 0);
+      assert.equal(t.pa_exit_angle, t.pv_exit_angle);
+    }
+    // Omitting the key and passing [0] must produce identical seeded output.
+    assert.deepEqual(withDefault, withExplicit);
+  });
+
+  it('egress cycle covers every level once per cycle length', () => {
+    const levels = [-25, 0, 25];
+    const trials = generateDiscTrials(12, 12345, { ...COLLIDE_CFG, egress_levels: levels });
+    for (let start = 0; start + levels.length <= trials.length; start += levels.length) {
+      const cycle = trials.slice(start, start + levels.length).map((t) => t.egress_deg).sort((a, b) => a - b);
+      assert.deepEqual(cycle, [-25, 0, 25]);
+    }
+  });
+
+  it('nonzero egress: PA and PV exit angles diverge; zero egress: identical', () => {
+    const trials = generateDiscTrials(12, 12345, { ...COLLIDE_CFG, egress_levels: [-25, 0, 25] });
+    for (const t of trials) {
+      assert.equal(typeof t.pv_exit_angle, 'number', 'collision_only trial must exit (PV)');
+      assert.equal(typeof t.pa_exit_angle, 'number', 'collision_only trial must exit (PA)');
+      if (t.egress_deg === 0) {
+        assert.equal(t.pa_exit_angle, t.pv_exit_angle);
+      } else {
+        assert.ok(
+          Math.abs(t.pa_exit_angle - t.pv_exit_angle) > 1e-6,
+          `egress ${t.egress_deg}deg must separate PA (${t.pa_exit_angle}) from PV (${t.pv_exit_angle})`
+        );
+      }
+    }
+  });
+
+  it('simulated will_collide agrees with the analytic threshold check', async () => {
+    const { criticalAlpha } = await import('../jspsych/src/utils/disc-geometry.js');
+    const cfg = { ...BASE_CONFIG, center_ball_base_diameter: 0.06, mass_ratio_levels: [1] };
+    const thresh = criticalAlpha(0.03, 0.03, cfg.arena_radius);
+    const trials = generateDiscTrials(48, 12345, cfg);
+    for (const t of trials) {
+      assert.equal(
+        t.will_collide,
+        Math.abs(t.relative_angle_alpha) <= thresh,
+        `sim collided=${t.will_collide} vs analytic |alpha|<=thresh for alpha=${t.relative_angle_alpha}`
+      );
+    }
+  });
+});

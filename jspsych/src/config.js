@@ -150,6 +150,14 @@ export const CONFIG = {
     target_collision_rate: 0.5, // drives the alpha-Gaussian sigma calibration
     collision_only: true, // true: resample alpha until every trial collides (misses excluded)
     min_alpha_deg: 2, // collision_only floor: equal-mass near-head-on transfers ~all momentum, leaving the moving ball too slow to exit (go-cue waits on exit capture)
+    // False-egress manipulation levels (degrees). Each trial draws one level
+    // via a shuffled cycle (like mass_ratio_levels). A nonzero egress rotates
+    // the moving ball's post-collision velocity delta, so the DISPLAYED exit
+    // is physics-VIOLATING (PV) while a shadow simulation with egress=0
+    // supplies the physics-ALIGNED (PA) exit angle — the PV/PA pair the
+    // feedback-bias interpolation needs. [0] = honest physics, PA == PV,
+    // bias inert (default, matches pre-manipulation behaviour).
+    egress_levels: [0], // e.g. [-25, 0, 25] to enable false egress (demo GIF values)
     num_spawn_positions: 12, // 30 deg apart
     spawn_jitter_deg: 5, // anti-adaptation jitter magnitude
     ball_speed: 0.01, // engine units/frame, constant-speed ballistic motion

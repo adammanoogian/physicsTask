@@ -16,6 +16,7 @@
  */
 
 import { spawnAngle, criticalAlpha, calibrateSigma } from './disc-geometry.js';
+import { simulateDiscTrial } from './disc-physics.js';
 
 /**
  * Mulberry32 seeded PRNG. Duplicated verbatim from distractor-generator.js
@@ -90,6 +91,7 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     ball_speed: ballSpeed,
     collision_only: collisionOnly = false,
     min_alpha_deg: minAlphaDeg = 0,
+    egress_levels: egressLevels = [0],
   } = discConfig;
 
   const rng = makeRng(seed);
@@ -136,6 +138,19 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     return massOrder[massPos++];
   }
 
+  // False-egress cycle. With the default single level [0], shuffle of a
+  // 1-element array consumes NO rng draws, so seeded output is bit-identical
+  // to the pre-egress generator — enabling egress is a pure opt-in.
+  let egressOrder = [];
+  let egressPos = 0;
+  function nextEgressDeg() {
+    if (egressPos >= egressOrder.length) {
+      egressOrder = shuffle([...egressLevels], rng);
+      egressPos = 0;
+    }
+    return egressOrder[egressPos++];
+  }
+
   const trials = [];
 
   for (let t = 0; t < numTrials; t++) {
@@ -169,6 +184,7 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
       }
     }
     const massRatioK = nextMassRatioK();
+    const egressDeg = nextEgressDeg();
 
     const spawnBase = spawnAngle(spawnIndex, numSpawnPositions, spawnJitter);
 
@@ -188,32 +204,58 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     // opposite of rect mode's explicit post-construction mass override).
     const centerDiameter = centerBaseDiameter * Math.sqrt(massRatioK);
 
+    const entity_config = {
+      movingBall: {
+        name: 'movingBall',
+        diameter: movingDiameter,
+        startX,
+        startY,
+        startVx,
+        startVy,
+        types: 'kinematic',
+        egress: egressDeg,
+      },
+      centerBall: {
+        name: 'centerBall',
+        diameter: centerDiameter,
+        startX: centerEngineX,
+        startY: centerEngineY,
+        startVx: 0,
+        startVy: 0,
+        types: 'kinematic',
+      },
+    };
+
+    // Shadow simulations (production stepDiscFrame physics, headless):
+    //   PV = displayed run, configured egress — physics-VIOLATING when
+    //        egress != 0; this is what the participant will see live.
+    //   PA = physics-ALIGNED reference, egress forced to 0.
+    // PA == PV whenever egressDeg is 0, so the bias interpolation in
+    // feedback-trial.js collapses to PV exactly as before the manipulation.
+    const simOpts = {
+      arenaCenter: { x: centerEngineX, y: centerEngineY },
+      arenaRadius: Rspawn,
+    };
+    const pvSim = simulateDiscTrial(entity_config, { ...simOpts });
+    const paSim = egressDeg === 0
+      ? pvSim
+      : simulateDiscTrial(entity_config, { ...simOpts, egressOverride: 0 });
+
     trials.push({
       spawn_index: spawnIndex,
       spawn_jitter: spawnJitter,
       relative_angle_alpha: relativeAngleAlpha,
       mass_ratio_k: massRatioK,
-      will_collide: Math.abs(relativeAngleAlpha) <= alphaThreshold,
-      entity_config: {
-        movingBall: {
-          name: 'movingBall',
-          diameter: movingDiameter,
-          startX,
-          startY,
-          startVx,
-          startVy,
-          types: 'kinematic',
-        },
-        centerBall: {
-          name: 'centerBall',
-          diameter: centerDiameter,
-          startX: centerEngineX,
-          startY: centerEngineY,
-          startVx: 0,
-          startVy: 0,
-          types: 'kinematic',
-        },
-      },
+      egress_deg: egressDeg,
+      // will_collide comes from the simulated run (exact), which agrees with
+      // the analytic |alpha| <= threshold check for equal-size straight-line
+      // approaches but stays correct if geometry assumptions change.
+      will_collide: pvSim.collided,
+      pv_exit_angle: pvSim.exit_angle,
+      pa_exit_angle: paSim.exit_angle,
+      collision_frame: pvSim.collision_frame,
+      exit_frame: pvSim.exit_frame,
+      entity_config,
     });
   }
 
