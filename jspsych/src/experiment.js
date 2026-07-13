@@ -380,11 +380,13 @@ async function buildTimeline() {
         : { ...CONFIG.DISC.distractors, enabled: false },
     };
 
-    const discTrials = generateDiscTrials(CONFIG.DISC.num_trials, CONFIG.DISC.seed, discConfig);
-
-    // ── Per-trial bias (designed levels or stratified randomization) ──────
-    // Seeded + logged via resolveRuntimeBias; null falls back to default_bias.
-    const discRuntimeBias = resolveRuntimeBias(discTrials.length);
+    // B2 — preview-only generation feeding ONLY the instruction-loop example
+    // trial below. generateDiscTrials builds its OWN internal makeRng(seed)
+    // per call, so this is stream-independent of every block's generation
+    // (buildDiscBlock, below) — it does NOT perturb any block's seeded rng.
+    // On the default (CONFIG.DISC.blocks === null) path this is byte-for-byte
+    // the OLD top-level discTrials[0].
+    const previewTrial = generateDiscTrials(CONFIG.DISC.num_trials, CONFIG.DISC.seed, discConfig)[0];
 
     // Slim geometry object shared by every disc feedback trial (rim/ghost
     // rendering only needs center + arena_radius + the moving ball's size).
@@ -469,7 +471,7 @@ async function buildTimeline() {
             trial_index: 0,
             canvas_width: discCanvasW,
             canvas_height: discCanvasH,
-            disc_params: makeDiscParams(discTrials[0]),
+            disc_params: makeDiscParams(previewTrial),
             data: { trial_part: 'physics_trial', trial_index: 0, is_example: true },
           },
 
@@ -517,33 +519,72 @@ async function buildTimeline() {
       });
     }
 
-    discTrials.forEach((dt, i) => {
-      const discParams = makeDiscParams(dt);
+    // ── Config-driven per-block loop (Phase 7 toolbox mandate) ────────────
+    // null (default) = ONE block identical to today's single continuous
+    // block: mode CONFIG.DISC.response_mode ('estimation'), CONFIG.DISC.num_trials
+    // trials, feedback per CONFIG.FEEDBACK.enabled.
+    const discBlocks = CONFIG.DISC.blocks ?? [{
+      mode: CONFIG.DISC.response_mode,
+      trials: CONFIG.DISC.num_trials,
+      feedback: CONFIG.FEEDBACK.enabled,
+    }];
 
-      // ── Physics trial ─────────────────────────────────────────────────
-      timeline.push({
-        type: PhysicsTrialPlugin,
-        arena_mode: 'disc',
-        trial_index: i,
-        canvas_width: discCanvasW,
-        canvas_height: discCanvasH,
-        disc_params: discParams,
-        data: { trial_part: 'physics_trial', trial_index: i },
-      });
+    // Builds one block's trials + timeline nodes. blockIndex 0 on the
+    // default single-block path uses seed CONFIG.DISC.seed + 0 ===
+    // CONFIG.DISC.seed, so it regenerates the OLD top-level discTrials list
+    // byte-for-byte (generateDiscTrials makes its own internal rng per call —
+    // stream-independent of previewTrial's generation above and of any other
+    // block's generation).
+    function buildDiscBlock(blockConfig, blockIndex) {
+      const blockTrials = generateDiscTrials(
+        blockConfig.trials, CONFIG.DISC.seed + blockIndex, discConfig
+      );
 
-      // ── Feedback trial (if enabled) ──────────────────────────────────
-      if (CONFIG.FEEDBACK.enabled) {
-        timeline.push(createDiscFeedbackTrial(
-          i,
-          discRuntimeBias ? discRuntimeBias[i] : CONFIG.FEEDBACK.default_bias,
-          discFeedbackGeometry,
-          jsPsych,
-        ));
+      if (blockConfig.mode === 'discrimination') {
+        // Staircase-bank wiring added in 07-06 Task 2.
+        return;
       }
 
-      // ── Confidence slider (arena-agnostic, unchanged) ────────────────
-      timeline.push(createConfidenceSlider(i));
-    });
+      // ── Estimation block (default path, byte-for-byte the old loop) ────
+      // W6: bias resolved PER BLOCK, sized to THIS block's trial count —
+      // never a single global bias array sized for a different block.
+      const blockBias = resolveRuntimeBias(blockTrials.length);
+
+      blockTrials.forEach((dt, i) => {
+        const discParams = makeDiscParams(dt);
+
+        // ── Physics trial ─────────────────────────────────────────────
+        timeline.push({
+          type: PhysicsTrialPlugin,
+          arena_mode: 'disc',
+          trial_index: i,
+          canvas_width: discCanvasW,
+          canvas_height: discCanvasH,
+          disc_params: discParams,
+          block_index: blockIndex,
+          data: { trial_part: 'physics_trial', trial_index: i, block_index: blockIndex },
+        });
+
+        // ── Feedback trial (per-block gate) ────────────────────────────
+        if (blockConfig.feedback) {
+          const feedbackNode = createDiscFeedbackTrial(
+            i,
+            blockBias ? blockBias[i] : CONFIG.FEEDBACK.default_bias,
+            discFeedbackGeometry,
+            jsPsych,
+          );
+          feedbackNode.data = { ...feedbackNode.data, block_index: blockIndex };
+          timeline.push(feedbackNode);
+        }
+
+        // ── Confidence slider (arena-agnostic, both block types) ───────
+        const sliderNode = createConfidenceSlider(i);
+        sliderNode.data = { ...sliderNode.data, block_index: blockIndex };
+        timeline.push(sliderNode);
+      });
+    }
+
+    discBlocks.forEach((blockConfig, blockIndex) => buildDiscBlock(blockConfig, blockIndex));
   } else {
     // TESTING: only collision-type trials with PV/PA divergence > 0.05
     const testTrials = [8,11,14,15,25,26,29,31,32,35,37,38,47,48,50,51,52,54,56,60,62,69,74,75,79];
