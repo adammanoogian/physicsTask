@@ -114,6 +114,7 @@ jsPsych overwrites it with its global trial counter.
 | `collision_occurred` | live one-shot collision latch |
 | `collision_ms`, `exit_capture_ms`, `go_cue_ms` | event latencies from trial start |
 | `choice_rt` | go-cue → rim click, ms |
+| `start_mode` | how motion began: `'auto'` (default, Long-style) or `'click'` (launcher-ball click-to-start; `CONFIG.TRIAL_START.disc`) — rect rows carry the same column from `CONFIG.TRIAL_START.rect` |
 | `mode` (`'live'`), `arena_mode` (`'disc'`), `mouse.*` | schema compat / PsychoPy-style mouse arrays |
 
 ### `trial_part: 'feedback'`

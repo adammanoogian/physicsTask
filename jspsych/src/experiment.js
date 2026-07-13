@@ -185,7 +185,9 @@ async function buildTimeline() {
               <li>A <strong style="color:#ff4444">red ball</strong> (Ball A)</li>
               <li>A <strong style="color:#4444ff">blue ball</strong> (Ball B)</li>
             </ul>
-            <p><strong>Step 1:</strong> Click the <strong style="color:#ff4444">red ball</strong> to start the animation.</p>
+            <p><strong>Step 1:</strong> ${(CONFIG.TRIAL_START?.rect ?? 'click') === 'auto'
+              ? 'Each trial starts automatically — the balls begin moving as soon as they appear.'
+              : 'Click the <strong style="color:#ff4444">red ball</strong> to start the animation.'}</p>
             <p><strong>Step 2:</strong> Watch the balls move. After the animation, the balls will disappear and a <span style="color:#00b400">green rectangle</span> will appear at the bottom of the screen.</p>
             <p><strong>Step 3:</strong> Click inside the green rectangle where you think the <strong style="color:#4444ff">blue ball</strong> will land.</p>
             <p><strong>Step 4:</strong> Rate your confidence that the red ball <em>caused</em> the blue ball to move.</p>
@@ -410,7 +412,9 @@ async function buildTimeline() {
                   <li>A <strong>${struckName} ball</strong> resting at the centre</li>
                   <li>A <strong style="color:${moverHex}">${moverName} ball</strong> at the edge of the arena</li>
                 </ul>
-                <p><strong>Step 1:</strong> Each trial starts automatically. The <strong style="color:${moverHex}">${moverName} ball</strong> will move inward and strike the ${struckName} ball, knocking it toward the edge of the arena.</p>
+                <p><strong>Step 1:</strong> ${(CONFIG.TRIAL_START?.disc ?? 'auto') === 'auto'
+                  ? 'Each trial starts automatically.'
+                  : `Click the <strong style="color:${moverHex}">${moverName} ball</strong> to start the trial.`} The <strong style="color:${moverHex}">${moverName} ball</strong> will move inward and strike the ${struckName} ball, knocking it toward the edge of the arena.</p>
                 <p><strong>Step 2:</strong> After a moment the balls will <em>disappear</em> — but they keep moving behind the blank arena.</p>
                 <p><strong>Step 3:</strong> When the ring turns <strong style="color:#00cc00">green</strong>, click on the ring at the point where you think the <strong>${struckName} ball</strong> will exit the arena.</p>
                 <p><strong>Step 4:</strong> Rate your confidence that the ${moverName} ball <em>caused</em> the ${struckName} ball to move.</p>

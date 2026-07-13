@@ -8,7 +8,10 @@
  * records per-frame mouse data in a PsychoPy-compatible format.
  *
  * State machine:
- *   WAITING   – Balls frozen at frame 0. Awaiting left-click on Ball A.
+ *   WAITING   – Balls frozen at frame 0. Leaves via CONFIG.TRIAL_START:
+ *               'click' = awaiting left-click on the launcher ball
+ *               (rect Ball A / disc moving ball); 'auto' = promoted to
+ *               ANIMATING on the first frame.
  *   ANIMATING – Advance one frame per rAF. NaN coordinate = occluded (skip draw).
  *               Transition to PREDICTING when frames exhausted.
  *   PREDICTING – Balls hidden. Catch zone visible. Awaiting click inside zone.
@@ -264,6 +267,12 @@ class PhysicsTrialPlugin {
     let triggeredFrame = 0; // animation frame counter (used in ANIMATING)
     const totalFrames  = trial.path_data.ax.length;
 
+    // How this trial leaves WAITING (CONFIG.TRIAL_START): 'click' = launcher
+    // ball must be clicked; 'auto' = promoted to ANIMATING on the first frame.
+    const startMode = trial.arena_mode === 'disc'
+      ? (CONFIG.TRIAL_START?.disc ?? 'auto')
+      : (CONFIG.TRIAL_START?.rect ?? 'click');
+
     // ── Mouse recording arrays (equal-length guaranteed — all pushed together) ──
     const mouseData = {
       x:            [],
@@ -483,6 +492,7 @@ class PhysicsTrialPlugin {
           exit_capture_ms:          discExitTime === null ? null : discExitTime - startTime,
           go_cue_ms:                discGoCueTime === null ? null : discGoCueTime - startTime,
           choice_rt:                discGoCueTime === null ? null : nowMs - discGoCueTime,
+          start_mode:               startMode,
           mode:                     'live',
           arena_mode:               'disc',
         };
@@ -501,6 +511,7 @@ class PhysicsTrialPlugin {
           'catch_x':                 predictionNormX,
           'catch_y':                 predictionNormY,
           'mode':                    trial.mode,
+          'start_mode':              startMode,
           'true_endpoint_x':         trueEndpointX,
           'true_endpoint_y':         trueEndpointY,
         };
@@ -575,11 +586,10 @@ class PhysicsTrialPlugin {
 
         if (phase === PHASE.WAITING) {
           // Frozen spawn frame — moving ball shown at its rim spawn position.
+          // Leaves WAITING via the shared start gate below (auto-start on the
+          // first frame, or click-to-launch on the moving ball).
           axNorm = liveEntities[0].x - 0.5;
           ayNorm = liveEntities[0].y - 0.5;
-          // Auto-start: disc has no click-to-launch (Long auto-plays).
-          discAnimStartTime = performance.now();
-          phase = PHASE.ANIMATING;
         } else if (phase === PHASE.ANIMATING || phase === PHASE.OCCLUDED) {
           // Step every frame regardless of occlusion, so the exit can still
           // be captured while the balls are hidden. stepDiscFrame (not raw
@@ -766,10 +776,20 @@ class PhysicsTrialPlugin {
 
       // ── State-machine transitions ────────────────────────────────────────
 
-      // WAITING → ANIMATING: left click on Ball A
-      if (phase === PHASE.WAITING && leftClickedThisFrame) {
-        const aValid = axNorm !== null && !isNaN(axNorm) && ayNorm !== null && !isNaN(ayNorm);
-        if (aValid && hitTestCircle(mNormX, mNormY, axNorm, ayNorm, radiusA)) {
+      // WAITING → ANIMATING: auto-start, or left click on the launcher ball
+      // (rect Ball A / disc moving ball), per CONFIG.TRIAL_START.
+      if (phase === PHASE.WAITING) {
+        let launch = startMode === 'auto';
+        if (!launch && leftClickedThisFrame) {
+          const aValid = axNorm !== null && !isNaN(axNorm) && ayNorm !== null && !isNaN(ayNorm);
+          // Disc trials carry no cue_size_a — hit-test the live launcher entity.
+          const launcherRadius = trial.arena_mode === 'disc' ? liveEntities[0].radius : radiusA;
+          launch = aValid && hitTestCircle(mNormX, mNormY, axNorm, ayNorm, launcherRadius);
+        }
+        if (launch) {
+          // Disc occlusion/go-cue timers count from motion onset, so a
+          // click-started disc trial delays occlusion until the click.
+          if (trial.arena_mode === 'disc') discAnimStartTime = performance.now();
           phase = PHASE.ANIMATING;
         }
       }

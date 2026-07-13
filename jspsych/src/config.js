@@ -72,6 +72,20 @@ export const CONFIG = {
   // 'live' = run JS engine per frame (Phase 2)
   PHYSICS_MODE: 'live',
 
+  // ----- Trial start mode (per arena mode) -----
+  // How each trial's motion begins. Both values work in both arena modes;
+  // the defaults reproduce the historical behaviour of each.
+  //   'click' — balls frozen at frame 0 until the participant left-clicks
+  //             the launcher ball (rect Ball A / disc moving ball).
+  //   'auto'  — motion starts as soon as the trial screen appears
+  //             (Long-style auto-play).
+  // The drawn mode is logged per trial as `start_mode`. Instruction text
+  // (Step 1) adapts automatically in both instruction blocks.
+  TRIAL_START: {
+    rect: 'click', // PsychoPy-matched default
+    disc: 'auto',  // Long-matched default
+  },
+
   // ----- Feedback & scoring (Phase 3 + Phase 5 bias manipulation) -----
   FEEDBACK: {
     enabled: true,
