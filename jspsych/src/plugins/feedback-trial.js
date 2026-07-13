@@ -176,7 +176,11 @@ class FeedbackTrialPlugin {
       const arenaRadiusPx = normSizeToPixel(dp.arena_radius, ch);
       ctx.save();
       ctx.strokeStyle = CONFIG.DISC.rim_color_go;
-      ctx.lineWidth   = CONFIG.DISC.rim_line_width;
+      // Match the task rim: stroke as wide as the ball so the feedback rim
+      // visually corresponds to the click target the participant just used.
+      ctx.lineWidth   = dp.ball_diameter
+        ? normSizeToPixel(dp.ball_diameter, ch)
+        : CONFIG.DISC.rim_line_width;
       ctx.beginPath();
       ctx.arc(centerPx, centerPy, arenaRadiusPx, 0, Math.PI * 2);
       ctx.stroke();
@@ -636,18 +640,32 @@ export function createDiscFeedbackTrial(trialIndex, biasOverride, discParams, js
 
   // ── Resolve predicted + PV (ground-truth) exit angles lazily from the
   // previous physics trial's jsPsych data ─────────────────────────────────
-  const predictedAngle = () => {
+  // CRITICAL: do NOT filter on `trial_index` — jsPsych overwrites that key
+  // with its own global trial counter when writing data, so such a filter
+  // silently matches nothing and feedback renders the parameter defaults
+  // (ghost stuck at angle 0). The feedback node always directly follows its
+  // physics trial, so read the LAST physics_trial row and sanity-check its
+  // disc_trial_index (the plugin's un-clobbered per-block key).
+  const lastPhysicsRow = () => {
     const rows = jsPsychInstance.data.get()
-      .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
+      .filter({ trial_part: 'physics_trial' })
       .last(1).values();
-    return rows[0]?.predicted_exit_angle ?? 0;
+    const row = rows[0];
+    if (!row) {
+      console.error(
+        `disc feedback trial ${trialIndex}: expected a preceding physics_trial data row, found none`
+      );
+      return null;
+    }
+    if (row.disc_trial_index !== trialIndex) {
+      console.warn(
+        `disc feedback trial ${trialIndex}: last physics_trial row has disc_trial_index=${row.disc_trial_index} (expected ${trialIndex}) — pairing may be off`
+      );
+    }
+    return row;
   };
-  const pvAngle = () => {
-    const rows = jsPsychInstance.data.get()
-      .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
-      .last(1).values();
-    return rows[0]?.ground_truth_exit_angle ?? 0;
-  };
+  const predictedAngle = () => lastPhysicsRow()?.predicted_exit_angle ?? 0;
+  const pvAngle = () => lastPhysicsRow()?.ground_truth_exit_angle ?? 0;
 
   // ── PA exit angle: no separate PA disc source in the MVP, falls back to PV
   // (bias collapses to PV) unless discParams supplies a numeric override ────

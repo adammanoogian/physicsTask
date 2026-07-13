@@ -427,6 +427,10 @@ class PhysicsTrialPlugin {
           'mouse.time':         JSON.stringify(mouseData.time),
           'mouse.clicked_name': JSON.stringify(mouseData.clicked_name),
           trial_index:              trial.trial_index,
+          // jsPsych OVERWRITES `trial_index` with its own global trial counter
+          // when writing data — disc_trial_index is the reliable per-block key
+          // for joining feedback/analysis to this trial.
+          disc_trial_index:         trial.trial_index,
           predicted_exit_angle:     predictedExitAngle,
           ground_truth_exit_angle:  groundTruthExitAngle,
           relative_angle_alpha:     discParams.relative_angle_alpha,
@@ -754,10 +758,19 @@ export default PhysicsTrialPlugin;
  * @returns {object} jsPsych trial definition object
  */
 export function createConfidenceSlider(trialIndex) {
+  // Resolve the ball color names for the arena mode actually running, so the
+  // question always matches the rendered stimuli (rect: red hits blue; disc:
+  // the moving ball strikes the center ball).
+  const [moverName, struckName] = CONFIG.ARENA_MODE === 'disc'
+    ? [CONFIG.DISC.moving_ball_color_name, CONFIG.DISC.center_ball_color_name]
+    : [CONFIG.BALL_A_COLOR_NAME, CONFIG.BALL_B_COLOR_NAME];
+  const prompt = CONFIG.CONFIDENCE_SLIDER.prompt_template
+    .replace('{mover}', moverName)
+    .replace('{struck}', struckName);
   return {
     // jsPsychHtmlSliderResponse is a global loaded via <script> tag in index.html
     type: jsPsychHtmlSliderResponse,
-    stimulus: `<p>${CONFIG.CONFIDENCE_SLIDER.prompt}</p>`,
+    stimulus: `<p>${prompt}</p>`,
     labels: CONFIG.CONFIDENCE_SLIDER.labels,
     min:          CONFIG.CONFIDENCE_SLIDER.min,
     max:          CONFIG.CONFIDENCE_SLIDER.max,
