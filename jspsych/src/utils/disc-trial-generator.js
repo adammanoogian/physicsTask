@@ -170,6 +170,7 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     mass_levels: massLevels = null,
     speed_levels: speedLevels = [1],
     distractors: distractorCfg = null,
+    visible_post_collision_frames_levels: nVisLevels = [10],
   } = discConfig;
 
   const rng = makeRng(seed);
@@ -241,6 +242,14 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
   const nextAlphaLevelRad = Array.isArray(alphaLevelsDeg) && alphaLevelsDeg.length > 0
     ? makeCycle(alphaLevelsDeg.map((d) => (d * Math.PI) / 180))
     : null;
+  // Phase 7: visible_post_collision_frames (N) condition — appended AFTER
+  // every existing cycle constructor above so a single-element default
+  // ([10]) is rng-neutral (Fisher-Yates on one element draws zero rng
+  // calls), keeping every currently-generated trial byte-for-byte
+  // unchanged. NOT the occlusion_ms wall-clock trigger (Pitfall 1) — that
+  // field lives separately in CONFIG.DISC.occlusion_ms and is consumed by
+  // Plan 05's plugin branch, not here.
+  const nextVisibleFrames = makeCycle(nVisLevels);
 
   const trials = [];
 
@@ -383,6 +392,10 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
       ? pvSim
       : simulateDiscTrial(entity_config, { ...simOpts, egressOverride: 0 });
 
+    // Drawn last (after every other rng-consuming draw this trial) so a
+    // single-element default never perturbs the existing rng sequence.
+    const visiblePostCollisionFrames = nextVisibleFrames();
+
     trials.push({
       spawn_index: spawnIndex,
       spawn_jitter: spawnJitter,
@@ -402,6 +415,7 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
       pa_exit_angle: paSim.exit_angle,
       collision_frame: pvSim.collision_frame,
       exit_frame: pvSim.exit_frame,
+      visible_post_collision_frames: visiblePostCollisionFrames,
       entity_config,
     });
   }

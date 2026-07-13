@@ -434,6 +434,45 @@ describe('disc distractors (Phase 4 port)', () => {
 });
 
 
+describe('visible_post_collision_frames (N) shuffled-cycle level', () => {
+  it('default single-element N is rng-neutral: every pre-existing field is byte-for-byte identical to a baseline without the key, and N === 10 on every trial', () => {
+    const withDefault = generateDiscTrials(24, 12345, BASE_CONFIG);
+    const baseline = generateDiscTrials(24, 12345, { ...BASE_CONFIG });
+    for (let i = 0; i < withDefault.length; i++) {
+      const { visible_post_collision_frames, ...restWithDefault } = withDefault[i];
+      const { visible_post_collision_frames: baselineN, ...restBaseline } = baseline[i];
+      assert.deepEqual(restWithDefault, restBaseline);
+      assert.equal(visible_post_collision_frames, 10);
+      assert.equal(baselineN, 10);
+    }
+    // Explicitly passing the single-element default must match omitting the key.
+    const explicit = generateDiscTrials(24, 12345, { ...BASE_CONFIG, visible_post_collision_frames_levels: [10] });
+    assert.deepEqual(explicit, withDefault);
+  });
+
+  // W4 (joint-cell coverage note): this generator shuffles each *_levels axis
+  // INDEPENDENTLY. With 2+ condition axes (e.g. egress_deg x
+  // visible_post_collision_frames), per-axis balance is guaranteed within
+  // each axis's own cycle length, but the JOINT condition cells are balanced
+  // only in EXPECTATION as trial count grows — the staircase bank (Plan 03)
+  // reorders and WARNS on under-covered cells but cannot manufacture
+  // coverage this generator did not produce.
+  it('multi-level N cycle yields full coverage of all levels and is seed-reproducible', () => {
+    const levels = [0, 10, 20];
+    const a = generateDiscTrials(12, 12345, { ...BASE_CONFIG, visible_post_collision_frames_levels: levels });
+    const b = generateDiscTrials(12, 12345, { ...BASE_CONFIG, visible_post_collision_frames_levels: levels });
+    assert.deepEqual(a, b);
+    for (const t of a) {
+      assert.ok(levels.includes(t.visible_post_collision_frames));
+    }
+    // Full coverage per cycle of 3.
+    for (let start = 0; start + levels.length <= a.length; start += levels.length) {
+      const cycle = a.slice(start, start + levels.length).map((t) => t.visible_post_collision_frames).sort((x, y) => x - y);
+      assert.deepEqual(cycle, [0, 10, 20]);
+    }
+  });
+});
+
 describe('condition parameterization (alpha levels, overlap, temporal, mass)', () => {
   const COLLIDE_CFG = {
     ...BASE_CONFIG,
