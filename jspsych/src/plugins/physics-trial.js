@@ -29,6 +29,7 @@ import { Engine, PhysicsEntity, Boundary, EntityManager, KINEMATIC } from '../en
 import * as discArena from './disc-arena.js';
 import { checkDiscExit, exitAngle } from '../utils/disc-geometry.js';
 import { stepDiscFrame } from '../utils/disc-physics.js';
+import { wrapAngle } from '../utils/angular.js';
 
 // ─── Trial phases ────────────────────────────────────────────────────────────
 // OCCLUDED is disc-mode only (Phase 6) — rect mode never enters this phase.
@@ -553,6 +554,46 @@ class PhysicsTrialPlugin {
           mode:                     'live',
           arena_mode:               'disc',
         };
+
+        // Phase 7 discrimination-only: EXTEND (never replace) the disc row
+        // with the raw choice + RT + correct-vs-PV + staircase meta the
+        // adaptive procedure needs. The estimation row object above is
+        // constructed identically either way — this is a pure addition, no
+        // MLE/DDM/meta-d' fitting happens here (offline analysis owns that).
+        if (trial.response_mode === 'discrimination') {
+          const meta = trial.staircase_meta;
+          // Correct-vs-PV: side of the KNOWN DISPLAYED PV exit relative to
+          // the reference marker, via a wrap-safe signed difference
+          // (angular.js's wrapAngle idiom) — purely for offline meta-d',
+          // no runtime feedback is given.
+          const signed =
+            groundTruthExitAngle === null || trial.reference_angle === null
+              ? null
+              : wrapAngle(groundTruthExitAngle - trial.reference_angle);
+          const actualSide = signed === null ? null : (signed > 0 ? 'ccw' : 'cw');
+          Object.assign(trialData, {
+            response_mode:            'discrimination',
+            response_side:            responseSide, // 'cw' | 'ccw'
+            reference_angle:          trial.reference_angle,
+            reference_tick_len:       CONFIG.DISC.reference.tick_len,
+            reference_jitter:         meta?.jitterDeg ?? null,
+            correct:                  actualSide === null ? null : responseSide === actualSide,
+            staircase_id:             meta?.cell ?? null,
+            condition_cell:           meta?.cell ?? null,
+            staircase_step:           meta?.offsetDeg ?? null,
+            reversal_count:           meta?.reversalCount ?? null,
+            staircase_converged:      meta?.converged ?? null,
+            staircase_method:         meta?.method ?? null,
+            staircase_seed:           meta?.seed ?? null,
+            staircase_source:         meta?.source ?? null,
+            pse_bracket_deg:          meta?.pseDeg ?? null,
+            visible_post_collision_frames: discParams.visible_post_collision_frames ?? null,
+            occlusion_onset_frame:    framesSinceCollision, // 0 under the 'time' trigger
+            block_index:              trial.block_index,
+          });
+          // No rim click in discrimination mode — predicted_exit_angle (set
+          // above from predictedExitAngle, which stays null here) is correct.
+        }
       } else {
         trialData = {
           'mouse.x':            JSON.stringify(mouseData.x),

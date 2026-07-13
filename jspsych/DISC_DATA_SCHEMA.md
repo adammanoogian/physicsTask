@@ -136,6 +136,34 @@ jsPsych overwrites it with its global trial counter.
 | `start_mode` | how motion began: `'auto'` (default, Long-style) or `'click'` (launcher-ball click-to-start; `CONFIG.TRIAL_START.disc`) — rect rows carry the same column from `CONFIG.TRIAL_START.rect` |
 | `mode` (`'live'`), `arena_mode` (`'disc'`), `mouse.*` | schema compat / PsychoPy-style mouse arrays |
 
+#### Discrimination-mode columns (Phase 7, `response_mode === 'discrimination'` only)
+
+Extends (never replaces) the physics-trial row above. `predicted_exit_angle`
+stays `null` (no rim click in this mode — the response is a keyboard 2AFC
+against the reference tick). Runtime captures the raw choice/RT/correctness
+only; NO MLE/DDM/meta-d'/psychometric-function fitting happens in JS — all
+of that is offline Python analysis, driven by these columns.
+
+| column | meaning |
+|---|---|
+| `response_mode` | `'estimation'` (default, existing continuous rim-click rows) or `'discrimination'` |
+| `response_side` | participant's keyboard 2AFC choice, `'cw'` \| `'ccw'` (`CONFIG.STAIRCASE.response_keys`) |
+| `reference_angle` | absolute reference-tick angle shown at the go-cue, radians |
+| `reference_tick_len` | `CONFIG.DISC.reference.tick_len` at trial time, height units |
+| `reference_jitter` | schedule-time jitter applied to the reference angle (degrees), from `staircase_meta.jitterDeg`; `null` if not staircase-driven |
+| `correct` | wrap-safe side of `ground_truth_exit_angle` (the KNOWN DISPLAYED PV exit) relative to `reference_angle`, compared to `response_side` — for offline meta-d' only, no runtime feedback is given from this column |
+| `staircase_id`, `condition_cell` | the condition-cell key (`staircase-bank.js`'s `cellKey`) this trial's staircase belongs to (identical values) |
+| `staircase_step` | the staircase's offset (degrees) in effect for this trial (`staircase_meta.offsetDeg`) |
+| `reversal_count` | staircase reversal count at this trial |
+| `staircase_converged` | whether the staircase had reached `CONFIG.STAIRCASE.max_reversals` |
+| `staircase_method` | `'adaptive'` \| `'constant'` — which regime resolved this trial (relevant for the `'hybrid'` method) |
+| `staircase_seed` | `CONFIG.STAIRCASE.seed` in effect (own mulberry32 stream, decoupled from `CONFIG.DISC.seed`) |
+| `staircase_source` | provenance tag from `staircase-bank.js` (e.g. which cycle/step produced this trial's offset) |
+| `pse_bracket_deg` | the cell's current PSE estimate (from `pseBracket`/`CONFIG.STAIRCASE.pse_reversals`), for hybrid recentring / online monitoring |
+| `visible_post_collision_frames` | the N level this trial drew (`CONFIG.DISC.visible_post_collision_frames_levels`); only meaningful when `occlusion_trigger === 'post_collision_frames'` |
+| `occlusion_onset_frame` | frame count since collision at occlusion onset (`'post_collision_frames'` trigger); `0` under the default `'time'` trigger |
+| `block_index` | 0-based index of the current estimation/discrimination block (`CONFIG.DISC.blocks` sequencing) |
+
 ### `trial_part: 'feedback'`
 
 | column | meaning |
