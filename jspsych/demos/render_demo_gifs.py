@@ -32,6 +32,7 @@ OUT_DIR = HERE / "gifs"
 # Colorblind-safe (Okabe-Ito) endpoint colours on the black task background.
 C_MOVING = "#4488ff"  # matches CONFIG.DISC.moving_ball_color
 C_CENTER = "#dddddd"
+C_DISTRACTOR = "#888888"  # matches CONFIG.MULTI_OBJECT.distractor_color
 C_PA = "#009E73"  # bluish green — physics-aligned endpoint
 C_PV = "#D55E00"  # vermillion — displayed / physics-violating endpoint
 C_RIM_WAIT = "#cc0000"
@@ -133,6 +134,18 @@ def render_trial(trial: dict, meta: dict) -> Path:
     ax.add_patch(moving_dot)
     ax.add_patch(center_dot)
 
+    # Distractors: grey passthrough balls (frames carry engine coords in "d").
+    dist_frames = [f.get("d", []) for f in trial["pv"]["frames"]]
+    n_dist = len(dist_frames[0]) if dist_frames and dist_frames[0] else 0
+    dist_dots = []
+    for k in range(n_dist):
+        x0, y0 = dist_frames[0][k]
+        dot = plt.Circle((x0 - 0.5, y0 - 0.5), ball_r, color=C_DISTRACTOR,
+                         zorder=1.5,
+                         label="distractor (task-irrelevant)" if k == 0 else None)
+        ax.add_patch(dot)
+        dist_dots.append(dot)
+
     leg = ax.legend(loc="upper right", fontsize=7, frameon=True, facecolor="black",
                     edgecolor="0.4", labelcolor="white")
     leg.set_zorder(10)
@@ -148,8 +161,13 @@ def render_trial(trial: dict, meta: dict) -> Path:
         trail_cen.set_data(pv_c[: i + 1, 0], pv_c[: i + 1, 1])
         moving_dot.center = (pv[i, 0], pv[i, 1])
         center_dot.center = (pv_c[i, 0], pv_c[i, 1])
+        # Distractors stay visible like the task-ball dots — the GIF is an
+        # experimenter's view (in the task they occlude with the balls).
+        for k, dot in enumerate(dist_dots):
+            dx, dy = dist_frames[i][k]
+            dot.center = (dx - 0.5, dy - 0.5)
         rim_line.set_color(C_RIM_GO if (go_frame is not None and i >= go_frame) else C_RIM_WAIT)
-        return trail_vis, trail_occ, trail_cen, moving_dot, center_dot, rim_line
+        return trail_vis, trail_occ, trail_cen, moving_dot, center_dot, rim_line, *dist_dots
 
     anim = FuncAnimation(fig, update, frames=frame_idx, blit=False)
     out_path = OUT_DIR / f"{trial['name']}.gif"

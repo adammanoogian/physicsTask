@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { PhysicsEntity } from '../src/engine/index.js';
 import { stepDiscFrame } from '../src/utils/disc-physics.js';
 import { checkDiscExit, exitAngle, criticalAlpha } from '../src/utils/disc-geometry.js';
+import { generateDiscDistractors } from '../src/utils/disc-trial-generator.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -55,7 +56,13 @@ const TRIAL_TYPES = [
   { name: 'miss_excluded',         alpha_deg: 12,  egress_deg: 0 },
 ];
 
-function buildEntities(alphaDeg, egressDeg) {
+// Distractors: mirrors CONFIG.DISC.distractors (2 grey passthrough balls,
+// seeded per trial type). typeIndex offsets the seed so each demo type shows
+// a distinct distractor layout, like seed_base + trial index in the task.
+const NUM_DISTRACTORS = 2;
+const DISTRACTOR_SEED_BASE = 777;
+
+function buildEntities(alphaDeg, egressDeg, typeIndex) {
   const spawn = (SPAWN_ANGLE_DEG * Math.PI) / 180;
   const alpha = (alphaDeg * Math.PI) / 180;
   const startX = CX + R * Math.cos(spawn);
@@ -73,27 +80,52 @@ function buildEntities(alphaDeg, egressDeg) {
     startX: CX, startY: CY, startVx: 0, startVy: 0,
     types: 'kinematic',
   });
-  return [moving, center];
+  const distractorConfigs = generateDiscDistractors(
+    NUM_DISTRACTORS,
+    DISTRACTOR_SEED_BASE + typeIndex,
+    {
+      arenaCenter: { x: CX, y: CY },
+      arenaRadius: R,
+      avoid: [
+        { x: startX, y: startY, radius: BALL_DIAMETER / 2 },
+        { x: CX, y: CY, radius: BALL_DIAMETER / 2 },
+      ],
+      diameter: BALL_DIAMETER,
+      speed: BALL_SPEED,
+    }
+  );
+  return [moving, center, ...distractorConfigs.map((c) => new PhysicsEntity(c))];
 }
 
 /** Run one trial to arena exit; return frames + collision/exit metadata. */
-function simulate(alphaDeg, egressDeg) {
-  const entities = buildEntities(alphaDeg, egressDeg);
+function simulate(alphaDeg, egressDeg, typeIndex) {
+  const entities = buildEntities(alphaDeg, egressDeg, typeIndex);
   const [moving, center] = entities;
   const state = { collided: false };
+  // Passthrough distractors (collision_enabled false, the task default):
+  // rim-reflected visual clutter that cannot alter the task-ball physics.
+  const stepOpts = {
+    distractorCollisionEnabled: false,
+    arenaCenter: { x: CX, y: CY },
+    arenaRadius: R,
+  };
   const frames = [];
   let collisionFrame = null;
   let exitFrame = null;
   let exit_angle = null;
   let hasLeftSpawn = false;
 
-  frames.push({ mx: moving.x, my: moving.y, cx: center.x, cy: center.y });
+  const snap = () => ({
+    mx: moving.x, my: moving.y, cx: center.x, cy: center.y,
+    d: entities.slice(2).map((e) => [e.x, e.y]),
+  });
+  frames.push(snap());
 
   for (let f = 1; f <= MAX_FRAMES; f++) {
     const collidedBefore = state.collided;
-    stepDiscFrame(entities, state);
+    stepDiscFrame(entities, state, stepOpts);
     if (!collidedBefore && state.collided) collisionFrame = f;
-    frames.push({ mx: moving.x, my: moving.y, cx: center.x, cy: center.y });
+    frames.push(snap());
 
     const d = Math.sqrt((moving.x - CX) ** 2 + (moving.y - CY) ** 2);
     if (!hasLeftSpawn && d < R - 2 * moving.radius) hasLeftSpawn = true;
@@ -126,11 +158,12 @@ const out = {
     spawn_angle_deg: SPAWN_ANGLE_DEG,
     occlusion_frame: OCCLUSION_FRAME,
     alpha_threshold_deg: alphaThresholdDeg,
+    num_distractors: NUM_DISTRACTORS,
     generated_by: 'jspsych/demos/simulate-demo-trials.mjs (production stepDiscFrame physics)',
   },
-  trials: TRIAL_TYPES.map((t) => {
-    const pv = simulate(t.alpha_deg, t.egress_deg); // displayed (physics-violating if egress != 0)
-    const pa = simulate(t.alpha_deg, 0);            // physics-aligned reference
+  trials: TRIAL_TYPES.map((t, ti) => {
+    const pv = simulate(t.alpha_deg, t.egress_deg, ti); // displayed (physics-violating if egress != 0)
+    const pa = simulate(t.alpha_deg, 0, ti);            // physics-aligned reference
     return {
       ...t,
       pv,
