@@ -480,6 +480,7 @@ class PhysicsTrialPlugin {
           overlap:                  discParams.overlap ?? 1,
           temporal_frames:          discParams.temporal ?? 0,
           moving_mass:              discParams.moving_mass ?? null,
+          speed_factor:             discParams.speed_factor ?? 1,
           will_collide:             discParams.will_collide ?? null,
           num_distractors:          discParams.num_distractors ?? 0,
           distractor_collision_enabled: discParams.distractor_collision_enabled ?? false,

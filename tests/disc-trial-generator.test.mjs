@@ -510,4 +510,34 @@ describe('condition parameterization (alpha levels, overlap, temporal, mass)', (
       'launcher-mass override should alter at least one struck-ball exit'
     );
   });
+
+  it('speed_levels scales the launch speed without changing the aim line', () => {
+    const levels = [0.75, 1.5];
+    const trials = generateDiscTrials(6, 12345, { ...COLLIDE_CFG, speed_levels: levels });
+    for (const t of trials) {
+      assert.ok(levels.includes(t.speed_factor));
+      const { startVx, startVy } = t.entity_config.movingBall;
+      const speed = Math.hypot(startVx, startVy);
+      const expected = BASE_CONFIG.ball_speed * t.speed_factor;
+      assert.ok(
+        Math.abs(speed - expected) < 1e-12,
+        `launch speed ${speed}, expected ball_speed*factor = ${expected}`
+      );
+    }
+    // Full coverage per cycle of 2.
+    for (let start = 0; start + levels.length <= trials.length; start += levels.length) {
+      const cycle = trials.slice(start, start + levels.length).map((t) => t.speed_factor).sort();
+      assert.deepEqual(cycle, [0.75, 1.5]);
+    }
+  });
+
+  it('default speed_levels [1] is rng-neutral (trajectories unchanged)', () => {
+    const a = generateDiscTrials(6, 4242, COLLIDE_CFG);
+    const b = generateDiscTrials(6, 4242, { ...COLLIDE_CFG, speed_levels: [1] });
+    for (let i = 0; i < a.length; i++) {
+      assert.equal(b[i].relative_angle_alpha, a[i].relative_angle_alpha);
+      assert.equal(b[i].speed_factor, 1);
+      assert.deepEqual(b[i].entity_config.movingBall, a[i].entity_config.movingBall);
+    }
+  });
 });

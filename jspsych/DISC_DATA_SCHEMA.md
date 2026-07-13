@@ -66,6 +66,7 @@ single-element defaults are rng-neutral). Placement follows rect's
 | `temporal_levels` ([0]) | struck ball | frames both balls freeze at contact before launch (Michotte temporal gap; clean freeze, not rect's snap-back) |
 | `mass_ratio_levels` ([1]) | struck ball | mass via sqrt(k)-scaled diameter — size+mass congruent (Long-style) |
 | `mass_levels` (null) | launcher | explicit mass override DECOUPLED from size (rect `mass` parity) |
+| `speed_levels` ([1]) | launcher | launch-speed factor: velocity = ball_speed × factor (rect `speed_factor` parity). Slow factors lengthen struck-ball exits — raise `max_exit_frames` if levels drop well below 1 |
 
 ## Multi-object distractors (Phase 4 port)
 
@@ -106,7 +107,7 @@ jsPsych overwrites it with its global trial counter.
 | `catch_x`, `catch_y` | raw click position, norm/height units (rect-schema names) |
 | `true_endpoint_x/y` | struck-ball PV exit as an xy rim point (rect-schema names) |
 | `relative_angle_alpha` | off-center impact angle (radians; designed when alpha_levels_deg set) |
-| `mass_ratio_k`, `egress_deg`, `overlap`, `temporal_frames`, `moving_mass` | condition levels this trial drew |
+| `mass_ratio_k`, `egress_deg`, `overlap`, `temporal_frames`, `moving_mass`, `speed_factor` | condition levels this trial drew |
 | `will_collide` | from the shadow simulation (exact) |
 | `num_distractors`, `distractor_collision_enabled` | multi-object condition (0 / false when distractors off) |
 | `is_example` | `true` on instruction-loop rows (example trial + its feedback/slider share `task_trial` 0 with the first main trial — exclude on this flag) |

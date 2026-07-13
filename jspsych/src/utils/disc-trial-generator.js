@@ -168,6 +168,7 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     overlap_levels: overlapLevels = [1],
     temporal_levels: temporalLevels = [0],
     mass_levels: massLevels = null,
+    speed_levels: speedLevels = [1],
     distractors: distractorCfg = null,
   } = discConfig;
 
@@ -228,6 +229,7 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
   const nextMovingMass = Array.isArray(massLevels) && massLevels.length > 0
     ? makeCycle(massLevels)
     : null;
+  const nextSpeedFactor = makeCycle(speedLevels);
   const nextAlphaLevelRad = Array.isArray(alphaLevelsDeg) && alphaLevelsDeg.length > 0
     ? makeCycle(alphaLevelsDeg.map((d) => (d * Math.PI) / 180))
     : null;
@@ -244,6 +246,7 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     const overlapLevel = nextOverlap();
     const temporalFrames = nextTemporal();
     const movingMass = nextMovingMass ? nextMovingMass() : null;
+    const speedFactor = nextSpeedFactor();
 
     const spawnBase = spawnAngle(spawnIndex, numSpawnPositions, spawnJitter);
     const startX = centerEngineX + Rspawn * Math.cos(spawnBase);
@@ -286,15 +289,18 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     // egress + temporal.
     const makeEntityConfig = (alphaRad) => {
       // Inward-radial direction, rotated by alpha (impact-parameter offset).
+      // speedFactor scales the launch speed only — the trajectory LINE (and
+      // therefore the collision geometry / alpha calibration) is unchanged.
       const aimAngle = spawnBase + Math.PI + alphaRad;
+      const launchSpeed = ballSpeed * speedFactor;
       const ec = {
         movingBall: {
           name: 'movingBall',
           diameter: movingDiameter,
           startX,
           startY,
-          startVx: ballSpeed * Math.cos(aimAngle),
-          startVy: ballSpeed * Math.sin(aimAngle),
+          startVx: launchSpeed * Math.cos(aimAngle),
+          startVy: launchSpeed * Math.sin(aimAngle),
           types: 'kinematic',
           overlap: overlapLevel,
           ...(movingMass != null && { mass: movingMass }),
@@ -375,6 +381,7 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
       overlap: overlapLevel,
       temporal: temporalFrames,
       moving_mass: movingMass,
+      speed_factor: speedFactor,
       num_distractors: distractorsEnabled ? distractorCfg.count : 0,
       distractor_collision_enabled: distractorCollisionEnabled,
       // will_collide comes from the simulated run (exact); exit angles are

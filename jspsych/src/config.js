@@ -193,6 +193,9 @@ export const CONFIG = {
     // parity — violates size-mass congruence on purpose). null = launcher
     // mass stays at density*diameter^2.
     mass_levels: null, // e.g. [0.5, 1, 2]
+    // Launcher speed factors (rect speed_factor parity): the trial's launch
+    // speed is ball_speed * factor. [1] = constant speed for every trial.
+    speed_levels: [1], // e.g. [0.75, 1, 1.5]
     num_spawn_positions: 12, // 30 deg apart
     spawn_jitter_deg: 5, // anti-adaptation jitter magnitude
     ball_speed: 0.01, // engine units/frame, constant-speed ballistic motion
