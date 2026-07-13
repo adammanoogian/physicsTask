@@ -5,24 +5,24 @@
 See: .planning/PROJECT.md (updated 2026-03-27)
 
 **Core value:** JS physics engine must produce numerically identical trajectories to Python engine (waived for disc mode — see Phase 6 decisions)
-**Current focus:** Phase 6 — Radial Arena Configuration (added 2026-07-09)
-**Next Phase:** Phase 6 continues (1 plan remaining: 06, timeline wiring + UAT)
+**Current focus:** Phase 7 — Adaptive Susceptibility Measurement / Staircase-PSE (added 2026-07-13)
+**Next Phase:** Phase 7 continues (4 plans remaining: 03-06). NOTE: Phase 6 also has 1 plan outstanding (06-06, timeline wiring + UAT) — Phase 7 planning/execution began before Phase 6 fully closed out; both phases are concurrently in flight in this repo.
 
 ## Current Position
 
-Phase: 6 of 6 (Radial Arena Configuration)
-Plan: 5 of 6 in current phase
+Phase: 7 of 7 (Adaptive Susceptibility Measurement — Staircase/PSE)
+Plan: 2 of 6 in current phase
 Status: In progress
-Last activity: 2026-07-09 - Completed 06-04-PLAN.md (physics-trial disc-arena state machine)
+Last activity: 2026-07-14 - Completed 07-01-PLAN.md (pure staircase reducer, TDD) and 07-02-PLAN.md (additive CONFIG.STAIRCASE + CONFIG.DISC surface) — both Wave 1, executed concurrently
 
-Progress: [███████████████████░] 20/21 plans (95%)
+Progress: [████████████████░░░░] 22/27 plans (81%)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 20
-- Average duration: 6.5 min
-- Total execution time: ~2.30 hours
+- Total plans completed: 22
+- Average duration: 6.7 min
+- Total execution time: ~2.47 hours
 
 **By Phase:**
 
@@ -34,10 +34,11 @@ Progress: [███████████████████░] 20/21 p
 | 04-multi-object | 2/2 | 14 min | 7 min |
 | 05-feedback-bias-manipulation | 3/3 | 20 min | 6.7 min |
 | 06-radial-arena-config | 5/6 | 59 min | 11.8 min |
+| 07-adaptive-staircase | 2/6 | ~18 min | ~9 min |
 
 **Recent Trend:**
-- Last 6 plans: 6 min, 8 min, 7 min, 12 min, 12 min, 20 min
-- Trend: fast execution, small focused plans; 06-04 ran longer due to a concurrent-execution git race requiring investigation/documentation (see Roadmap Evolution)
+- Last 6 plans: 7 min, 12 min, 12 min, 20 min, ~9 min, ~9 min
+- Trend: fast execution, small focused plans; concurrent Phase 7 plan execution (07-01 and 07-02 both ran in this window) reintroduced the same shared-git-index race seen in Phase 6, again caught and corrected without data loss (see Roadmap Evolution)
 
 *Updated after each plan completion*
 
@@ -131,6 +132,12 @@ Recent decisions affecting current work:
 - Disc mode auto-starts (WAITING flips to ANIMATING on the very first animationLoop() call) since Long's paradigm has no click-to-launch step, unlike rect mode's click-on-Ball-A launch
 - Disc PREDICTING transition requires BOTH discExitCaptured AND go_cue_delay_ms elapsed since occlusion — if the moving ball hasn't exited yet, OCCLUDED is extended rather than firing an uninformed go-cue
 - Disc endTrial() schema omits rect-only PsychoPy-compat fields (PhysicsBlock.thisN, path_number, mode, true_endpoint_x/y) in favor of a clean disc-specific column set (predicted_exit_angle, ground_truth_exit_angle, relative_angle_alpha, mass_ratio_k, spawn_index, spawn_jitter, arena_mode)
+- CONFIG.DISC.blocks stays null by default — Phase 7 block-sequencing machinery (discrimination/estimation ordering) is entirely opt-in and does not run at all until a later plan reads it
+- CONFIG.STAIRCASE.seed (24680) intentionally decoupled from CONFIG.DISC.seed (12345) — own mulberry32 stream, enforced by a dedicated test assertion (anti-pattern guard against accidentally sharing rng streams across unrelated procedures)
+- CONFIG.STAIRCASE.condition_axes is a config-supplied array of trial field names (not a hardcoded {egress,N} pair) — toolbox mandate applied literally so later plans cannot bake in a fixed condition factorial
+- staircase.js's stepStaircase records the reversal offset as the PRE-step offsetDeg (matching disc-staircase-demo.html's respond() ordering exactly), not the post-step value
+- susceptibility() takes degrees at its API boundary (pseDeg/paDeg/pvDeg, matching the *_deg config convention) and converts to radians only internally for the wrap-safe atan2 idiom
+- signedDeltaRad in staircase.js reuses angular.js's existing wrapAngle(a-b) directly rather than adding a new signed-diff export — wrapAngle's atan2(sin,cos) idiom already produces the correct wrapped signed difference from a raw angle difference
 
 ### Pending Todos
 
@@ -151,13 +158,16 @@ Recent decisions affecting current work:
 - 2026-07-09: 06-03 complete — disc geometry + seeded trial generator (TDD). `jspsych/src/utils/disc-geometry.js` (spawnAngle/checkDiscExit/exitAngle/criticalAlpha/gaussianCdf/collisionProb/calibrateSigma) and `jspsych/src/utils/disc-trial-generator.js` (generateDiscTrials) built RED-then-GREEN, both GREEN on first implementation attempt. Mandatory Engine.step()-driven test proves the spawn-guard pattern (raw checkDiscExit true at spawn; guarded hasLeftSpawn&&checkDiscExit false until ball leaves spawn radius, then correctly fires on later legitimate exit). Mass-ratio-SIZE trap explicitly avoided and verified via PhysicsEntity reconstruction. 3 plans remain in Phase 6 (physics-trial disc-arena state machine, feedback circular-error scoring, experiment timeline wiring + UAT).
 - 2026-07-09: 06-05 complete — disc circular-error feedback (executed ahead of 06-04, which was still in progress concurrently). `feedback-trial.js` gained an `arena_mode === 'disc'` branch at the top of `trial()` (rim, ghost target, crosshair, chord-line rendering; scoring via `angularError` -> arc-length distance; degree-based error readout; disc-specific `finishTrial` schema) and an exported `createDiscFeedbackTrial` builder using wrap-safe `angleLerp` bias interpolation. Rect Euclidean path and `createFeedbackTrial` verified byte-for-byte unchanged (zero deleted lines across both task commits). Git-hygiene note: a concurrent-execution race briefly swept 06-04's staged, uncommitted `physics-trial.js` changes into a 06-05 commit; caught immediately via `git show --stat`, corrected with `git reset --soft` + selective unstage, and re-committed cleanly — no code was lost or altered, see 06-05-SUMMARY.md Deviations section. 1 plan remains fully unstarted in Phase 6 (06-06, timeline wiring + UAT); 06-04 (physics-trial disc-arena state machine) remains in progress.
 - 2026-07-09: 06-04 complete — physics-trial disc-arena state machine. New `jspsych/src/plugins/disc-arena.js` sibling module (buildDiscEntities/renderDisc/clickToExitAngle/isClickInResponseZone) plus a complete `arena_mode === 'disc'` code path added to `physics-trial.js`: PHASE enum gains OCCLUDED; live-entity construction (no Boundary, no mass override — center-ball mass ratio derives from sqrt(k)-scaled diameter); animation loop auto-starts, steps Engine.step() every frame through ANIMATING/OCCLUDED, and only trusts checkDiscExit once the moving ball has left the spawn radius (hasLeftSpawn guard — verified via a standalone Node smoke test, 12/12 generated trials captured a valid exit, spawn-guard never fired on frame 1); red->green go-cue (rimGo) gates rim-click acceptance to PREDICTING only; endTrial emits the disc schema (predicted_exit_angle, ground_truth_exit_angle, relative_angle_alpha, mass_ratio_k, spawn_index, spawn_jitter, arena_mode) with NO circular_error (feedback-trial.js/06-05 is its sole owner) — confirmed field names match what createDiscFeedbackTrial (06-05) expects. Rect mode confirmed byte-for-byte unchanged at every juncture (diff-reviewed). Git-hygiene note (same concurrent-execution race as 06-05, other side of it): 06-05's commit momentarily swept up my staged Task-2a changes, then self-corrected via reset+unstage; my subsequent Task-2b commit (`f999741`) ended up containing both Task 2a and 2b's work in one commit instead of two — content verified complete and correct via `git show`, `node --check`, and `node tests/validate-engine.js` (ALL PASS). Only 06-06 (timeline wiring + UAT) remains in Phase 6.
+- 2026-07-13: Phase 7 added — Adaptive Susceptibility Measurement (Staircase/PSE). Goal: add a discrete reference-discrimination response mode to disc trials (short inward radial-tick marker, binary CW/CCW judgment) plus an adaptive-staircase/constant-stimuli procedure to locate a per-condition point of subjective equality (PSE) — the principled susceptibility index `(PSE-PA)/(PV-PA)` between the physics-aligned and physics-violating exit angles. Core import: Gu et al. (2025, Neuron) discrimination-then-estimation paradigm. Explicit toolbox mandate (user): everything (response mode, procedure choice, condition factorial, block order, trial counts) must be a CONFIG value, no hardcoded literals downstream. Strictly additive/config-gated like Phase 6; discrimination and estimation trials are separate blocks, never same-trial (LOCKED). 6 plans authored (07-01 staircase reducer utils through 07-06 verification); planning began before Phase 6's final plan (06-06) was executed, so both phases are concurrently active.
+- 2026-07-14: 07-01 complete — pure staircase reducer (TDD). `jspsych/src/utils/staircase.js` (initStaircase/stepStaircase/pseBracket/susceptibility/isConverged) built RED-then-GREEN, ported verbatim from the approved `disc-staircase-demo.html` prototype's respond()/pseEstimate() logic. Pure/config-injectable (no CONFIG import), reversal recorded as pre-step offset matching the prototype exactly, susceptibility() wrap-safe via signed wrapAngle(a-b) on both numerator and denominator so it's correct across the +/-180deg boundary. 18 passing cases in `tests/staircase.test.mjs`.
+- 2026-07-14: 07-02 complete — additive CONFIG.STAIRCASE + CONFIG.DISC config surface. `jspsych/src/config.js` gained `response_mode`/`blocks`/`reference`/`occlusion_trigger`/`visible_post_collision_frames_levels` inside CONFIG.DISC (all inert at default) and a new top-level `CONFIG.STAIRCASE` block (method/rule/step/reversal params, `constant_offsets_deg`, `condition_axes`, `response_keys`, `interleave`, its own `seed`). Additions-only diff verified (64 insertions, 0 deletions); `tests/config-staircase.test.mjs` locks the inert-default + separate-rng-stream invariants (9 passing assertions); full suite 115/115 green. Git-hygiene note: the same concurrent-execution git race documented in 06-04/06-05 recurred — another agent's `tests/staircase.test.mjs` (07-01) was momentarily swept into this plan's Task 1 commit because it was staged in the shared index at commit time; caught via `git show --stat`, corrected with `git reset --soft` + selective `git restore --staged`, and recommitted cleanly (verified 1 file, 64 insertions) — no code lost or altered, see 07-02-SUMMARY.md Deviations section. 4 plans remain in Phase 7 (discrimination trial generator/reference rendering, physics-trial/experiment wiring, verification); 06-06 (Phase 6's last plan) also remains outstanding.
 
 ### Blockers/Concerns
 
-None. Phase 5 implementation is feature-complete; 05-VERIFICATION.md scenarios are now exercisable end-to-end. One acknowledged concern: feedback finishTrial data-schema break — any post-hoc analysis script keyed on the old `endpoint_mode` or `error_distance` columns will need to be updated to read `reward_target`, `displayed_distance`, `scoring_distance`. Phase 3 outputs unaffected. Phase 6 Plan 01 introduced no new blockers — config/survey foundation is additive and self-contained. Phase 6 Plan 02 introduced no new blockers; one environment quirk noted (test-runner directory-arg invocation) — see 06-02-SUMMARY.md. Phase 6 Plan 03 introduced no new blockers; the same environment quirk reconfirmed unrelated to this plan's files (see 06-03-SUMMARY.md). Phase 6 Plan 04/05 introduced no code blockers; the `predicted_exit_angle`/`ground_truth_exit_angle` field-name contract between 06-04's physics-trial `finishTrial` and 06-05's `createDiscFeedbackTrial` has been cross-checked and matches. Only remaining Phase 6 work is 06-06 (timeline wiring + UAT), which should also double-check the still-untuned `CONFIG.DISC.occlusion_ms`/`go_cue_delay_ms` placeholders (1000ms each) during manual verification.
+None blocking. Phase 5 implementation is feature-complete; 05-VERIFICATION.md scenarios are now exercisable end-to-end. One acknowledged concern: feedback finishTrial data-schema break — any post-hoc analysis script keyed on the old `endpoint_mode` or `error_distance` columns will need to be updated to read `reward_target`, `displayed_distance`, `scoring_distance`. Phase 3 outputs unaffected. Phase 6 Plans 01-05 introduced no code blockers (see prior entries for per-plan detail); 06-06 (timeline wiring + UAT) remains outstanding and should double-check the still-untuned `CONFIG.DISC.occlusion_ms`/`go_cue_delay_ms` placeholders (1000ms each) during manual verification. Phase 7 Plans 01-02 introduced no code blockers; the concurrent-execution git-index race (same class as Phase 6's) recurred twice more (07-01 vs 07-02) and was corrected both times without data loss — future Phase 7 executors should expect this if plans continue to run concurrently and should follow the established `git reset --soft` + selective-unstage correction pattern. CONFIG.STAIRCASE and the new CONFIG.DISC keys are declared but have NO consuming code yet — Plans 03-06 must wire the reference-marker rendering, discrimination trial generator, and physics-trial/experiment integration before any of this surface is reachable at runtime.
 
 ## Session Continuity
 
-Last session: 2026-07-09
-Stopped at: Completed 06-04-PLAN.md (Phase 6 physics-trial disc-arena state machine). 06-06 (timeline wiring + UAT) is the only plan remaining in Phase 6.
+Last session: 2026-07-14
+Stopped at: Completed 07-01-PLAN.md (pure staircase reducer, TDD) and 07-02-PLAN.md (Phase 7 additive CONFIG.STAIRCASE + CONFIG.DISC surface) — both Wave 1, executed concurrently. 4 plans remain in Phase 7 (03-06); 06-06 (Phase 6 timeline wiring + UAT) also remains outstanding.
 Resume file: None
