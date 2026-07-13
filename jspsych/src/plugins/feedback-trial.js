@@ -290,11 +290,19 @@ class FeedbackTrialPlugin {
       ctx.restore();
 
       // ── Keypress handler ─────────────────────────────────────────────────────
+      // Data row is a superset of the rect feedback schema: the xy rim-point
+      // columns (catch_x/y, feedback/pv/pa_endpoint_x/y) and the arc-length
+      // displayed_distance/scoring_distance let the sports_perception tidy
+      // pipeline and bias-manipulation check consume disc rows unchanged,
+      // while the *_angle/*_error columns carry the native circular metrics.
+      const pvPoint = rimPoint(trial.pv_exit_angle);
+      const paPoint = rimPoint(trial.pa_exit_angle);
       function onDiscKeyDown() {
         document.removeEventListener('keydown', onDiscKeyDown);
         jsPsychRef.finishTrial({
           trial_part:              'feedback',
           trial_index:             trial.trial_index,
+          task_trial:              trial.trial_index,
           arena_mode:              'disc',
           predicted_exit_angle:    trial.predicted_exit_angle,
           ground_truth_exit_angle: trial.pv_exit_angle,
@@ -302,6 +310,23 @@ class FeedbackTrialPlugin {
           feedback_exit_angle:     trial.feedback_exit_angle,
           circular_error:          displayedAngErr,
           scoring_circular_error:  scoringAngErr,
+          // Signed errors (radians, wrap-safe): positive = clicked
+          // counter-clockwise of the target angle.
+          signed_circular_error:   wrapAngle(trial.predicted_exit_angle - trial.feedback_exit_angle),
+          signed_scoring_error:    wrapAngle(trial.predicted_exit_angle - scoringAngle),
+          // Arc-length distances (height units) — same scale rect distances
+          // use, so scoring.py::points_from_error_distance applies directly.
+          displayed_distance:      dp.arena_radius * displayedAngErr,
+          scoring_distance:        arcLenDistance,
+          // xy rim points (norm/height units), rect-schema column names.
+          catch_x:                 predictedPoint.x,
+          catch_y:                 predictedPoint.y,
+          feedback_endpoint_x:     feedbackPoint.x,
+          feedback_endpoint_y:     feedbackPoint.y,
+          pv_endpoint_x:           pvPoint.x,
+          pv_endpoint_y:           pvPoint.y,
+          pa_endpoint_x:           paPoint.x,
+          pa_endpoint_y:           paPoint.y,
           reward_target:           CONFIG.FEEDBACK.reward_target,
           feedback_bias:           trial.feedback_bias,
           points_earned:           points,
@@ -663,16 +688,25 @@ export function createDiscFeedbackTrial(trialIndex, biasOverride, discParams, js
   const predictedAngle = () => lastPhysicsRow()?.predicted_exit_angle ?? 0;
   const pvAngle = () => lastPhysicsRow()?.ground_truth_exit_angle ?? 0;
 
-  // ── PA exit angle: no separate PA disc source in the MVP, falls back to PV
-  // (bias collapses to PV) unless discParams supplies a numeric override ────
+  // ── PA exit angle resolution (three-step fallback) ────────────────────────
+  //   1. numeric discParams.pa_exit_angle override (tests / explicit callers)
+  //   2. the physics row's pa_exit_angle — the egress-0 shadow-sim exit that
+  //      disc-trial-generator.js precomputes per trial (the live PA source)
+  //   3. PV (bias collapses, identical to pre-manipulation behaviour)
   const paIsProvided = discParams && typeof discParams.pa_exit_angle === 'number';
-  const paAngle = paIsProvided ? discParams.pa_exit_angle : pvAngle; // pvAngle is lazy
+  const paFromRow = () => {
+    const pa = lastPhysicsRow()?.pa_exit_angle;
+    return (typeof pa === 'number' && Number.isFinite(pa)) ? pa : null;
+  };
+  const paAngle = paIsProvided
+    ? discParams.pa_exit_angle
+    : () => paFromRow() ?? pvAngle();
 
   // ── Wrap-safe bias interpolation: feedback_exit_angle = angleLerp(pv, pa, bias) ─
   // WRAP TRAP: must use angleLerp (wrap-safe), never `pv + bias*(pa-pv)`.
   const feedbackAngle = () => {
     const pv = pvAngle();
-    const pa = paIsProvided ? paAngle : pv; // PA falls back to the same PV read
+    const pa = paIsProvided ? paAngle : (paFromRow() ?? pv);
     return angleLerp(pv, pa, bias);
   };
 

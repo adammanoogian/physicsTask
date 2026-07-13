@@ -72,6 +72,10 @@ const jsPsych = initJsPsych({
   },
 });
 
+// Expose the running instance for headless test drivers (window.jsPsych is
+// the library namespace, so a distinct name is required).
+window.__jsPsychInstance = jsPsych;
+
 // ─── Capture URL parameters (Prolific / SONA) ────────────────────────────────
 jsPsych.data.addProperties({
   PROLIFIC_PID: jsPsych.data.getURLVariable('PROLIFIC_PID'),
@@ -335,6 +339,13 @@ async function buildTimeline() {
 
     const discTrials = generateDiscTrials(CONFIG.DISC.num_trials, CONFIG.DISC.seed, discConfig);
 
+    // ── Runtime bias randomization (per participant) — disc parity with the
+    // rect branch: one stratified draw per feedback trial when enabled,
+    // otherwise every trial uses the configured default bias.
+    const discRuntimeBias = (CONFIG.FEEDBACK.enabled && CONFIG.FEEDBACK.bias_randomize)
+      ? sampleFeedbackBias(discTrials.length, CONFIG.FEEDBACK.bias_range)
+      : null;
+
     // Show score overlay when disc trials begin (zero-duration trial).
     if (CONFIG.FEEDBACK.enabled && CONFIG.FEEDBACK.show_score) {
       timeline.push({
@@ -381,7 +392,7 @@ async function buildTimeline() {
       if (CONFIG.FEEDBACK.enabled) {
         timeline.push(createDiscFeedbackTrial(
           i,
-          CONFIG.FEEDBACK.default_bias,
+          discRuntimeBias ? discRuntimeBias[i] : CONFIG.FEEDBACK.default_bias,
           discFeedbackGeometry,
           jsPsych,
         ));

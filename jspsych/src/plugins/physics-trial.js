@@ -202,6 +202,10 @@ class PhysicsTrialPlugin {
     let discExitCaptured  = false; // latched true once ground_truth_exit_angle is captured
     let groundTruthExitAngle = null;
     let rimGo             = false; // red (false) -> green (true) go-cue state
+    // Event timestamps (performance.now()) for RT/latency metrics.
+    let discGoCueTime     = null;  // rim turned green (clicks accepted)
+    let discCollisionTime = null;  // one-shot collision resolved
+    let discExitTime      = null;  // ground-truth exit captured
     // One-shot collision latch (disc-physics.js): Engine-internal resolution
     // for the movingBall/centerBall pair is disabled via passthroughPairs and
     // the elastic exchange is applied exactly once — prevents the slow-speed
@@ -418,6 +422,15 @@ class PhysicsTrialPlugin {
       if (trial.arena_mode === 'disc') {
         // Disc schema (Phase 6). circular_error is NOT computed/emitted here —
         // feedback-trial.js (Plan 05) is its sole owner.
+        //
+        // Rim-point xy columns (catch_x/y, true_endpoint_x/y) mirror the rect
+        // schema so the sports_perception tidy pipeline (build_tidy_trials,
+        // true_error_distance, points_true) consumes disc data unchanged.
+        const rimX = (angle) =>
+          angle === null ? null : discParams.center.x + discParams.arena_radius * Math.cos(angle);
+        const rimY = (angle) =>
+          angle === null ? null : discParams.center.y + discParams.arena_radius * Math.sin(angle);
+        const nowMs = performance.now();
         trialData = {
           'mouse.x':            JSON.stringify(mouseData.x),
           'mouse.y':            JSON.stringify(mouseData.y),
@@ -429,15 +442,36 @@ class PhysicsTrialPlugin {
           trial_index:              trial.trial_index,
           // jsPsych OVERWRITES `trial_index` with its own global trial counter
           // when writing data — disc_trial_index is the reliable per-block key
-          // for joining feedback/analysis to this trial.
+          // for joining feedback/analysis to this trial. task_trial is the
+          // same value under the sports_perception pipeline's join-key name.
           disc_trial_index:         trial.trial_index,
+          task_trial:               trial.trial_index,
           predicted_exit_angle:     predictedExitAngle,
           ground_truth_exit_angle:  groundTruthExitAngle,
+          pa_exit_angle:            discParams.pa_exit_angle ?? null,
+          // Precomputed shadow-sim exit for the displayed run — should agree
+          // with the live-captured ground_truth_exit_angle (cross-check column).
+          pv_exit_angle_precomputed: discParams.pv_exit_angle ?? null,
+          // Participant's rim click / ground-truth exit as xy rim points
+          // (norm/height units) — the rect-schema names the analysis expects.
+          catch_x:                  predictionNormX,
+          catch_y:                  predictionNormY,
+          true_endpoint_x:          rimX(groundTruthExitAngle),
+          true_endpoint_y:          rimY(groundTruthExitAngle),
           relative_angle_alpha:     discParams.relative_angle_alpha,
           mass_ratio_k:             discParams.mass_ratio_k,
+          egress_deg:               discParams.egress_deg ?? 0,
+          will_collide:             discParams.will_collide ?? null,
           spawn_index:              discParams.spawn_index,
           spawn_jitter:             discParams.spawn_jitter,
           collision_occurred:       discCollisionState.collided,
+          arena_radius:             discParams.arena_radius,
+          // Event latencies in ms from trial start; choice_rt is go-cue -> click.
+          collision_ms:             discCollisionTime === null ? null : discCollisionTime - startTime,
+          exit_capture_ms:          discExitTime === null ? null : discExitTime - startTime,
+          go_cue_ms:                discGoCueTime === null ? null : discGoCueTime - startTime,
+          choice_rt:                discGoCueTime === null ? null : nowMs - discGoCueTime,
+          mode:                     'live',
           arena_mode:               'disc',
         };
       } else {
@@ -528,7 +562,11 @@ class PhysicsTrialPlugin {
           // Step every frame regardless of occlusion, so the exit can still
           // be captured while the balls are hidden. stepDiscFrame (not raw
           // Engine.step) applies the one-shot collision resolution.
+          const collidedBeforeStep = discCollisionState.collided;
           stepDiscFrame(liveEntities, discCollisionState);
+          if (!collidedBeforeStep && discCollisionState.collided) {
+            discCollisionTime = performance.now();
+          }
           axNorm = liveEntities[0].x - 0.5;
           ayNorm = liveEntities[0].y - 0.5;
           bxNorm = liveEntities[1].x - 0.5;
@@ -551,6 +589,7 @@ class PhysicsTrialPlugin {
           ) {
             groundTruthExitAngle = exitAngle(liveEntities[0].x, liveEntities[0].y, centerEngineX, centerEngineY);
             discExitCaptured = true;
+            discExitTime = performance.now();
           }
 
           if (phase === PHASE.ANIMATING && (performance.now() - discAnimStartTime) >= CONFIG.DISC.occlusion_ms) {
@@ -565,6 +604,7 @@ class PhysicsTrialPlugin {
             // configured delay has elapsed since occlusion began.
             if (discExitCaptured && (performance.now() - discOcclusionTime) >= CONFIG.DISC.go_cue_delay_ms) {
               rimGo = true;
+              discGoCueTime = performance.now();
               phase = PHASE.PREDICTING;
             }
           }
@@ -781,6 +821,9 @@ export function createConfidenceSlider(trialIndex) {
     data: {
       trial_part:  'post_trial',
       trial_index: trialIndex,
+      // sports_perception pipeline join key (its tidy build joins slider rows
+      // to physics rows on task_trial).
+      task_trial:  trialIndex,
     },
     on_finish(data) {
       // Rescale 0-1000 → 1-5 for PsychoPy compatibility, and ms → seconds
