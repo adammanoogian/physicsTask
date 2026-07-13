@@ -36,10 +36,21 @@ feedback_exit_angle = angleLerp(PV, PA, bias)     // wrap-safe
   trial with the struck ball's egress forced to 0
   (`disc-physics.js::simulateDiscTrial`), run at generation time in
   `disc-trial-generator.js`. PA == PV when egress is 0.
-- **bias** — per-trial. Sources, highest priority first: runtime stratified
-  randomization (`CONFIG.FEEDBACK.bias_randomize` + `bias_range`, same
-  `sampleFeedbackBias` sampler as rect / `sports_perception.simulation`),
-  else `CONFIG.FEEDBACK.default_bias`.
+- **bias** — per-trial. Sources, highest priority first:
+  1. `CONFIG.FEEDBACK.bias_levels` — DESIGNED levels drawn via shuffled
+     cycles (each consecutive block of `levels.length` trials contains every
+     level exactly once);
+  2. `CONFIG.FEEDBACK.bias_randomize` + `bias_range` — stratified draws
+     (same `sampleFeedbackBias` sampler as rect / `sports_perception.simulation`);
+  3. `CONFIG.FEEDBACK.default_bias`.
+  Both runtime channels draw from one seeded rng: numeric
+  `CONFIG.FEEDBACK.bias_seed` = identical assignment for every participant
+  (pseudorandomized shared sequence); `null` = fresh per-participant seed.
+  Either way every data row carries `feedback_bias_seed` +
+  `feedback_bias_source` and each feedback trial logs its resolved
+  `feedback_bias`, so the ground-truth assignment is always recoverable.
+  The same resolver drives the rect branch (there, a null resolution falls
+  back to `trial_metadata.csv:feedback_bias` before `default_bias`).
 - **reward_target** (`displayed` | `pv` | `pa`) — dispatches which angle the
   score/streak is computed against, identical semantics to rect.
 
@@ -80,6 +91,13 @@ main balls' trajectories. With `collision_enabled: false` (default) they pass
 through the task balls — pure visual load, PV/PA sims unaffected. With
 `true`, edge-triggered elastic collisions apply and the PV/PA shadow sims
 include the distractors so the feedback angles stay exact.
+
+`collision_levels` (default null) makes collision a PER-TRIAL condition
+(rect `trial_metadata.distractor_collision` parity): a shuffled boolean
+cycle, e.g. `[false, false, true]` for collision on 1/3 of trials,
+overriding `collision_enabled`. The cycle is consumed even when distractors
+are disabled, so toggling `enabled` never shifts the main rng stream. The
+drawn value is logged per trial as `distractor_collision_enabled`.
 
 ## Instructions
 

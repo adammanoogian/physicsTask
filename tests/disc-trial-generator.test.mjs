@@ -540,4 +540,52 @@ describe('condition parameterization (alpha levels, overlap, temporal, mass)', (
       assert.deepEqual(b[i].entity_config.movingBall, a[i].entity_config.movingBall);
     }
   });
+
+  it('distractor collision_levels cycles the per-trial collision condition', () => {
+    const trials = generateDiscTrials(6, 12345, {
+      ...COLLIDE_CFG,
+      distractors: {
+        enabled: true,
+        count: 2,
+        diameter: 0.06,
+        speed: 0.01,
+        collision_enabled: false, // overridden by the levels cycle
+        collision_levels: [false, true],
+        seed_base: 777,
+      },
+    });
+    for (const t of trials) {
+      assert.equal(t.num_distractors, 2);
+      assert.equal(typeof t.distractor_collision_enabled, 'boolean');
+    }
+    // Full coverage per cycle of 2: each consecutive pair has one of each.
+    for (let start = 0; start + 2 <= trials.length; start += 2) {
+      const pair = trials.slice(start, start + 2).map((t) => t.distractor_collision_enabled);
+      assert.deepEqual(pair.slice().sort(), [false, true]);
+    }
+  });
+
+  it('collision_levels draws survive distractors.enabled=false (rng stream stable)', () => {
+    // The cycle is consumed whether or not distractors are on, so toggling
+    // enabled must not shift the main-trial rng stream. All-false levels keep
+    // the shadow sims equivalent (passthrough distractors cannot touch the
+    // task balls), isolating the cycle-consumption property; a true level
+    // would legitimately change alpha resampling via the colliding sims.
+    const base = {
+      count: 2, diameter: 0.06, speed: 0.01,
+      collision_enabled: false, collision_levels: [false, false, false], seed_base: 777,
+    };
+    const off = generateDiscTrials(6, 12345, {
+      ...COLLIDE_CFG, distractors: { ...base, enabled: false },
+    });
+    const on = generateDiscTrials(6, 12345, {
+      ...COLLIDE_CFG, distractors: { ...base, enabled: true },
+    });
+    for (let i = 0; i < off.length; i++) {
+      assert.equal(off[i].num_distractors, 0);
+      assert.equal(off[i].distractor_collision_enabled, false);
+      assert.equal(on[i].spawn_index, off[i].spawn_index);
+      assert.equal(on[i].spawn_jitter, off[i].spawn_jitter);
+    }
+  });
 });

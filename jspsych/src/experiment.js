@@ -36,7 +36,7 @@ import { loadAllTrialData, loadFullPaths, extractTrueEndpoints } from './utils/c
 import PhysicsTrialPlugin, { createConfidenceSlider } from './plugins/physics-trial.js';
 import FeedbackTrialPlugin, { createFeedbackTrial, createDiscFeedbackTrial } from './plugins/feedback-trial.js';
 import { initScoreOverlay, hideScore, showScore, getTotal, getTrialCount } from './utils/score-tracker.js';
-import { sampleFeedbackBias } from './utils/bias-sampler.js';
+import { sampleFeedbackBias, sampleBiasLevels, makeSeededRng } from './utils/bias-sampler.js';
 import { generateDistractors } from './utils/distractor-generator.js';
 import { buildEntityConfig } from './utils/initial-conditions.js';
 import { generateDiscTrials } from './utils/disc-trial-generator.js';
@@ -138,6 +138,39 @@ async function buildTimeline() {
   // ── Initialise score overlay (hidden at first — shown when main trials start) ─
   if (CONFIG.FEEDBACK.enabled && CONFIG.FEEDBACK.show_score) {
     initScoreOverlay(false); // create hidden — will show when trials start
+  }
+
+  // ── Per-trial feedback-bias assignment (shared by both arena branches) ──
+  // Source priority: bias_levels (designed shuffled cycles) > bias_randomize
+  // (stratified draws) > null (call sites fall back to per-trial metadata /
+  // default_bias). All draws come from ONE seeded rng: a numeric
+  // CONFIG.FEEDBACK.bias_seed gives every participant the identical
+  // sequence; null draws a fresh per-participant seed. Either way the seed
+  // and source are stamped on every data row (feedback_bias_seed /
+  // feedback_bias_source) and each feedback trial logs its resolved
+  // feedback_bias — the ground-truth assignment is always recoverable.
+  function resolveRuntimeBias(nTrials) {
+    if (!CONFIG.FEEDBACK.enabled || nTrials <= 0) return null;
+    const levels = CONFIG.FEEDBACK.bias_levels;
+    const useLevels = Array.isArray(levels) && levels.length > 0;
+    if (!useLevels && !CONFIG.FEEDBACK.bias_randomize) return null;
+    if (useLevels && CONFIG.FEEDBACK.bias_randomize) {
+      console.warn(
+        'CONFIG.FEEDBACK: bias_levels and bias_randomize are both set — bias_levels takes precedence.'
+      );
+    }
+    const seed = (typeof CONFIG.FEEDBACK.bias_seed === 'number')
+      ? CONFIG.FEEDBACK.bias_seed
+      : Math.floor(Math.random() * 4294967296);
+    const rng = makeSeededRng(seed);
+    const values = useLevels
+      ? sampleBiasLevels(nTrials, levels, rng)
+      : sampleFeedbackBias(nTrials, CONFIG.FEEDBACK.bias_range, rng);
+    jsPsych.data.addProperties({
+      feedback_bias_seed: seed,
+      feedback_bias_source: useLevels ? 'levels' : 'stratified',
+    });
+    return values;
   }
 
   const timeline = [];
@@ -349,12 +382,9 @@ async function buildTimeline() {
 
     const discTrials = generateDiscTrials(CONFIG.DISC.num_trials, CONFIG.DISC.seed, discConfig);
 
-    // ── Runtime bias randomization (per participant) — disc parity with the
-    // rect branch: one stratified draw per feedback trial when enabled,
-    // otherwise every trial uses the configured default bias.
-    const discRuntimeBias = (CONFIG.FEEDBACK.enabled && CONFIG.FEEDBACK.bias_randomize)
-      ? sampleFeedbackBias(discTrials.length, CONFIG.FEEDBACK.bias_range)
-      : null;
+    // ── Per-trial bias (designed levels or stratified randomization) ──────
+    // Seeded + logged via resolveRuntimeBias; null falls back to default_bias.
+    const discRuntimeBias = resolveRuntimeBias(discTrials.length);
 
     // Slim geometry object shared by every disc feedback trial (rim/ghost
     // rendering only needs center + arena_radius + the moving ball's size).
@@ -536,11 +566,10 @@ async function buildTimeline() {
       });
     }
 
-    // ── Runtime bias randomization (per participant) ──────────────────────
-    // One stratified draw per feedback trial; overrides metadata bias.
-    const runtimeBias = (CONFIG.FEEDBACK.enabled && CONFIG.FEEDBACK.bias_randomize)
-      ? sampleFeedbackBias(testTrials.length, CONFIG.FEEDBACK.bias_range)
-      : null;
+    // ── Per-trial bias (designed levels or stratified randomization) ──────
+    // Seeded + logged via resolveRuntimeBias; overrides metadata bias. Null
+    // falls back to metadata[i].feedbackBias, then default_bias.
+    const runtimeBias = resolveRuntimeBias(testTrials.length);
 
     let testTrialNum = 0;
     for (const i of testTrials) {

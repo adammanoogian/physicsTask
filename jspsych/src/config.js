@@ -108,6 +108,26 @@ export const CONFIG = {
     bias_range: [0, 0.25],
     bias_sampling: 'stratified',
 
+    // ── Designed per-trial bias levels ───────────────────────────────────
+    // When set (non-empty array), each feedback trial draws its bias from a
+    // SHUFFLED CYCLE of these exact values (full coverage per cycle) — the
+    // designed alternative to bias_randomize's stratified draws. Takes
+    // precedence over bias_randomize (console warning if both are set) and
+    // over trial_metadata.csv:feedback_bias. Works in both arena modes.
+    bias_levels: null, // e.g. [0, 0.125, 0.25]
+
+    // ── Bias reproducibility ─────────────────────────────────────────────
+    // Seed for the bias assignment order (applies to BOTH bias_levels and
+    // bias_randomize draws):
+    //   null     = fresh random seed per participant (each gets their own
+    //              assignment; the seed used is still logged on every data
+    //              row as feedback_bias_seed, so any run is reconstructable)
+    //   a number = fixed pseudorandom sequence — every participant sees the
+    //              identical per-trial bias assignment.
+    // Ground truth is always recoverable: feedback_bias is logged per trial
+    // regardless of source.
+    bias_seed: null,
+
     // ── Phase 5 reward target ────────────────────────────────────────────
     // Which endpoint distance is rewarded by score + streak.
     // 'displayed' = score against the bias-interpolated ghost ball (Phase 3 behaviour)
@@ -231,6 +251,12 @@ export const CONFIG = {
       diameter: 0.06, // same as task balls for now (matches equal-size choice)
       speed: 0.01, // engine units/frame, same scale as ball_speed
       collision_enabled: false,
+      // Per-trial collision condition (rect trial_metadata.distractor_collision
+      // parity): a shuffled cycle of booleans, e.g. [false, false, true] for
+      // collision on 1/3 of trials. null = collision_enabled applies to every
+      // trial. The drawn value is logged per trial as
+      // distractor_collision_enabled, and the PV/PA shadow sims honour it.
+      collision_levels: null,
       seed_base: 777,
     },
   },

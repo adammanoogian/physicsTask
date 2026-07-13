@@ -230,6 +230,14 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     ? makeCycle(massLevels)
     : null;
   const nextSpeedFactor = makeCycle(speedLevels);
+  // Per-trial distractor-collision condition (rect metadata
+  // distractor_collision parity). Drawn every trial once configured — even
+  // when distractors are disabled — so toggling distractors.enabled never
+  // shifts the main rng stream.
+  const nextDistractorCollision =
+    distractorCfg && Array.isArray(distractorCfg.collision_levels) && distractorCfg.collision_levels.length > 0
+      ? makeCycle(distractorCfg.collision_levels)
+      : null;
   const nextAlphaLevelRad = Array.isArray(alphaLevelsDeg) && alphaLevelsDeg.length > 0
     ? makeCycle(alphaLevelsDeg.map((d) => (d * Math.PI) / 180))
     : null;
@@ -265,7 +273,10 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     // main trial rng sequence above. Built once per trial — alpha resampling
     // below reuses the same layout.
     const distractorsEnabled = !!(distractorCfg && distractorCfg.enabled && distractorCfg.count > 0);
-    const distractorCollisionEnabled = distractorsEnabled && !!distractorCfg.collision_enabled;
+    const collisionThisTrial = nextDistractorCollision
+      ? !!nextDistractorCollision()
+      : !!(distractorCfg && distractorCfg.collision_enabled);
+    const distractorCollisionEnabled = distractorsEnabled && collisionThisTrial;
     const distractorConfigs = distractorsEnabled
       ? generateDiscDistractors(
           distractorCfg.count,
