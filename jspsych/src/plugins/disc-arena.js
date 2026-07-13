@@ -133,6 +133,73 @@ export function renderDisc(ctx, cw, ch, discParams, state) {
 }
 
 /**
+ * Compute the two pixel-space endpoints of a short inward radial reference
+ * tick at angle phi (Phase 7 discrimination response mode). ALL geometry is
+ * built in NORM (y-up) space FIRST — mirroring physics-trial.js's
+ * rimX/rimY convention (`nx = center.x + r*cos(phi)`, `ny = center.y +
+ * r*sin(phi)`) — and each endpoint is converted with exactly ONE
+ * normToPixel call (checker B1). This is required so phi agrees with
+ * pv_exit_angle/pa_exit_angle/exitAngle/spawnAngle: computing pixel-space
+ * `cy + r*sin(phi)` directly would be vertically mirrored by normToPixel's
+ * y-flip convention (`py = (0.5 - normY) * canvasHeight`) relative to every
+ * other angle in the system.
+ *
+ * @param {object} discParams - { center: {x, y}, arena_radius, ... } (norm/height units)
+ * @param {number} phi - marker angle in radians
+ * @param {number} tickLen - tick length, norm/height units (inward from the rim)
+ * @param {number} cw - canvas width, pixels
+ * @param {number} ch - canvas height, pixels
+ * @returns {{ outer: {px: number, py: number}, inner: {px: number, py: number} }}
+ */
+export function referenceTickEndpoints(discParams, phi, tickLen, cw, ch) {
+  const { center, arena_radius } = discParams;
+  const cosPhi = Math.cos(phi);
+  const sinPhi = Math.sin(phi);
+  const outerNorm = {
+    x: center.x + arena_radius * cosPhi,
+    y: center.y + arena_radius * sinPhi,
+  };
+  const innerNorm = {
+    x: center.x + (arena_radius - tickLen) * cosPhi,
+    y: center.y + (arena_radius - tickLen) * sinPhi,
+  };
+  const outer = normToPixel(outerNorm.x, outerNorm.y, cw, ch);
+  const inner = normToPixel(innerNorm.x, innerNorm.y, cw, ch);
+  return { outer, inner };
+}
+
+/**
+ * Draw a SHORT inward radial reference tick at angle phi (Phase 7
+ * discrimination response mode) — a spot on the circumference, never a
+ * full chord/diameter across the arena and never a thick arc riding the
+ * rim. Port of disc-staircase-demo.html's drawRimBar(), re-expressed in
+ * norm-unit-then-normToPixel code (checker B1 — see referenceTickEndpoints).
+ *
+ * Additive-only: this is a NEW export, not called by renderDisc or any
+ * existing estimation-mode path.
+ *
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} cw - canvas width, pixels
+ * @param {number} ch - canvas height, pixels
+ * @param {object} discParams - { center: {x, y}, arena_radius, ... } (norm/height units)
+ * @param {number} phi - marker angle in radians
+ * @param {number} tickLen - tick length, norm/height units
+ * @param {string} color - stroke color
+ */
+export function renderReferenceTick(ctx, cw, ch, discParams, phi, tickLen, color) {
+  if (phi == null || isNaN(phi)) return;
+  const { outer, inner } = referenceTickEndpoints(discParams, phi, tickLen, cw, ch);
+  ctx.beginPath();
+  ctx.moveTo(outer.px, outer.py);
+  ctx.lineTo(inner.px, inner.py);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+}
+
+/**
  * Convert a click position (norm/height units) to a predicted exit angle via
  * atan2, relative to the arena centre.
  *
