@@ -38,6 +38,27 @@ CONFIG.FEEDBACK.bias_randomize = true;    // stratified per-participant bias
 CONFIG.FEEDBACK.bias_range = [0, 0.25];
 ```
 
+## Multi-object distractors (Phase 4 port)
+
+`CONFIG.DISC.distractors` (`enabled`, `count`, `diameter`, `speed`,
+`collision_enabled`, `seed_base`; additionally gated by
+`CONFIG.MULTI_OBJECT.enabled`): grey task-irrelevant balls drifting inside
+the arena, reflecting off the rim (the disc analogue of rect's Boundary
+walls). Seeded per trial (`seed_base + trial index`) from a rng stream
+separate from the trial generator, so toggling distractors never changes the
+main balls' trajectories. With `collision_enabled: false` (default) they pass
+through the task balls — pure visual load, PV/PA sims unaffected. With
+`true`, edge-triggered elastic collisions apply and the PV/PA shadow sims
+include the distractors so the feedback angles stay exact.
+
+## Instructions
+
+`CONFIG.DISC.show_instructions` (default true) prepends the disc instruction
+loop: instructions (softcoded ball-color names, distractor note when
+enabled) → example trial (flagged `is_example`) → feedback → confidence
+slider → continue/retry gate ('g'/Space continue, 'r' repeat, capped at
+`CONFIG.MAX_INSTRUCTION_ATTEMPTS`). Mirrors the rect instruction block.
+
 ## Row schemas (jsPsych data)
 
 Join key across all rows: **`task_trial`** (sports_perception's name) ==
@@ -57,6 +78,8 @@ jsPsych overwrites it with its global trial counter.
 | `true_endpoint_x/y` | PV exit as an xy rim point (rect-schema names) |
 | `relative_angle_alpha` | impact-parameter angle (radians) |
 | `mass_ratio_k`, `egress_deg`, `will_collide` | design factors (will_collide from simulation) |
+| `num_distractors`, `distractor_collision_enabled` | multi-object condition (0 / false when distractors off) |
+| `is_example` | `true` on instruction-loop rows (example trial + its feedback/slider share `task_trial` 0 with the first main trial — exclude on this flag) |
 | `spawn_index`, `spawn_jitter`, `arena_radius` | geometry/reproducibility |
 | `collision_occurred` | live one-shot collision latch |
 | `collision_ms`, `exit_capture_ms`, `go_cue_ms` | event latencies from trial start |

@@ -335,7 +335,15 @@ async function buildTimeline() {
     // Ball diameters are kept as the configured norm/height-unit values
     // directly (RESEARCH: height-units == engine units, no rescale for the
     // MVP) — only the arena radius itself is DVA-derived.
-    const discConfig = { ...CONFIG.DISC, arena_radius: arenaRadiusNorm };
+    // Distractors honour the global multi-object gate on top of their own
+    // enabled flag (Phase 4 parity: MULTI_OBJECT.enabled governs both arenas).
+    const discConfig = {
+      ...CONFIG.DISC,
+      arena_radius: arenaRadiusNorm,
+      distractors: CONFIG.MULTI_OBJECT.enabled
+        ? CONFIG.DISC.distractors
+        : { ...CONFIG.DISC.distractors, enabled: false },
+    };
 
     const discTrials = generateDiscTrials(CONFIG.DISC.num_trials, CONFIG.DISC.seed, discConfig);
 
@@ -346,7 +354,123 @@ async function buildTimeline() {
       ? sampleFeedbackBias(discTrials.length, CONFIG.FEEDBACK.bias_range)
       : null;
 
-    // Show score overlay when disc trials begin (zero-duration trial).
+    // Slim geometry object shared by every disc feedback trial (rim/ghost
+    // rendering only needs center + arena_radius + the moving ball's size).
+    const discFeedbackGeometry = {
+      center: CONFIG.DISC.center,
+      arena_radius: arenaRadiusNorm,
+      ball_diameter: CONFIG.DISC.moving_ball_diameter,
+    };
+
+    // Per-trial plugin params from a generated trial (shared by the example
+    // trial in the instruction loop and the main block below).
+    const makeDiscParams = (dt) => ({
+      ...dt,
+      center: CONFIG.DISC.center,
+      arena_radius: arenaRadiusNorm,
+      moving_ball_diameter: CONFIG.DISC.moving_ball_diameter,
+      center_ball_diameter: CONFIG.DISC.center_ball_base_diameter * Math.sqrt(dt.mass_ratio_k),
+    });
+
+    // ── Disc instruction loop with retry (rect instructionBlock analogue) ─
+    // Instructions -> example trial (trial 0, flagged is_example) ->
+    // [feedback] -> confidence slider -> continue/retry prompt, repeated up
+    // to CONFIG.MAX_INSTRUCTION_ATTEMPTS times while 'r' is pressed.
+    if (CONFIG.DISC.show_instructions) {
+      const moverName  = CONFIG.DISC.moving_ball_color_name;
+      const struckName = CONFIG.DISC.center_ball_color_name;
+      const moverHex   = CONFIG.DISC.moving_ball_color;
+      const distractorsOn = discConfig.distractors.enabled && discConfig.distractors.count > 0;
+
+      let discInstructionAttempts = 0;
+
+      // Example feedback + slider nodes get is_example so analysis can
+      // exclude instruction-loop rows (they share task_trial 0 with the
+      // first main trial).
+      const exampleFeedback = CONFIG.FEEDBACK.enabled
+        ? [createDiscFeedbackTrial(0, CONFIG.FEEDBACK.default_bias, discFeedbackGeometry, jsPsych)]
+        : [];
+      for (const node of exampleFeedback) {
+        node.data = { ...node.data, is_example: true };
+      }
+      const exampleSlider = createConfidenceSlider(0);
+      exampleSlider.data = { ...exampleSlider.data, is_example: true };
+
+      const discInstructionBlock = {
+        timeline: [
+          // ── Instruction screen ───────────────────────────────────────
+          {
+            type: jsPsychHtmlKeyboardResponse,
+            stimulus: `
+              <div style="max-width:800px; margin:0 auto; text-align:left; padding:20px;">
+                <h2>Task Instructions</h2>
+                <p>In this task you will see a circular arena outlined by a <strong style="color:#cc0000">red ring</strong>, with:</p>
+                <ul>
+                  <li>A <strong>${struckName} ball</strong> resting at the centre</li>
+                  <li>A <strong style="color:${moverHex}">${moverName} ball</strong> at the edge of the arena</li>
+                </ul>
+                <p><strong>Step 1:</strong> Each trial starts automatically. The <strong style="color:${moverHex}">${moverName} ball</strong> will move inward and strike the ${struckName} ball.</p>
+                <p><strong>Step 2:</strong> After a moment the balls will <em>disappear</em> — but they keep moving behind the blank arena.</p>
+                <p><strong>Step 3:</strong> When the ring turns <strong style="color:#00cc00">green</strong>, click on the ring at the point where you think the <strong style="color:${moverHex}">${moverName} ball</strong> will exit the arena.</p>
+                <p><strong>Step 4:</strong> Rate your confidence that the ${moverName} ball <em>caused</em> the ${struckName} ball to move.</p>
+                ${distractorsOn ? `<p>Grey balls may also drift around the arena. They are <em>not</em> part of the task — ignore them.</p>` : ''}
+                ${CONFIG.FEEDBACK.enabled ? `<p>After each response you will see the correct exit point and earn points for accuracy.</p>` : ''}
+                <hr/>
+                <p>You will now see an example trial.</p>
+                <p>Press <strong>'g'</strong> or <strong>Space</strong> to proceed when you are ready to start the real experiment,
+                   or press <strong>'r'</strong> to repeat the example.</p>
+              </div>`,
+            choices: ['g', 'r', ' '],
+            data: { trial_part: 'instructions', is_example: true },
+          },
+
+          // ── Example disc trial (trial 0, flagged is_example) ─────────
+          // trial_part stays 'physics_trial' so the example's feedback node
+          // finds its data row via the lastPhysicsRow pairing; is_example
+          // marks it for exclusion in analysis.
+          {
+            type: PhysicsTrialPlugin,
+            arena_mode: 'disc',
+            trial_index: 0,
+            canvas_width: discCanvasW,
+            canvas_height: discCanvasH,
+            disc_params: makeDiscParams(discTrials[0]),
+            data: { trial_part: 'physics_trial', trial_index: 0, is_example: true },
+          },
+
+          ...exampleFeedback,
+
+          exampleSlider,
+
+          // ── Continue / retry prompt ───────────────────────────────────
+          {
+            type: jsPsychHtmlKeyboardResponse,
+            stimulus: `
+              <div style="max-width:800px; margin:0 auto; text-align:center; padding:40px;">
+                <p>Press <strong>'g'</strong> or <strong>Space</strong> to start the main experiment.</p>
+                <p>Press <strong>'r'</strong> to repeat the example.</p>
+              </div>`,
+            choices: ['g', 'r', ' '],
+            data: { trial_part: 'instruction_gate', is_example: true },
+          },
+        ],
+
+        loop_function(data) {
+          const lastResponse = data.last(1).values()[0].response;
+          if (lastResponse === 'g' || lastResponse === ' ') {
+            return false;
+          }
+          discInstructionAttempts += 1;
+          return discInstructionAttempts < CONFIG.MAX_INSTRUCTION_ATTEMPTS;
+        },
+      };
+
+      timeline.push(discInstructionBlock);
+    }
+
+    // Show score overlay when the MAIN disc trials begin (zero-duration
+    // trial, placed after the instruction loop so the overlay stays hidden
+    // during instructions/example).
     if (CONFIG.FEEDBACK.enabled && CONFIG.FEEDBACK.show_score) {
       timeline.push({
         type: jsPsychHtmlKeyboardResponse,
@@ -358,24 +482,8 @@ async function buildTimeline() {
       });
     }
 
-    // Slim geometry object shared by every disc feedback trial (rim/ghost
-    // rendering only needs center + arena_radius + the moving ball's size).
-    const discFeedbackGeometry = {
-      center: CONFIG.DISC.center,
-      arena_radius: arenaRadiusNorm,
-      ball_diameter: CONFIG.DISC.moving_ball_diameter,
-    };
-
     discTrials.forEach((dt, i) => {
-      const centerBallDiameter = CONFIG.DISC.center_ball_base_diameter * Math.sqrt(dt.mass_ratio_k);
-
-      const discParams = {
-        ...dt,
-        center: CONFIG.DISC.center,
-        arena_radius: arenaRadiusNorm,
-        moving_ball_diameter: CONFIG.DISC.moving_ball_diameter,
-        center_ball_diameter: centerBallDiameter,
-      };
+      const discParams = makeDiscParams(dt);
 
       // ── Physics trial ─────────────────────────────────────────────────
       timeline.push({
