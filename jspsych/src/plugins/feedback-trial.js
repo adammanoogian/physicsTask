@@ -176,11 +176,7 @@ class FeedbackTrialPlugin {
       const arenaRadiusPx = normSizeToPixel(dp.arena_radius, ch);
       ctx.save();
       ctx.strokeStyle = CONFIG.DISC.rim_color_go;
-      // Match the task rim: stroke as wide as the ball so the feedback rim
-      // visually corresponds to the click target the participant just used.
-      ctx.lineWidth   = dp.ball_diameter
-        ? normSizeToPixel(dp.ball_diameter, ch)
-        : CONFIG.DISC.rim_line_width;
+      ctx.lineWidth   = CONFIG.DISC.rim_line_width;
       ctx.beginPath();
       ctx.arc(centerPx, centerPy, arenaRadiusPx, 0, Math.PI * 2);
       ctx.stroke();
