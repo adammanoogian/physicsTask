@@ -36,6 +36,7 @@ import { loadAllTrialData, loadFullPaths, extractTrueEndpoints } from './utils/c
 import PhysicsTrialPlugin, { createConfidenceSlider } from './plugins/physics-trial.js';
 import FeedbackTrialPlugin, { createFeedbackTrial, createDiscFeedbackTrial } from './plugins/feedback-trial.js';
 import { initScoreOverlay, hideScore, showScore, getTotal, getTrialCount } from './utils/score-tracker.js';
+import { sampleFeedbackBias } from './utils/bias-sampler.js';
 import { generateDistractors } from './utils/distractor-generator.js';
 import { buildEntityConfig } from './utils/initial-conditions.js';
 import { generateDiscTrials } from './utils/disc-trial-generator.js';
@@ -411,6 +412,12 @@ async function buildTimeline() {
       });
     }
 
+    // ── Runtime bias randomization (per participant) ──────────────────────
+    // One stratified draw per feedback trial; overrides metadata bias.
+    const runtimeBias = (CONFIG.FEEDBACK.enabled && CONFIG.FEEDBACK.bias_randomize)
+      ? sampleFeedbackBias(testTrials.length, CONFIG.FEEDBACK.bias_range)
+      : null;
+
     let testTrialNum = 0;
     for (const i of testTrials) {
       const trialMeta   = metadata[i];
@@ -473,7 +480,9 @@ async function buildTimeline() {
           i,
           trueEndpoints,
           paEndpoints,
-          metadata[i]?.feedbackBias ?? CONFIG.FEEDBACK.default_bias,
+          runtimeBias
+            ? runtimeBias[currentTestNum]
+            : (metadata[i]?.feedbackBias ?? CONFIG.FEEDBACK.default_bias),
           jsPsych,
         ));
       }

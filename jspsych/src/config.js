@@ -84,6 +84,16 @@ export const CONFIG = {
     // Per-trial overrides come from trial_metadata.csv:feedback_bias.
     default_bias: 0,
 
+    // ── Runtime bias randomization ───────────────────────────────────────
+    // When true, each participant gets a fresh stratified draw of bias
+    // values over bias_range across their feedback trials (see
+    // utils/bias-sampler.js), OVERRIDING trial_metadata.csv:feedback_bias.
+    // The drawn value is logged per trial as feedback_bias. Default OFF:
+    // the generic toolbox keeps metadata-driven bias; experiments opt in.
+    bias_randomize: false,
+    bias_range: [0, 0.25],
+    bias_sampling: 'stratified',
+
     // ── Phase 5 reward target ────────────────────────────────────────────
     // Which endpoint distance is rewarded by score + streak.
     // 'displayed' = score against the bias-interpolated ghost ball (Phase 3 behaviour)
@@ -126,7 +136,7 @@ export const CONFIG = {
   // Additive gate for the Phase 6 radial disc arena. 'rect' (default)
   // reproduces all existing validated behaviour byte-for-byte; 'disc'
   // enables the Long-style radial arena (see CONFIG.DISC / CONFIG.DVA below).
-  ARENA_MODE: 'rect', // 'rect' (default, existing gravity task) | 'disc' (Long-style radial arena)
+  ARENA_MODE: 'disc', // 'rect' (default, existing gravity task) | 'disc' (Long-style radial arena)
 
   // ----- Disc arena geometry, manipulations, and timing (Phase 6) -----
   // All values here are the disc-mode defaults; every knob is retunable
