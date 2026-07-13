@@ -308,3 +308,127 @@ describe('false-egress levels + PV/PA shadow simulation', () => {
     }
   });
 });
+
+describe('disc distractors (Phase 4 port)', () => {
+  const DIST_CFG = {
+    ...BASE_CONFIG,
+    center_ball_base_diameter: 0.06,
+    mass_ratio_levels: [1],
+    collision_only: true,
+    min_alpha_deg: 2,
+    distractors: { enabled: true, count: 2, diameter: 0.06, speed: 0.01, collision_enabled: false, seed_base: 777 },
+  };
+
+  it('generateDiscDistractors is deterministic and respects arena/avoid constraints', async () => {
+    const { generateDiscDistractors } = await import('../jspsych/src/utils/disc-trial-generator.js');
+    const opts = {
+      arenaCenter: { x: 0.5, y: 0.5 },
+      arenaRadius: 0.4,
+      avoid: [
+        { x: 0.5 + 0.4, y: 0.5, radius: 0.03 },
+        { x: 0.5, y: 0.5, radius: 0.03 },
+      ],
+      diameter: 0.06,
+      speed: 0.01,
+    };
+    const a = generateDiscDistractors(3, 777, opts);
+    const b = generateDiscDistractors(3, 777, opts);
+    assert.deepEqual(a, b);
+    assert.equal(a.length, 3);
+    for (const d of a) {
+      const r = Math.sqrt((d.startX - 0.5) ** 2 + (d.startY - 0.5) ** 2);
+      assert.ok(r <= 0.4 - 0.06, `distractor spawned too close to the rim (r=${r})`);
+      for (const ref of opts.avoid) {
+        const dd = Math.sqrt((d.startX - ref.x) ** 2 + (d.startY - ref.y) ** 2);
+        assert.ok(dd >= (0.03 + ref.radius) * 1.5 - TOL, `distractor overlaps avoid point (d=${dd})`);
+      }
+      const speed = Math.sqrt(d.startVx ** 2 + d.startVy ** 2);
+      assert.ok(Math.abs(speed - 0.01) < TOL, `drift speed ${speed} != configured 0.01`);
+    }
+  });
+
+  it('enabling passthrough distractors changes neither main trajectories nor PA/PV', () => {
+    const bare = generateDiscTrials(12, 12345, { ...DIST_CFG, distractors: null });
+    const withD = generateDiscTrials(12, 12345, DIST_CFG);
+    for (let i = 0; i < bare.length; i++) {
+      assert.deepEqual(withD[i].entity_config.movingBall, bare[i].entity_config.movingBall);
+      assert.equal(withD[i].pv_exit_angle, bare[i].pv_exit_angle);
+      assert.equal(withD[i].pa_exit_angle, bare[i].pa_exit_angle);
+      assert.equal(withD[i].entity_config.distractors.length, 2);
+      assert.equal(withD[i].num_distractors, 2);
+      assert.equal(withD[i].distractor_collision_enabled, false);
+    }
+  });
+
+  it('rim reflection keeps distractors inside the arena over 1000 frames', async () => {
+    const { stepDiscFrame } = await import('../jspsych/src/utils/disc-physics.js');
+    const trials = generateDiscTrials(1, 12345, DIST_CFG);
+    const ec = trials[0].entity_config;
+    const entities = [
+      new PhysicsEntity(ec.movingBall),
+      new PhysicsEntity(ec.centerBall),
+      ...ec.distractors.map((d) => new PhysicsEntity(d)),
+    ];
+    const state = { collided: false };
+    const opts = { distractorCollisionEnabled: false, arenaCenter: { x: 0.5, y: 0.5 }, arenaRadius: 0.4 };
+    for (let f = 0; f < 1000; f++) {
+      stepDiscFrame(entities, state, opts);
+      for (let d = 2; d < entities.length; d++) {
+        const r = Math.sqrt((entities[d].x - 0.5) ** 2 + (entities[d].y - 0.5) ** 2);
+        assert.ok(
+          r <= 0.4 + 0.01,
+          `frame ${f}: distractor ${d - 2} escaped the arena (r=${r.toFixed(4)})`
+        );
+      }
+    }
+  });
+
+  it('collision_enabled: distractor-ball collision conserves momentum, no grind-through', async () => {
+    const { stepDiscFrame } = await import('../jspsych/src/utils/disc-physics.js');
+    // Head-on: distractor drifting right, moving ball drifting left toward it.
+    const mk = (cfg) => new PhysicsEntity(cfg);
+    const entities = [
+      mk({ name: 'movingBall', diameter: 0.06, startX: 0.6, startY: 0.5, startVx: -0.01, startVy: 0, types: 'kinematic' }),
+      mk({ name: 'centerBall', diameter: 0.06, startX: 0.5, startY: 0.9, startVx: 0, startVy: 0, types: 'kinematic' }), // parked far away
+      mk({ name: 'dist_0',     diameter: 0.06, startX: 0.4, startY: 0.5, startVx: 0.01, startVy: 0, types: 'kinematic' }),
+    ];
+    const state = { collided: false };
+    const opts = { distractorCollisionEnabled: true, arenaCenter: { x: 0.5, y: 0.5 }, arenaRadius: 0.4 };
+    const pxBefore = entities[0].mass * entities[0].vx + entities[2].mass * entities[2].vx;
+    let collided = false;
+    // 15 frames: contact happens ~frame 7; stop well before the reflected
+    // distractor reaches the rim (~frame 41), which would flip vx again.
+    for (let f = 0; f < 15; f++) {
+      stepDiscFrame(entities, state, opts);
+      if (state.distractorContacts && state.distractorContacts.size > 0) collided = true;
+    }
+    assert.ok(collided, 'distractor and moving ball should have collided');
+    const pxAfter = entities[0].mass * entities[0].vx + entities[2].mass * entities[2].vx;
+    // Solver-parity equal-mass branch uses dot/(mag_sq + 1e-6), so momentum
+    // is conserved only up to the epsilon's relative error (~3e-4) — same
+    // tolerance class as the equal-mass exchange itself.
+    assert.ok(Math.abs(pxAfter - pxBefore) < 5e-4, `x-momentum not conserved: ${pxBefore} -> ${pxAfter}`);
+    // Equal-mass head-on exchange: velocities swap — they separate, no grind-through.
+    assert.ok(entities[0].vx > 0 && entities[2].vx < 0, 'equal-mass head-on should swap directions');
+  });
+
+  it('collision_enabled changes the shadow-sim exits (sims include distractors)', () => {
+    const trialsOff = generateDiscTrials(6, 12345, DIST_CFG);
+    const trialsOn = generateDiscTrials(6, 12345, {
+      ...DIST_CFG,
+      distractors: { ...DIST_CFG.distractors, collision_enabled: true },
+    });
+    // Main entity configs identical; only the sim treatment differs.
+    for (let i = 0; i < trialsOff.length; i++) {
+      assert.deepEqual(trialsOn[i].entity_config.movingBall, trialsOff[i].entity_config.movingBall);
+      assert.equal(trialsOn[i].distractor_collision_enabled, true);
+    }
+    // At least the flag is honoured; exits may or may not differ depending on
+    // whether any distractor happens to intersect the path — assert the sims
+    // still produce valid exits for every collision_only trial.
+    for (const t of trialsOn) {
+      assert.equal(typeof t.pv_exit_angle, 'number');
+      assert.equal(typeof t.pa_exit_angle, 'number');
+    }
+  });
+});

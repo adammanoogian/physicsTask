@@ -211,6 +211,7 @@ class PhysicsTrialPlugin {
     // the elastic exchange is applied exactly once — prevents the slow-speed
     // re-detection undo that let the moving ball pass through the center ball.
     const discCollisionState = { collided: false };
+    let discStepOpts = null; // distractor stepping opts (null when no distractors)
 
     if (trial.arena_mode === 'disc') {
       if (!trial.disc_params) {
@@ -222,13 +223,21 @@ class PhysicsTrialPlugin {
       }
       discParams = trial.disc_params;
       liveEntities = discArena.buildDiscEntities(discParams.entity_config);
-      // liveEntities[0] = movingBall, liveEntities[1] = centerBall; NO boundary,
-      // NO mass override (center-ball mass ratio derives from its diameter).
+      // liveEntities[0] = movingBall, liveEntities[1] = centerBall,
+      // liveEntities[2..] = distractors (if any); NO boundary, NO mass
+      // override (center-ball mass ratio derives from its diameter).
       const centerEngineX = discParams.center.x + 0.5;
       const centerEngineY = discParams.center.y + 0.5;
       const dx0 = liveEntities[0].x - centerEngineX;
       const dy0 = liveEntities[0].y - centerEngineY;
       spawnDist0 = Math.sqrt(dx0 * dx0 + dy0 * dy0);
+      if (liveEntities.length > 2) {
+        discStepOpts = {
+          distractorCollisionEnabled: discParams.distractor_collision_enabled ?? false,
+          arenaCenter: { x: centerEngineX, y: centerEngineY },
+          arenaRadius: discParams.arena_radius,
+        };
+      }
     } else if (trial.mode === 'live' && trial.entity_config) {
       if (trial.distractor_configs && trial.distractor_configs.length > 0) {
         // Multi-object: use EntityManager to build entities and passthrough pairs
@@ -345,6 +354,7 @@ class PhysicsTrialPlugin {
           movingNormY: ayNorm,
           centerNormX: bxNorm,
           centerNormY: byNorm,
+          distractors: distractorPositions,
         });
         return;
       }
@@ -462,6 +472,8 @@ class PhysicsTrialPlugin {
           mass_ratio_k:             discParams.mass_ratio_k,
           egress_deg:               discParams.egress_deg ?? 0,
           will_collide:             discParams.will_collide ?? null,
+          num_distractors:          discParams.num_distractors ?? 0,
+          distractor_collision_enabled: discParams.distractor_collision_enabled ?? false,
           spawn_index:              discParams.spawn_index,
           spawn_jitter:             discParams.spawn_jitter,
           collision_occurred:       discCollisionState.collided,
@@ -551,6 +563,16 @@ class PhysicsTrialPlugin {
         const centerEngineX = discParams.center.x + 0.5;
         const centerEngineY = discParams.center.y + 0.5;
 
+        // Distractor positions (entities 2..N) — hidden with the task balls
+        // during occlusion (render's showBalls gate skips them).
+        for (let d = 2; d < liveEntities.length; d++) {
+          distractorPositions.push({
+            x: liveEntities[d].x - 0.5,
+            y: liveEntities[d].y - 0.5,
+            diameter: liveEntities[d].diameter,
+          });
+        }
+
         if (phase === PHASE.WAITING) {
           // Frozen spawn frame — moving ball shown at its rim spawn position.
           axNorm = liveEntities[0].x - 0.5;
@@ -563,7 +585,7 @@ class PhysicsTrialPlugin {
           // be captured while the balls are hidden. stepDiscFrame (not raw
           // Engine.step) applies the one-shot collision resolution.
           const collidedBeforeStep = discCollisionState.collided;
-          stepDiscFrame(liveEntities, discCollisionState);
+          stepDiscFrame(liveEntities, discCollisionState, discStepOpts);
           if (!collidedBeforeStep && discCollisionState.collided) {
             discCollisionTime = performance.now();
           }

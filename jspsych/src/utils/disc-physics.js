@@ -129,13 +129,95 @@ export function resolveDiscCollision(moving, center) {
  *   set true on the frame the collision resolves and never resolves again.
  * @returns {boolean} state.collided after this frame
  */
-export function stepDiscFrame(entities, state) {
-  Engine.step(entities, 0, DISC_PASSTHROUGH_PAIRS);
+export function stepDiscFrame(entities, state, opts = null) {
+  const passthrough = entities.length > 2
+    ? buildDiscPassthroughPairs(entities)
+    : DISC_PASSTHROUGH_PAIRS;
+  Engine.step(entities, 0, passthrough);
   if (!state.collided && discBallsTouching(entities[0], entities[1])) {
     resolveDiscCollision(entities[0], entities[1]);
     state.collided = true;
   }
+  if (entities.length > 2 && opts) {
+    stepDiscDistractors(entities, state, opts);
+  }
   return state.collided;
+}
+
+/**
+ * All-pairs passthrough set for an entity list. With >2 entities, disc mode
+ * disables EVERY engine-internal pair resolution (the engine only integrates
+ * ballistic motion) and all collision handling happens app-level here —
+ * same rationale as DISC_PASSTHROUGH_PAIRS (the slow-speed re-detection
+ * undo), extended to distractor pairs which move at the same slow speeds.
+ *
+ * @param {PhysicsEntity[]} entities
+ * @returns {Set<string>} 'nameA:nameB' for every ordered pair
+ */
+export function buildDiscPassthroughPairs(entities) {
+  const pairs = new Set();
+  for (let i = 0; i < entities.length; i++) {
+    for (let j = 0; j < entities.length; j++) {
+      if (i !== j) pairs.add(`${entities[i].name}:${entities[j].name}`);
+    }
+  }
+  return pairs;
+}
+
+/**
+ * Per-frame distractor handling (entities[2..]): rim reflection plus
+ * optional edge-triggered elastic collisions against the two task balls.
+ *
+ * - Rim reflection: a distractor reaching the arena rim with outward radial
+ *   velocity has that radial component mirrored — distractors stay inside
+ *   the arena (the disc analogue of rect's Boundary walls).
+ * - Collisions (opts.distractorCollisionEnabled): edge-triggered — resolved
+ *   once on contact ENTRY (latched in state.distractorContacts), re-armed
+ *   when the pair separates. This allows legitimate repeat collisions while
+ *   preventing the level-triggered re-resolution undo that caused the
+ *   original pass-through bug. Distractors never collide with each other
+ *   (rect EntityManager parity).
+ *
+ * @param {PhysicsEntity[]} entities - [movingBall, centerBall, ...distractors]
+ * @param {object} state - caller-owned; gains state.distractorContacts (Set)
+ * @param {object} opts
+ * @param {boolean} [opts.distractorCollisionEnabled=false]
+ * @param {{x: number, y: number}} opts.arenaCenter - engine units
+ * @param {number} opts.arenaRadius - engine units
+ */
+export function stepDiscDistractors(entities, state, opts) {
+  const { distractorCollisionEnabled = false, arenaCenter, arenaRadius } = opts;
+  if (!state.distractorContacts) state.distractorContacts = new Set();
+  const contacts = state.distractorContacts;
+
+  for (let d = 2; d < entities.length; d++) {
+    const dist = entities[d];
+
+    if (distractorCollisionEnabled) {
+      for (let t = 0; t < 2; t++) {
+        const key = `${dist.name}:${entities[t].name}`;
+        const touching = discBallsTouching(dist, entities[t]);
+        if (touching && !contacts.has(key)) {
+          resolveDiscCollision(dist, entities[t]);
+          contacts.add(key);
+        } else if (!touching) {
+          contacts.delete(key);
+        }
+      }
+    }
+
+    // Rim reflection: mirror the outward radial velocity component.
+    const dx = dist.x - arenaCenter.x;
+    const dy = dist.y - arenaCenter.y;
+    const r = Math.sqrt(dx * dx + dy * dy);
+    if (r > 0 && r + dist.radius >= arenaRadius) {
+      const vr = (dist.vx * dx + dist.vy * dy) / r;
+      if (vr > 0) {
+        dist.vx -= 2 * vr * (dx / r);
+        dist.vy -= 2 * vr * (dy / r);
+      }
+    }
+  }
 }
 
 /**
@@ -150,7 +232,8 @@ export function stepDiscFrame(entities, state) {
  * the live trial's entities are never touched. ~600 frames per call — cheap
  * enough to run twice per trial at experiment start.
  *
- * @param {object} entityConfig - { movingBall: {...PhysicsEntity params}, centerBall: {...} }
+ * @param {object} entityConfig - { movingBall: {...PhysicsEntity params}, centerBall: {...},
+ *   distractors?: [...] }
  * @param {object} opts
  * @param {number|null} [opts.egressOverride=null] - replaces movingBall.egress
  *   when a number (0 = physics-aligned shadow run); null keeps the configured value.
@@ -158,18 +241,30 @@ export function stepDiscFrame(entities, state) {
  * @param {number} opts.arenaRadius - arena radius, engine units.
  * @param {number} [opts.maxFrames=600] - simulation cap (slow equal-mass
  *   post-collision exits need headroom; see demos/simulate-demo-trials.mjs).
+ * @param {boolean} [opts.distractorCollisionEnabled=false] - when true,
+ *   entityConfig.distractors are simulated too (they can deflect the task
+ *   balls, so the shadow run must include them to stay exact). When false,
+ *   distractors are pure passthrough visuals and are skipped entirely.
  * @returns {{exit_angle: number|null, collided: boolean,
  *   collision_frame: number|null, exit_frame: number|null}}
  *   exit_angle is atan2 radians about the arena centre, null if the ball
  *   never exits within maxFrames.
  */
-export function simulateDiscTrial(entityConfig, { egressOverride = null, arenaCenter, arenaRadius, maxFrames = 600 }) {
+export function simulateDiscTrial(entityConfig, { egressOverride = null, arenaCenter, arenaRadius, maxFrames = 600, distractorCollisionEnabled = false }) {
   const movingParams = typeof egressOverride === 'number'
     ? { ...entityConfig.movingBall, egress: egressOverride }
     : { ...entityConfig.movingBall };
   const moving = new PhysicsEntity(movingParams);
   const center = new PhysicsEntity({ ...entityConfig.centerBall });
   const entities = [moving, center];
+
+  let stepOpts = null;
+  if (distractorCollisionEnabled && Array.isArray(entityConfig.distractors)) {
+    for (const dc of entityConfig.distractors) {
+      entities.push(new PhysicsEntity({ ...dc }));
+    }
+    stepOpts = { distractorCollisionEnabled: true, arenaCenter, arenaRadius };
+  }
 
   const { x: cx, y: cy } = arenaCenter;
   const state = { collided: false };
@@ -180,7 +275,7 @@ export function simulateDiscTrial(entityConfig, { egressOverride = null, arenaCe
 
   for (let f = 1; f <= maxFrames; f++) {
     const collidedBefore = state.collided;
-    stepDiscFrame(entities, state);
+    stepDiscFrame(entities, state, stepOpts);
     if (!collidedBefore && state.collided) collisionFrame = f;
 
     const dx = moving.x - cx;

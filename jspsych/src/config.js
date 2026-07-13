@@ -173,6 +173,28 @@ export const CONFIG = {
     moving_ball_color: '#4488ff',
     moving_ball_color_name: 'blue', // participant-facing name; keep in sync with moving_ball_color
     min_click_radius: 0.05, // height units; soft gate to avoid degenerate atan2 near centre
+    // Show the disc instruction loop (instructions -> example trial ->
+    // feedback -> slider -> continue/retry) before the main block. Mirrors
+    // the rect instruction block; flip false to skip during rapid testing.
+    show_instructions: true,
+    // ----- Disc multi-object distractors (Phase 4 port) -----
+    // Grey task-irrelevant balls drifting inside the arena. Seeded per trial
+    // (seed_base + trial index) from a SEPARATE rng stream, so toggling
+    // distractors never changes the main balls' seeded trajectories.
+    // Distractors reflect off the rim (stay in the arena). When
+    // collision_enabled is false (default, matches rect metadata default)
+    // they pass through both task balls — pure visual clutter — and the
+    // PV/PA shadow sims are unaffected; when true, edge-triggered elastic
+    // collisions with the task balls are applied and the shadow sims
+    // include the distractors so PA/PV stay exact.
+    distractors: {
+      enabled: true, // gated additionally by CONFIG.MULTI_OBJECT.enabled
+      count: 2,
+      diameter: 0.06, // same as task balls for now (matches equal-size choice)
+      speed: 0.01, // engine units/frame, same scale as ball_speed
+      collision_enabled: false,
+      seed_base: 777,
+    },
   },
 
   // ----- Degrees-of-visual-angle scaling (Phase 6) -----

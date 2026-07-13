@@ -30,13 +30,20 @@ import { PhysicsEntity } from '../engine/index.js';
  * sqrt(k)-scaled diameter via PhysicsEntity's built-in density*diameter^2
  * formula (see disc-trial-generator.js MASS-RATIO TRAP note).
  *
- * @param {object} entity_config - { movingBall: {...PhysicsEntity params}, centerBall: {...} }
- * @returns {[PhysicsEntity, PhysicsEntity]} [movingBall, centerBall]
+ * @param {object} entity_config - { movingBall: {...PhysicsEntity params}, centerBall: {...},
+ *   distractors?: [...PhysicsEntity params] }
+ * @returns {PhysicsEntity[]} [movingBall, centerBall, ...distractors]
  */
 export function buildDiscEntities(entity_config) {
   const movingBall = new PhysicsEntity(entity_config.movingBall);
   const centerBall = new PhysicsEntity(entity_config.centerBall);
-  return [movingBall, centerBall];
+  const entities = [movingBall, centerBall];
+  if (Array.isArray(entity_config.distractors)) {
+    for (const dc of entity_config.distractors) {
+      entities.push(new PhysicsEntity(dc));
+    }
+  }
+  return entities;
 }
 
 /**
@@ -50,15 +57,17 @@ export function buildDiscEntities(entity_config) {
  *   All spatial values in norm/height units (center is norm-centred, matching
  *   coordinates.js's height-unit convention).
  * @param {object} state - { showBalls: boolean, rimGo: boolean, movingNormX: number, movingNormY: number,
- *   centerNormX?: number, centerNormY?: number }
+ *   centerNormX?: number, centerNormY?: number, distractors?: Array<{x, y, diameter}> }
  *   movingNormX/movingNormY are the moving ball's CURRENT norm position.
  *   centerNormX/centerNormY are the center ball's CURRENT norm position — it
  *   is knocked away by the collision's momentum transfer; when null/NaN the
  *   ball is drawn at discParams.center (its spawn position).
+ *   distractors are CURRENT norm positions of the grey task-irrelevant balls;
+ *   they occlude together with the task balls (drawn only when showBalls).
  */
 export function renderDisc(ctx, cw, ch, discParams, state) {
   const { center, arena_radius, moving_ball_diameter, center_ball_diameter } = discParams;
-  const { showBalls, rimGo, movingNormX, movingNormY, centerNormX, centerNormY } = state;
+  const { showBalls, rimGo, movingNormX, movingNormY, centerNormX, centerNormY, distractors } = state;
 
   // Black background
   ctx.fillStyle = '#000000';
@@ -76,6 +85,19 @@ export function renderDisc(ctx, cw, ch, discParams, state) {
   ctx.stroke();
 
   if (showBalls) {
+    // Distractors first (behind the task balls), grey circles.
+    if (Array.isArray(distractors)) {
+      for (const d of distractors) {
+        if (d.x == null || isNaN(d.x) || d.y == null || isNaN(d.y)) continue;
+        const { px, py } = normToPixel(d.x, d.y, cw, ch);
+        const rPx = normSizeToPixel(d.diameter / 2, ch);
+        ctx.beginPath();
+        ctx.arc(px, py, rPx, 0, Math.PI * 2);
+        ctx.fillStyle = CONFIG.MULTI_OBJECT.distractor_color;
+        ctx.fill();
+      }
+    }
+
     // Center ball — drawn at its live position once struck (falls back to
     // its spawn position at discParams.center before/without a collision).
     const centerValid =

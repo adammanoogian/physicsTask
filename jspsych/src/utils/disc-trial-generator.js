@@ -68,6 +68,77 @@ function shuffle(arr, rng) {
 }
 
 /**
+ * Generate seeded disc-mode distractor configs: grey task-irrelevant balls
+ * placed uniformly inside the arena (rejection-sampled against the two task
+ * balls, other distractors, and the rim) with a random drift direction at a
+ * fixed speed. Disc analogue of distractor-generator.js::generateDistractors
+ * (kept at zero diff — Phase 4 file discipline).
+ *
+ * Uses its OWN mulberry32 stream (seed), never the trial generator's — so
+ * toggling distractors cannot change the main balls' seeded trajectories.
+ *
+ * @param {number} n - number of distractors
+ * @param {number} seed - mulberry32 seed (same seed -> identical output)
+ * @param {object} opts
+ * @param {{x: number, y: number}} opts.arenaCenter - engine units
+ * @param {number} opts.arenaRadius - engine units
+ * @param {Array<{x: number, y: number, radius: number}>} opts.avoid - task-ball
+ *   positions (engine units) new distractors must clear
+ * @param {number} opts.diameter - distractor diameter, engine units
+ * @param {number} opts.speed - drift speed, engine units/frame
+ * @returns {Array<object>} PhysicsEntity param objects (name dist_0, dist_1, ...)
+ */
+export function generateDiscDistractors(n, seed, { arenaCenter, arenaRadius, avoid, diameter, speed }) {
+  const rng = makeRng(seed);
+  const radius = diameter * 0.5;
+  // Placement disc: inside the rim with a one-radius margin so freshly
+  // spawned distractors are not already in rim-reflection contact.
+  const maxR = arenaRadius - 2 * radius;
+
+  const placed = avoid.map((a) => ({ x: a.x, y: a.y, radius: a.radius }));
+  const result = [];
+
+  for (let i = 0; i < n; i++) {
+    let x = arenaCenter.x;
+    let y = arenaCenter.y;
+    let attempts = 0;
+    while (attempts < 200) {
+      // Uniform over the placement disc via sqrt-radius sampling.
+      const r = maxR * Math.sqrt(rng());
+      const theta = rng() * 2 * Math.PI;
+      x = arenaCenter.x + r * Math.cos(theta);
+      y = arenaCenter.y + r * Math.sin(theta);
+      attempts++;
+
+      let valid = true;
+      for (const ref of placed) {
+        const dx = x - ref.x;
+        const dy = y - ref.y;
+        if (Math.sqrt(dx * dx + dy * dy) < (radius + ref.radius) * 1.5) {
+          valid = false;
+          break;
+        }
+      }
+      if (valid) break;
+    }
+
+    const driftAngle = rng() * 2 * Math.PI;
+    result.push({
+      name: `dist_${i}`,
+      startX: x,
+      startY: y,
+      startVx: speed * Math.cos(driftAngle),
+      startVy: speed * Math.sin(driftAngle),
+      diameter,
+      types: 'kinematic',
+    });
+    placed.push({ x, y, radius });
+  }
+
+  return result;
+}
+
+/**
  * Generate numTrials seeded disc-arena trials.
  *
  * @param {number} numTrials - number of trials to generate
@@ -92,6 +163,7 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     collision_only: collisionOnly = false,
     min_alpha_deg: minAlphaDeg = 0,
     egress_levels: egressLevels = [0],
+    distractors: distractorCfg = null,
   } = discConfig;
 
   const rng = makeRng(seed);
@@ -226,15 +298,41 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
       },
     };
 
+    // Distractors (Phase 4 port): seeded per trial from a SEPARATE rng
+    // stream (seed_base + t), so enabling/disabling them never perturbs the
+    // main trial rng sequence above.
+    const distractorsEnabled = !!(distractorCfg && distractorCfg.enabled && distractorCfg.count > 0);
+    const distractorCollisionEnabled = distractorsEnabled && !!distractorCfg.collision_enabled;
+    if (distractorsEnabled) {
+      entity_config.distractors = generateDiscDistractors(
+        distractorCfg.count,
+        (distractorCfg.seed_base ?? 0) + t,
+        {
+          arenaCenter: { x: centerEngineX, y: centerEngineY },
+          arenaRadius: Rspawn,
+          avoid: [
+            { x: startX, y: startY, radius: rMoving },
+            { x: centerEngineX, y: centerEngineY, radius: centerDiameter * 0.5 },
+          ],
+          diameter: distractorCfg.diameter,
+          speed: distractorCfg.speed,
+        }
+      );
+    }
+
     // Shadow simulations (production stepDiscFrame physics, headless):
     //   PV = displayed run, configured egress — physics-VIOLATING when
     //        egress != 0; this is what the participant will see live.
     //   PA = physics-ALIGNED reference, egress forced to 0.
     // PA == PV whenever egressDeg is 0, so the bias interpolation in
     // feedback-trial.js collapses to PV exactly as before the manipulation.
+    // When distractor collisions are enabled the sims include the
+    // distractors (they can deflect the task balls); passthrough
+    // distractors are skipped — they cannot alter the exit.
     const simOpts = {
       arenaCenter: { x: centerEngineX, y: centerEngineY },
       arenaRadius: Rspawn,
+      distractorCollisionEnabled,
     };
     const pvSim = simulateDiscTrial(entity_config, { ...simOpts });
     const paSim = egressDeg === 0
@@ -247,6 +345,8 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
       relative_angle_alpha: relativeAngleAlpha,
       mass_ratio_k: massRatioK,
       egress_deg: egressDeg,
+      num_distractors: distractorsEnabled ? distractorCfg.count : 0,
+      distractor_collision_enabled: distractorCollisionEnabled,
       // will_collide comes from the simulated run (exact), which agrees with
       // the analytic |alpha| <= threshold check for equal-size straight-line
       // approaches but stays correct if geometry assumptions change.
