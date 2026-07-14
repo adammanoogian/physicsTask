@@ -429,7 +429,7 @@ async function buildTimeline() {
       for (const node of exampleFeedback) {
         node.data = { ...node.data, is_example: true };
       }
-      const exampleSlider = createConfidenceSlider(0);
+      const exampleSlider = createConfidenceSlider(0, 0);
       exampleSlider.data = { ...exampleSlider.data, is_example: true };
 
       const discInstructionBlock = {
@@ -636,9 +636,7 @@ async function buildTimeline() {
           // contested (PV vs PA) so scoring it is ill-posed -- we are
           // measuring the percept, not accuracy. The confidence slider still
           // runs on both block types.
-          const sliderNode = createConfidenceSlider(i);
-          sliderNode.data = { ...sliderNode.data, block_index: blockIndex };
-          timeline.push(sliderNode);
+          timeline.push(createConfidenceSlider(i, blockIndex));
         });
 
         return;
@@ -677,9 +675,7 @@ async function buildTimeline() {
         }
 
         // ── Confidence slider (arena-agnostic, both block types) ───────
-        const sliderNode = createConfidenceSlider(i);
-        sliderNode.data = { ...sliderNode.data, block_index: blockIndex };
-        timeline.push(sliderNode);
+        timeline.push(createConfidenceSlider(i, blockIndex));
       });
     }
 

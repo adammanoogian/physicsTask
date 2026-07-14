@@ -941,9 +941,20 @@ class PhysicsTrialPlugin {
       }
 
       if (trial.arena_mode === 'disc') {
-        // Rim click ONLY accepted after the green go-cue (PREDICTING + rimGo).
-        // Rect's ANIMATING-or-PREDICTING catch-zone acceptance never applies here.
-        if (phase === PHASE.PREDICTING && rimGo && leftClickedThisFrame) {
+        // Rim click ONLY accepted after the green go-cue (PREDICTING + rimGo),
+        // and ONLY in estimation mode. Discrimination trials end EXCLUSIVELY
+        // via the keyboard 2AFC (onDiscKeydown) -- this pre-existing
+        // rim-click path is not response_mode-gated by construction (Plan 05
+        // left it untouched), so without this gate a stray mouse click in the
+        // response zone during a discrimination trial would end the trial via
+        // the estimation click path (setting predicted_exit_angle, not
+        // response_side) -- a malformed discrimination row (07-05 carryover
+        // fix, folded into 07-06). Rect's ANIMATING-or-PREDICTING catch-zone
+        // acceptance never applies here.
+        if (
+          trial.response_mode !== 'discrimination' &&
+          phase === PHASE.PREDICTING && rimGo && leftClickedThisFrame
+        ) {
           if (discArena.isClickInResponseZone(mNormX, mNormY, discParams.center.x, discParams.center.y, CONFIG.DISC.min_click_radius)) {
             predictedExitAngle = discArena.clickToExitAngle(mNormX, mNormY, discParams.center.x, discParams.center.y);
             predictionNormX = mNormX;
@@ -997,9 +1008,14 @@ export default PhysicsTrialPlugin;
  * Build a confidence-slider trial node for a given trial index.
  *
  * @param {number} trialIndex - 0-based trial index (stored in data for pairing)
+ * @param {number} [blockIndex=0] - 0-based block index (Phase 7 CONFIG.DISC.blocks
+ *   sequencing). Rides along in `data` (mirrors the existing `is_example`
+ *   merge pattern) so a (block_index, task_trial) join key disambiguates
+ *   repeated task_trial values across blocks (Pitfall 2). Defaults to 0 so
+ *   the rect call site (createConfidenceSlider(i)) is unaffected.
  * @returns {object} jsPsych trial definition object
  */
-export function createConfidenceSlider(trialIndex) {
+export function createConfidenceSlider(trialIndex, blockIndex = 0) {
   // Resolve the ball color names for the arena mode actually running, so the
   // question always matches the rendered stimuli (rect: red hits blue; disc:
   // the moving ball strikes the center ball).
@@ -1024,8 +1040,11 @@ export function createConfidenceSlider(trialIndex) {
       trial_part:  'post_trial',
       trial_index: trialIndex,
       // sports_perception pipeline join key (its tidy build joins slider rows
-      // to physics rows on task_trial).
+      // to physics rows on task_trial). block_index disambiguates repeated
+      // task_trial values once multiple blocks exist (Pitfall 2) -- the join
+      // key becomes (block_index, task_trial).
       task_trial:  trialIndex,
+      block_index: blockIndex,
     },
     on_finish(data) {
       // Rescale 0-1000 → 1-5 for PsychoPy compatibility, and ms → seconds

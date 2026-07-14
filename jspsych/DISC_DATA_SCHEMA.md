@@ -110,8 +110,19 @@ slider → continue/retry gate ('g'/Space continue, 'r' repeat, capped at
 ## Row schemas (jsPsych data)
 
 Join key across all rows: **`task_trial`** (sports_perception's name) ==
-`disc_trial_index` (0-based block index). Do NOT join on `trial_index` —
-jsPsych overwrites it with its global trial counter.
+`disc_trial_index` (0-based trial index within its block). Do NOT join on
+`trial_index` — jsPsych overwrites it with its global trial counter.
+
+**Multi-block join key (Phase 7, `CONFIG.DISC.blocks`):** once more than one
+block runs (e.g. a discrimination block followed by an estimation block),
+`task_trial` values REPEAT across blocks (block 0 trial 0, block 1 trial 0,
+...). Every row — `physics_trial`, `feedback` (when present), and
+`post_trial` (confidence slider) — carries `block_index` (0-based,
+`CONFIG.DISC.blocks` sequencing; `0` on the single-block default). The
+authoritative join key is therefore the PAIR **`(block_index, task_trial)`**,
+not `task_trial` alone. On the `CONFIG.DISC.blocks === null` default path
+`block_index` is always `0`, so this is a no-op for existing single-block
+analyses.
 
 ### `trial_part: 'physics_trial'`
 
@@ -179,7 +190,8 @@ of that is offline Python analysis, driven by these columns.
 
 ### `trial_part: 'post_trial'` (confidence slider)
 
-Carries `task_trial` plus `slider.response` (1–5) and `slider.rt` (s).
+Carries `task_trial`, `block_index` (Phase 7; `0` on the single-block
+default), plus `slider.response` (1–5) and `slider.rt` (s).
 Note: sports_perception's tidy build filters `trial_part == 'confidence_slider'`
 for its own slider rows — when porting the disc module there, either use that
 repo's slider builder or relabel this row's `trial_part`.
