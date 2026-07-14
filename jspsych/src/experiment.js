@@ -41,6 +41,7 @@ import { generateDistractors } from './utils/distractor-generator.js';
 import { buildEntityConfig } from './utils/initial-conditions.js';
 import { generateDiscTrials } from './utils/disc-trial-generator.js';
 import { degToSizeNorm, diagonalInchesToWidthMm } from './utils/dva.js';
+import { makeStaircaseBank } from './utils/staircase-bank.js';
 // Surveys temporarily disabled for testing — uncomment when ready
 // import { initSurveyTrials } from './surveys/survey-trials.js';
 
@@ -541,7 +542,105 @@ async function buildTimeline() {
       );
 
       if (blockConfig.mode === 'discrimination') {
-        // Staircase-bank wiring added in 07-06 Task 2.
+        // ── Discrimination block: one seeded staircase bank per block ────
+        // (Phase 7). The bank draws from its OWN CONFIG.STAIRCASE.seed
+        // stream (never CONFIG.DISC.seed's) and is closured over this
+        // block's build so its state (per-condition-cell staircases) is
+        // scoped to THIS discrimination block only.
+        const bank = makeStaircaseBank({
+          conditionAxes: CONFIG.STAIRCASE.condition_axes,
+          method: CONFIG.STAIRCASE.method,
+          rule: CONFIG.STAIRCASE.rule,
+          startOffsetDeg: CONFIG.STAIRCASE.start_offset_deg,
+          stepDeg: CONFIG.STAIRCASE.step_deg,
+          minStepDeg: CONFIG.STAIRCASE.min_step_deg,
+          stepHalvingAfter: CONFIG.STAIRCASE.step_halving_after,
+          maxReversals: CONFIG.STAIRCASE.max_reversals,
+          pseReversals: CONFIG.STAIRCASE.pse_reversals,
+          constantOffsetsDeg: CONFIG.STAIRCASE.constant_offsets_deg,
+          hybridSwitchReversals: CONFIG.STAIRCASE.hybrid_switch_reversals,
+          referenceJitterDeg: CONFIG.DISC.reference.jitter_deg,
+          seed: CONFIG.STAIRCASE.seed,
+        });
+
+        // B3 — SINGLE DRAW, resolved up front in generation order: this IS
+        // the one bank.currentPhi(dt) call per trial (Plan 03's WeakMap
+        // memo, keyed by trial-OBJECT identity). Doing it here (rather than
+        // waiting for the dynamic reference_angle function below to fire at
+        // actual trial start) both (a) registers every condition cell with
+        // the bank -- required so bank.nextCellOrder() can interleave across
+        // them below -- and (b) fixes the entropy-draw order to blockTrials'
+        // seeded generation order, independent of how trials are later
+        // reordered for interleaved display. The dynamic reference_angle/
+        // staircase_meta closures below call the SAME bank.currentPhi(dt)
+        // again when jsPsych actually starts that trial; the memo guarantees
+        // that second (and only that) call is a pure cache hit -- zero
+        // additional draws -- so the rendered phi and the logged meta can
+        // never desync (checker B3).
+        blockTrials.forEach((dt) => bank.currentPhi(dt));
+
+        // Interleave one staircase per condition cell (CONFIG.STAIRCASE.
+        // interleave): group the already-resolved trials by cell (memoized
+        // reads only -- no further draws), then visit cells in the bank's
+        // own seeded, full-coverage cycle (nextCellOrder), popping one
+        // queued trial per visit. interleave === false preserves the
+        // generator's own trial order.
+        let orderedTrials = blockTrials;
+        if (CONFIG.STAIRCASE.interleave) {
+          const cellQueues = new Map();
+          for (const dt of blockTrials) {
+            const key = bank.currentPhi(dt).cell; // memoized -- no new draw
+            if (!cellQueues.has(key)) cellQueues.set(key, []);
+            cellQueues.get(key).push(dt);
+          }
+          orderedTrials = [];
+          const nextCell = bank.nextCellOrder();
+          let remaining = blockTrials.length;
+          while (remaining > 0) {
+            const queue = cellQueues.get(nextCell());
+            if (queue && queue.length > 0) {
+              orderedTrials.push(queue.shift());
+              remaining -= 1;
+            }
+          }
+        }
+
+        orderedTrials.forEach((dt, i) => {
+          const discParams = makeDiscParams(dt);
+
+          // ── Discrimination physics trial ─────────────────────────────
+          timeline.push({
+            type: PhysicsTrialPlugin,
+            arena_mode: 'disc',
+            response_mode: 'discrimination',
+            trial_index: i,
+            canvas_width: discCanvasW,
+            canvas_height: discCanvasH,
+            disc_params: discParams,
+            block_index: blockIndex,
+            // B3 -- both dynamic params resolve via the SAME memoized
+            // bank.currentPhi(dt) draw (Plan 03's per-trial-identity memo).
+            // reference_angle/staircase_meta are declared FLOAT/OBJECT (not
+            // FUNCTION) in physics-trial.js's info.parameters, so jsPsych
+            // evaluates these functions once, at trial start.
+            reference_angle: () => bank.currentPhi(dt).phi,
+            staircase_meta: () => bank.currentPhi(dt),
+            data: { trial_part: 'physics_trial', trial_index: i, block_index: blockIndex },
+            // Advances THIS trial's condition cell using the just-logged
+            // choice, before the next trial's dynamic reference_angle runs
+            // (a different dt object -> a fresh memo entry -> a fresh draw).
+            on_finish: (data) => { bank.update(dt, data.response_side); },
+          });
+
+          // NO feedback node for discrimination (Pitfall 5): "correct" is
+          // contested (PV vs PA) so scoring it is ill-posed -- we are
+          // measuring the percept, not accuracy. The confidence slider still
+          // runs on both block types.
+          const sliderNode = createConfidenceSlider(i);
+          sliderNode.data = { ...sliderNode.data, block_index: blockIndex };
+          timeline.push(sliderNode);
+        });
+
         return;
       }
 
