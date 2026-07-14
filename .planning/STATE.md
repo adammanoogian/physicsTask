@@ -5,7 +5,7 @@
 See: .planning/PROJECT.md (updated 2026-03-27)
 
 **Core value:** JS physics engine must produce numerically identical trajectories to Python engine (waived for disc mode — see Phase 6 decisions)
-**Current focus:** Phase 7 — Adaptive Susceptibility Measurement / Staircase-PSE (added 2026-07-13)
+**Current focus:** Phase 7 — Adaptive Susceptibility Measurement / Staircase-PSE — COMPLETE & goal-verified 2026-07-14 (8/8 non-negotiables, 137/137 tests; 07-VERIFICATION.md status=passed)
 **Next Phase:** Phase 7 is now complete (6/6 plans). NOTE: Phase 6 still has 1 plan outstanding (06-06, timeline wiring + UAT) — Phase 7 planning/execution began before Phase 6 fully closed out; both phases were concurrently in flight in this repo, and 06-06 remains the sole outstanding plan across both phases.
 
 ## Current Position
