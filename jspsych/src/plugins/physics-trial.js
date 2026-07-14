@@ -442,7 +442,8 @@ class PhysicsTrialPlugin {
         if (
           rimGo &&
           discArena.isClickInResponseZone(
-            mNormX, mNormY, discParams.center.x, discParams.center.y, CONFIG.DISC.min_click_radius
+            mNormX, mNormY, discParams.center.x, discParams.center.y, CONFIG.DISC.min_click_radius,
+            discParams.arena_radius, CONFIG.DISC.rim_click_tolerance
           )
         ) {
           return 'rim';
@@ -955,7 +956,7 @@ class PhysicsTrialPlugin {
           trial.response_mode !== 'discrimination' &&
           phase === PHASE.PREDICTING && rimGo && leftClickedThisFrame
         ) {
-          if (discArena.isClickInResponseZone(mNormX, mNormY, discParams.center.x, discParams.center.y, CONFIG.DISC.min_click_radius)) {
+          if (discArena.isClickInResponseZone(mNormX, mNormY, discParams.center.x, discParams.center.y, CONFIG.DISC.min_click_radius, discParams.arena_radius, CONFIG.DISC.rim_click_tolerance)) {
             predictedExitAngle = discArena.clickToExitAngle(mNormX, mNormY, discParams.center.x, discParams.center.y);
             predictionNormX = mNormX;
             predictionNormY = mNormY;

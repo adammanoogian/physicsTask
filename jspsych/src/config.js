@@ -231,6 +231,12 @@ export const CONFIG = {
     moving_ball_color: '#4488ff',
     moving_ball_color_name: 'blue', // participant-facing name; keep in sync with moving_ball_color
     min_click_radius: 0.05, // height units; soft gate to avoid degenerate atan2 near centre
+    // Rim-band click acceptance: null = legacy (any click beyond
+    // min_click_radius is accepted and rim-projected); a number = clicks are
+    // accepted ONLY within +/- this fraction of arena_radius around the rim
+    // (e.g. 0.25 accepts 0.75R..1.25R), enforcing Long's click-ON-the-rim
+    // response.
+    rim_click_tolerance: null,
     // Show the disc instruction loop (instructions -> example trial ->
     // feedback -> slider -> continue/retry) before the main block. Mirrors
     // the rect instruction block; flip false to skip during rapid testing.

@@ -214,20 +214,39 @@ export function clickToExitAngle(mNormX, mNormY, centerNormX, centerNormY) {
 }
 
 /**
- * Soft gate against degenerate near-centre atan2 (RESEARCH decision 4 / open
- * Q2): true when the click is farther than minRadiusNorm from the arena
- * centre.
+ * Response-zone gate for rim clicks.
+ *
+ * Base behaviour (RESEARCH decision 4 / open Q2): a soft gate against
+ * degenerate near-centre atan2 — true when the click is farther than
+ * minRadiusNorm from the arena centre, ANYWHERE on screen.
+ *
+ * Rim-band mode (CONFIG.DISC.rim_click_tolerance): when both
+ * arenaRadiusNorm and rimToleranceFrac are provided, the click must
+ * additionally land within +/- rimToleranceFrac * arenaRadiusNorm of the rim
+ * itself — enforcing Long's click-ON-the-rim response instead of projecting
+ * arbitrary screen clicks onto the rim. Passing null for either keeps the
+ * legacy anywhere-beyond-min-radius behaviour (backward compatible).
  *
  * @param {number} mNormX      - click x, norm/height units
  * @param {number} mNormY      - click y, norm/height units
  * @param {number} centerNormX - arena centre x, norm/height units
  * @param {number} centerNormY - arena centre y, norm/height units
  * @param {number} minRadiusNorm - minimum distance from centre required
+ * @param {number|null} [arenaRadiusNorm=null] - arena radius, norm/height units
+ * @param {number|null} [rimToleranceFrac=null] - accepted band half-width as a
+ *   fraction of arenaRadiusNorm (e.g. 0.25 accepts 0.75R..1.25R)
  * @returns {boolean}
  */
-export function isClickInResponseZone(mNormX, mNormY, centerNormX, centerNormY, minRadiusNorm) {
+export function isClickInResponseZone(
+  mNormX, mNormY, centerNormX, centerNormY, minRadiusNorm,
+  arenaRadiusNorm = null, rimToleranceFrac = null
+) {
   const dx = mNormX - centerNormX;
   const dy = mNormY - centerNormY;
   const dist = Math.sqrt(dx * dx + dy * dy);
-  return dist > minRadiusNorm;
+  if (dist <= minRadiusNorm) return false;
+  if (arenaRadiusNorm != null && rimToleranceFrac != null) {
+    return Math.abs(dist - arenaRadiusNorm) <= rimToleranceFrac * arenaRadiusNorm;
+  }
+  return true;
 }
