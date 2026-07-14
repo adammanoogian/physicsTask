@@ -175,6 +175,16 @@ of that is offline Python analysis, driven by these columns.
 | `occlusion_onset_frame` | frame count since collision at occlusion onset (`'post_collision_frames'` trigger); `0` under the default `'time'` trigger |
 | `block_index` | 0-based index of the current estimation/discrimination block (`CONFIG.DISC.blocks` sequencing) |
 
+**Offline susceptibility metric (PA bias).** The per-condition susceptibility is the PA bias of
+the fitted PSE: `PA_bias = (PSE − PV) / (PA − PV)`, with **PV = `ground_truth_exit_angle`** (the
+displayed physics-violating exit — the task ground truth — mapped to **0**) and **PA =
+`pa_exit_angle`** (the physics-aligned Newtonian exit, mapped to **+1**). Signed (may fall
+outside `[0, 1]` when the PSE overshoots an endpoint), wrap-safe. This is the angular analogue of
+the sister repo `physics_dev` metric `error_normalized_catch = (response − PV) / (PA − PV)` —
+keep that sign convention (0 = at the stimulus, positive = dragged toward the intuitive Newtonian
+reference) when porting the offline PSE/DDM/meta-d' analysis. `utils/staircase.js::paBias()` uses
+the identical formula for online monitoring.
+
 ### `trial_part: 'feedback'`
 
 | column | meaning |

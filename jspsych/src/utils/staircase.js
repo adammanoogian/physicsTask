@@ -3,7 +3,8 @@
  *
  * Pure, mutation-free 1-up/1-down staircase reducer for the Phase 7 discrete
  * reference-discrimination response mode, plus a reversal-based PSE bracket
- * and a wrap-safe susceptibility index. Ported verbatim from the
+ * and a wrap-safe PA-bias index (0 = PV stimulus, +1 = PA, matching the
+ * physics_dev `error_normalized_catch` metric). Ported verbatim from the
  * spec-approved prototype `jspsych/disc-staircase-demo.html`
  * (respond() ~lines 244-264, pseEstimate() ~lines 265-270).
  *
@@ -118,23 +119,30 @@ function signedDeltaRad(aDeg, bDeg) {
 }
 
 /**
- * Susceptibility index: where the PSE sits on the PA->PV axis.
- * 0 = fully PA (Newtonian), 1 = fully PV (captured by the displayed lie).
- * Wrap-safe across the +/-180deg boundary — both the numerator and
- * denominator are computed as wrapped signed differences, so the ratio is
- * correct regardless of which side of the wrap PA/PV/PSE fall on.
+ * PA-bias index: where the PSE sits on the PV->PA axis. Matches the sister
+ * repo's normalized directional error (physics_dev
+ * `error_normalized_catch = (response - PV) / (PA - PV)`):
+ *   0  = at PV, the physics-VIOLATING displayed exit — the actual stimulus
+ *        drawn on screen, i.e. the task's ground truth;
+ *   +1 = at PA, the physics-ALIGNED Newtonian exit — the intuitive-physics
+ *        reference the response is dragged toward.
+ * Signed: < 0 overshoots past PV, > 1 overshoots past PA. Wrap-safe across
+ * the +/-180deg boundary — both numerator and denominator are wrapped signed
+ * differences, so the ratio is correct regardless of which side of the wrap
+ * PV/PA/PSE fall on.
  *
  * @param {number} pseDeg - point of subjective equality, in degrees
  * @param {number} paDeg - physics-aligned (Newtonian) exit angle, in degrees
  * @param {number} pvDeg - physics-violating (displayed) exit angle, in degrees
- * @returns {number} susceptibility in [0, 1] (may fall outside if PSE
- *   overshoots PA/PV); NaN when the wrapped (pv - pa) is 0
+ * @returns {number} PA bias (0 at PV, +1 at PA; may fall outside [0, 1] when
+ *   the PSE overshoots an endpoint); NaN when the wrapped (pa - pv) is 0
  */
-function susceptibility(pseDeg, paDeg, pvDeg) {
-  const numerator = signedDeltaRad(pseDeg, paDeg);
-  const denominator = signedDeltaRad(pvDeg, paDeg);
+function paBias(pseDeg, paDeg, pvDeg) {
+  const numerator = signedDeltaRad(pseDeg, pvDeg);
+  const denominator = signedDeltaRad(paDeg, pvDeg);
   if (denominator === 0) return NaN;
-  return numerator / denominator;
+  const ratio = numerator / denominator;
+  return ratio === 0 ? 0 : ratio; // normalize -0 -> 0
 }
 
-export { initStaircase, stepStaircase, pseBracket, susceptibility, isConverged };
+export { initStaircase, stepStaircase, pseBracket, paBias, isConverged };

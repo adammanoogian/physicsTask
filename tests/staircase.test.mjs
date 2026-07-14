@@ -7,8 +7,8 @@
  * (respond() ~lines 244-264, pseEstimate() ~lines 265-270).
  *
  * Covers: non-mutating reducer semantics, reversal/step-halving convergence
- * rule, reversal-based PSE bracket, and the wrap-safe susceptibility index
- * (including the +/-180deg wrap-boundary case).
+ * rule, reversal-based PSE bracket, and the wrap-safe PA-bias index
+ * (0 = PV, +1 = PA; including the +/-180deg wrap-boundary case).
  *
  * Usage:
  *   node --test tests/staircase.test.mjs
@@ -21,7 +21,7 @@ import {
   initStaircase,
   stepStaircase,
   pseBracket,
-  susceptibility,
+  paBias,
   isConverged,
 } from '../jspsych/src/utils/staircase.js';
 
@@ -135,21 +135,21 @@ describe('isConverged', () => {
   });
 });
 
-describe('susceptibility', () => {
-  it('is 0 when pse === pa', () => {
-    assert.equal(susceptibility(0, 0, 40), 0);
+describe('paBias', () => {
+  it('is 0 when pse === pv (at the displayed stimulus / ground truth)', () => {
+    assert.equal(paBias(40, 0, 40), 0);
   });
 
-  it('is 1 when pse === pv', () => {
-    assert.equal(susceptibility(40, 0, 40), 1);
+  it('is +1 when pse === pa (fully at the physics-aligned reference)', () => {
+    assert.equal(paBias(0, 0, 40), 1);
   });
 
-  it('is 0.5 at the PA/PV midpoint', () => {
-    assert.equal(susceptibility(20, 0, 40), 0.5);
+  it('is 0.5 at the PV/PA midpoint', () => {
+    assert.equal(paBias(20, 0, 40), 0.5);
   });
 
   it('WRAP CASE: pa=170deg, pv=-170deg (egress +20deg the short way), pse=180deg -> ~0.5', () => {
-    const result = susceptibility(180, 170, -170);
+    const result = paBias(180, 170, -170);
     assert.ok(
       Math.abs(result - 0.5) < 1e-9,
       `expected ~0.5, got ${result}`
@@ -157,7 +157,7 @@ describe('susceptibility', () => {
   });
 
   it('returns NaN when pv === pa (degenerate egress)', () => {
-    const result = susceptibility(10, 5, 5);
+    const result = paBias(10, 5, 5);
     assert.ok(Number.isNaN(result));
   });
 });
