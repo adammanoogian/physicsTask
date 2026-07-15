@@ -133,6 +133,34 @@ class PhysicsTrialPlugin {
         type: jsPsych.ParameterType.STRING,
         default: 'rect',
       },
+      /** Scenario axis (Phase 8). Selects WHICH PHYSICS GENERATOR produced
+       *  this trial's entity_config/disc trial (see
+       *  jspsych/src/scenarios/registry.js) — orthogonal to arena_mode
+       *  (render/response surface). The bare 'michotte' default here is the
+       *  SCEN-02 precedented, documented exception: it follows the
+       *  arena_mode ('rect'), response_mode ('estimation'), and mode
+       *  ('precomputed', deliberately NOT read from CONFIG at declaration
+       *  time — see STATE.md decision) plugin-parameter-default precedents.
+       *  The default exists only as the per-trial-override fallback;
+       *  experiment.js always supplies the real value from CONFIG.SCENARIO /
+       *  the registry, never a bare literal.
+       */
+      scenario: {
+        type: jsPsych.ParameterType.STRING,
+        default: 'michotte',
+      },
+      /** Drawn theta vector for this trial's scenario — a flat
+       *  { key: value } map whose keys match the scenario's registry
+       *  thetaKeys (see scenarios/registry.js). Append-only: endTrial()
+       *  emits each entry as a theta_<key> data column so it can never
+       *  collide with/replace an existing schema column. null (default)
+       *  emits no theta_* columns (michotte's thetaKeys is [] so this stays
+       *  inert for the existing rect path).
+       */
+      scenario_theta: {
+        type: jsPsych.ParameterType.OBJECT,
+        default: null,
+      },
       /** Per-trial disc-arena params. Required when arena_mode === 'disc'.
        *  Shape: { center: {x, y}, arena_radius, moving_ball_diameter,
        *  center_ball_diameter, entity_config, relative_angle_alpha,
@@ -257,6 +285,12 @@ class PhysicsTrialPlugin {
     // Stays null in estimation/rect modes.
     let responseSide = null;
 
+    // Phase 8 scenario axis (SCEN-03): trial.scenario is a LABEL + schema
+    // hook only in this phase — no new physics branch. michotte and
+    // disc_launch both keep their existing code paths below (registry
+    // delegate is null for both). Phases 9+ will nest
+    // `if (trial.scenario !== 'michotte') { ... }` dispatch ONE LEVEL INSIDE
+    // each arena_mode branch here, never as a parallel top-level branch.
     if (trial.arena_mode === 'disc') {
       if (!trial.disc_params) {
         console.error(
@@ -615,6 +649,20 @@ class PhysicsTrialPlugin {
           'true_endpoint_y':         trueEndpointY,
         };
       }
+
+      // Phase 8 scenario abstraction (SCEN-04): append-only widening applied
+      // identically to BOTH rect and disc rows — one shared addition after
+      // the if/else, never duplicated inside either branch. scenario_id is
+      // always present; theta_<key> columns are added only when
+      // scenario_theta carries keys (michotte's neutralTheta is {} so this
+      // stays a no-op for existing rect rows — no existing column is
+      // removed, reordered, or shadowed).
+      Object.assign(trialData, {
+        scenario_id: trial.scenario,
+        ...Object.fromEntries(
+          Object.entries(trial.scenario_theta ?? {}).map(([key, value]) => [`theta_${key}`, value])
+        ),
+      });
 
       this.jsPsych.finishTrial(trialData);
     }
