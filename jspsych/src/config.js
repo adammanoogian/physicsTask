@@ -317,6 +317,26 @@ export const CONFIG = {
     occlusion_fraction: null,
   },
 
+  // ----- Scenario abstraction (Phase 8) -----
+  // Orthogonal to ARENA_MODE: ARENA_MODE selects the render/response surface
+  // (rect vs disc); SCENARIO selects WHICH PHYSICS GENERATOR produces a
+  // trial's entity_config (see jspsych/src/scenarios/registry.js). Additive
+  // and inert at these defaults — 'michotte' reproduces today's rect
+  // Michotte behaviour byte-for-byte; no existing code path reads these keys
+  // yet (Plans 08-03/08-04 wire the registry into physics-trial.js).
+  SCENARIO: 'michotte',
+
+  // Per-scenario theta-knob level/config blocks, same shape convention as
+  // CONFIG.DISC above (empty default). New scenarios (Phases 9-11) add their
+  // own `*_levels` arrays + their own `seed` here, keyed by scenario id.
+  SCENARIOS: {},
+
+  // Ordered array of block descriptors { scenario, trials, feedback },
+  // parallel to CONFIG.DISC.blocks. null (default) resolves in experiment.js
+  // to exactly today's single implicit block (byte-for-byte), mirroring the
+  // `CONFIG.DISC.blocks ?? [...]` precedent (07-06).
+  SCENARIO_BLOCKS: null,
+
   // ----- Adaptive staircase / method-of-constant-stimuli (Phase 7) -----
   // Locates the per-condition point of subjective equality (PSE) for the
   // discrimination response mode above. Inert unless CONFIG.DISC.blocks
