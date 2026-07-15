@@ -205,7 +205,7 @@ Plans:
   3. `reject_wall_bounces` is a per-scenario policy (not a single global boolean) — a test confirms Michotte still rejects wall bounces while a stub scenario can independently enable them.
   4. The CSV/NPY loader is schema-driven (entity-count/column-driven, not hardcoded to `objA`/`objB`/`<=80`) — a test loads a synthetic single-entity design (no "objB") successfully.
   5. Every emitted data row (rect and disc) carries `scenario_id` plus the theta violation vector; schema widening is verified append-only (zero existing columns removed or reordered).
-**Plans**: 3 plans (estimate — finalized by `/gsd:plan-phase 8`)
+**Plans**: 4 plans (finalized by `/gsd:plan-phase 8`; 3/4 complete)
 
 ### Phase 9: Bouncing
 **Goal**: A researcher can run a Bouncing scenario end-to-end (registry → sibling-stepper physics → free-2D-click response → widened schema → bias-interpolated feedback) with both new theta knobs scientifically verified, not just visually plausible.
@@ -268,7 +268,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | 5. Feedback Bias Manipulation | 3/3 | Complete | 2026-04-30 |
 | 6. Radial Arena Configuration | 3/6 | In progress | — |
 | 7. Adaptive Susceptibility (Staircase / PSE) | 6/6 | Complete | 2026-07-14 |
-| 8. Scenario Abstraction | 0/TBD | Not started | - |
+| 8. Scenario Abstraction | 3/4 | In progress | — |
 | 9. Bouncing | 0/TBD | Not started | - |
 | 10. Projectile / Falling | 0/TBD | Not started | - |
 | 11. Pendulum / Oscillation | 0/TBD | Not started | - |
