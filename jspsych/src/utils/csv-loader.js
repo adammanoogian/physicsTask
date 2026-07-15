@@ -10,9 +10,122 @@
  * Coordinate system: PsychoPy "height" units (origin = screen centre, y+ up,
  * 1 unit = screen height). NaN values in path arrays represent occlusion
  * frames where a ball is hidden; they are preserved as-is.
+ *
+ * ── SCEN-06: schema-driven path loading ─────────────────────────────────
+ * Column template grammar: `path<n>_<entity>_<axis>`, e.g. `path0_objA_x`,
+ * `path12_objB_y`. `<n>` is a non-negative integer trial index, `<entity>`
+ * is any alphanumeric token identifying a moving object (not limited to
+ * `objA`/`objB` — a single-entity scenario like Pendulum may ship only
+ * `objA`, and future scenarios may ship more than two entities), `<axis>`
+ * is `x` or `y`. `discoverPathSchema()` parses the CSV's own header row to
+ * recover the trial indices present and, per trial, which entity tokens
+ * exist — the loader never hardcodes `objA`/`objB` or a `<=80` trial count.
+ *
+ * Back-compat aliasing: for any trial where `objA`/`objB` are present (the
+ * existing reduced_paths.csv / full_paths.csv schema), the returned
+ * per-trial object ALSO exposes `ax`/`ay`/`bx`/`by` — the exact keys every
+ * existing consumer (physics-trial.js precomputed mode, extractTrueEndpoints)
+ * already reads. Single/N-entity designs additionally get a generic
+ * `entities` view: `paths[n].entities = { objA: { x: [...], y: [...] }, ... }`.
  */
 
 import { CONFIG } from '../config.js';
+
+/**
+ * Parse a CSV header's field names into a trial/entity schema descriptor.
+ *
+ * Column names follow the template `path<n>_<entity>_<axis>` (axis is `x`
+ * or `y`). This is the schema-driven replacement for the old hardcoded
+ * `for (n=0; n<=80; n++)` + literal `objA`/`objB` column templates
+ * (SCEN-06 / Pitfall 10).
+ *
+ * @param {string[]} fieldNames - CSV header field names (PapaParse's
+ *   `result.meta.fields`).
+ * @returns {{trialIndices: number[], entitiesByTrial: Object.<number, string[]>}}
+ *   `trialIndices` is the sorted list of trial indices present in the
+ *   header. `entitiesByTrial[n]` is the sorted list of entity tokens
+ *   present for trial `n` (e.g. `['objA', 'objB']` or just `['objA']`).
+ */
+export function discoverPathSchema(fieldNames) {
+  const COLUMN_RE = /^path(\d+)_([A-Za-z0-9]+)_(x|y)$/;
+  const trialEntitySets = new Map();
+
+  for (const name of fieldNames || []) {
+    const match = COLUMN_RE.exec(name);
+    if (!match) continue;
+    const n = Number(match[1]);
+    const entity = match[2];
+    if (!trialEntitySets.has(n)) {
+      trialEntitySets.set(n, new Set());
+    }
+    trialEntitySets.get(n).add(entity);
+  }
+
+  const trialIndices = Array.from(trialEntitySets.keys()).sort((a, b) => a - b);
+  /** @type {Object.<number, string[]>} */
+  const entitiesByTrial = {};
+  for (const n of trialIndices) {
+    entitiesByTrial[n] = Array.from(trialEntitySets.get(n)).sort();
+  }
+
+  return { trialIndices, entitiesByTrial };
+}
+
+/**
+ * Build one trial's path object from parsed CSV rows and its discovered
+ * entity list.
+ *
+ * @param {Array<Object>} rows - Parsed CSV rows (PapaParse's `result.data`).
+ * @param {number} n - Trial index.
+ * @param {string[]} entities - Entity tokens present for this trial (from
+ *   `discoverPathSchema().entitiesByTrial[n]`).
+ * @returns {Object} Per-trial path object. Always has `entities: {token: {x,y}}`.
+ *   When `objA`/`objB` are present, also has the back-compat `ax/ay/bx/by`
+ *   aliases.
+ */
+function buildTrialPathObject(rows, n, entities) {
+  /** @type {{entities: Object.<string, {x: number[], y: number[]}>}} */
+  const trial = { entities: {} };
+
+  for (const entity of entities) {
+    trial.entities[entity] = {
+      x: rows.map(row => row[`path${n}_${entity}_x`]),
+      y: rows.map(row => row[`path${n}_${entity}_y`]),
+    };
+  }
+
+  // Back-compat aliasing: objA -> a, objB -> b.
+  if (trial.entities.objA) {
+    trial.ax = trial.entities.objA.x;
+    trial.ay = trial.entities.objA.y;
+  }
+  if (trial.entities.objB) {
+    trial.bx = trial.entities.objB.x;
+    trial.by = trial.entities.objB.y;
+  }
+
+  return trial;
+}
+
+/**
+ * Build the full per-trial paths object from parsed CSV rows and a
+ * discovered schema. Pure/hermetic — no fetch/network access — so it is
+ * directly testable in bare Node.
+ *
+ * @param {Array<Object>} rows - Parsed CSV rows (PapaParse's `result.data`).
+ * @param {{trialIndices: number[], entitiesByTrial: Object.<number, string[]>}} schema
+ *   As returned by `discoverPathSchema()`.
+ * @returns {Object.<number, Object>} Object indexed by trial index; each
+ *   value is a per-trial path object (see `buildTrialPathObject`).
+ */
+export function buildPathsFromRows(rows, schema) {
+  /** @type {Object.<number, Object>} */
+  const paths = {};
+  for (const n of schema.trialIndices) {
+    paths[n] = buildTrialPathObject(rows, n, schema.entitiesByTrial[n]);
+  }
+  return paths;
+}
 
 /**
  * Fetch a URL as text and throw a descriptive error on failure.
@@ -39,17 +152,23 @@ async function fetchText(url) {
 /**
  * Load and parse reduced_paths.csv into a per-trial path object.
  *
- * Each trial index n (0–80) maps to an object with four Float64 arrays:
- *   { ax, ay, bx, by }
- * where each array contains 300 values (one per animation frame).
- * NaN entries are preserved — they represent occluded frames.
+ * The trial indices and per-trial entity list are discovered from the
+ * CSV's own header row (see `discoverPathSchema`), not hardcoded. For the
+ * existing two-entity (`objA`/`objB`) schema, each trial index n maps to
+ * an object with four Float64 arrays — `{ ax, ay, bx, by }` — where each
+ * array contains 300 values (one per animation frame); this shape is
+ * byte-identical to the pre-SCEN-06 loader. Every trial's object also
+ * exposes a generic `entities` view (`{ entities: { <token>: {x,y} } }`)
+ * for single/N-entity designs. NaN entries are preserved — they represent
+ * occluded frames.
  *
- * Expected column names in the CSV:
- *   path<n>_objA_x, path<n>_objA_y, path<n>_objB_x, path<n>_objB_y
+ * Column name template: `path<n>_<entity>_<axis>` (axis is `x` or `y`),
+ * e.g. `path0_objA_x`, `path0_objA_y`, `path0_objB_x`, `path0_objB_y`.
  *
  * @param {string} csvUrl - URL of reduced_paths.csv relative to index.html.
- * @returns {Promise<Object.<number, {ax: number[], ay: number[], bx: number[], by: number[]}>>}
- *   Object indexed 0–80; each value is a path data object with 300-element arrays.
+ * @returns {Promise<Object.<number, Object>>}
+ *   Object indexed by discovered trial index; each value is a path data
+ *   object (see above).
  * @throws {Error} On fetch failure, empty parse result, or row-count mismatch.
  */
 export async function loadPaths(csvUrl) {
@@ -73,34 +192,39 @@ export async function loadPaths(csvUrl) {
     );
   }
 
-  /** @type {Object.<number, {ax: number[], ay: number[], bx: number[], by: number[]}>} */
-  const paths = {};
+  const schema = discoverPathSchema(result.meta && result.meta.fields);
+  const paths = buildPathsFromRows(result.data, schema);
 
-  for (let n = 0; n <= 80; n++) {
-    paths[n] = {
-      ax: result.data.map(row => row[`path${n}_objA_x`]),
-      ay: result.data.map(row => row[`path${n}_objA_y`]),
-      bx: result.data.map(row => row[`path${n}_objB_x`]),
-      by: result.data.map(row => row[`path${n}_objB_y`]),
-    };
-  }
+  // Validate first path length as a sanity check (schema-driven: uses
+  // whichever trial/entity the header actually contains, not a hardcoded
+  // trial 0 / objA).
+  const firstTrial = schema.trialIndices[0];
+  if (firstTrial !== undefined) {
+    const firstEntity = schema.entitiesByTrial[firstTrial][0];
+    const firstPathLen = paths[firstTrial].entities[firstEntity].x.length;
+    if (firstPathLen !== CONFIG.NUM_FRAMES) {
+      console.warn(
+        `CSV loader: paths[${firstTrial}].entities.${firstEntity}.x.length === ${firstPathLen}, ` +
+          `expected ${CONFIG.NUM_FRAMES}`
+      );
+    }
 
-  // Validate first path length as a sanity check.
-  const firstPathLen = paths[0].ax.length;
-  if (firstPathLen !== CONFIG.NUM_FRAMES) {
-    console.warn(
-      `CSV loader: paths[0].ax.length === ${firstPathLen}, expected ${CONFIG.NUM_FRAMES}`
-    );
-  }
-
-  // NaN values in bx/by indicate occlusion frames — verify they are preserved.
-  // (dynamicTyping: true keeps empty cells as null; NaN strings parse to NaN.)
-  const hasNullOrNaN = paths[0].bx.some(v => v === null || (typeof v === 'number' && isNaN(v)));
-  if (!hasNullOrNaN) {
-    console.warn(
-      'CSV loader: no null/NaN values found in paths[0].bx — ' +
-        'occlusion frames may not have been preserved correctly.'
-    );
+    // NaN values in the second entity's columns indicate occlusion frames —
+    // verify they are preserved. Only checked when a back-compat "bx" alias
+    // exists (i.e. an objB-bearing trial), preserving the original check's
+    // exact semantics for the existing two-entity schema.
+    // (dynamicTyping: true keeps empty cells as null; NaN strings parse to NaN.)
+    if (paths[firstTrial].bx) {
+      const hasNullOrNaN = paths[firstTrial].bx.some(
+        v => v === null || (typeof v === 'number' && isNaN(v))
+      );
+      if (!hasNullOrNaN) {
+        console.warn(
+          `CSV loader: no null/NaN values found in paths[${firstTrial}].bx — ` +
+            'occlusion frames may not have been preserved correctly.'
+        );
+      }
+    }
   }
 
   return paths;
@@ -221,15 +345,20 @@ export async function loadAllTrialData(pathsUrl, metadataUrl) {
  * all frames, so the last row gives the true landing endpoint. Row count is
  * typically 120 (not 300) and is NOT validated against CONFIG.NUM_FRAMES.
  *
- * Each trial index n (0–80) maps to an object with four arrays:
- *   { ax, ay, bx, by }
+ * The trial indices and per-trial entity list are discovered from the CSV's
+ * own header row (see `discoverPathSchema`), not hardcoded. For the existing
+ * two-entity (`objA`/`objB`) schema, each trial index n maps to an object
+ * with four arrays — `{ ax, ay, bx, by }` — byte-identical to the
+ * pre-SCEN-06 loader. Every trial's object also exposes a generic
+ * `entities` view for single/N-entity designs.
  *
- * Expected column names in the CSV:
- *   path<n>_objA_x, path<n>_objA_y, path<n>_objB_x, path<n>_objB_y
+ * Column name template: `path<n>_<entity>_<axis>` (axis is `x` or `y`),
+ * e.g. `path0_objA_x`, `path0_objA_y`, `path0_objB_x`, `path0_objB_y`.
  *
  * @param {string} csvUrl - URL of full_paths.csv relative to index.html.
- * @returns {Promise<Object.<number, {ax: number[], ay: number[], bx: number[], by: number[]}>>}
- *   Object indexed 0–80; each value is a path data object.
+ * @returns {Promise<Object.<number, Object>>}
+ *   Object indexed by discovered trial index; each value is a path data
+ *   object (see above).
  * @throws {Error} On fetch failure or empty parse result.
  */
 export async function loadFullPaths(csvUrl) {
@@ -247,17 +376,8 @@ export async function loadFullPaths(csvUrl) {
     );
   }
 
-  /** @type {Object.<number, {ax: number[], ay: number[], bx: number[], by: number[]}>} */
-  const fullPaths = {};
-
-  for (let n = 0; n <= 80; n++) {
-    fullPaths[n] = {
-      ax: result.data.map(row => row[`path${n}_objA_x`]),
-      ay: result.data.map(row => row[`path${n}_objA_y`]),
-      bx: result.data.map(row => row[`path${n}_objB_x`]),
-      by: result.data.map(row => row[`path${n}_objB_y`]),
-    };
-  }
+  const schema = discoverPathSchema(result.meta && result.meta.fields);
+  const fullPaths = buildPathsFromRows(result.data, schema);
 
   return fullPaths;
 }
