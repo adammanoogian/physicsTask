@@ -15,7 +15,7 @@ This roadmap delivers a jsPsych 7.x web experiment that replicates the existing 
 - [x] **Phase 3: Feedback & Reward** - Post-trial feedback visualization and scoring system
 - [x] **Phase 4: Multi-Object** - N-ball extension with independent physics per entity
 - [x] **Phase 5: Feedback Bias Manipulation** - PA endpoint loading, bias-scalar feedback mode, reward verification
-- [ ] **Phase 6: Radial Arena Configuration** - Config-toggled circular disc arena with outward radial motion and angular exit-point response, for psychophysics
+- [x] **Phase 6: Radial Arena Configuration** - Config-toggled circular disc arena with outward radial motion and angular exit-point response, for psychophysics (complete; 6/6 — 06-06 CLOSED via reconciliation into Phase 8's byte-diff gate, see 06-06-RECONCILIATION.md)
 - [x] **Phase 7: Adaptive Susceptibility Measurement (Staircase / PSE)** - Discrete reference-discrimination response + per-condition point-of-subjective-equality as a susceptibility readout (complete; 6 plans / 4 waves, verified 2026-07-14)
 - [ ] **Phase 8: Scenario Abstraction** - Wrapper-only "Phase 0" refactor (registry + dispatch + widened schema); zero new physics, byte-diff regression gate proves rect+disc unchanged (also closes out v1.0's outstanding 06-06)
 - [ ] **Phase 9: Bouncing** - First non-Michotte scenario end-to-end: wall restitution/reflection theta knobs, free-2D-click response, scenario feedback
@@ -123,9 +123,9 @@ Plans:
 - [x] 06-01-PLAN.md — Config + survey foundation: ARENA_MODE, CONFIG.DISC/DVA blocks, demographics DVA self-report fields
 - [x] 06-02-PLAN.md — Pure math utils (TDD): DVA conversion + wrap-safe angular (wrapAngle/angularError/angleLerp)
 - [x] 06-03-PLAN.md — Disc geometry + seeded trial generator (TDD): spawns/jitter, 50%-collision α calibration, k→size (not mass)
-- [ ] 06-04-PLAN.md — physics-trial disc mode + disc-arena sibling: OCCLUDED go-cue phase, rim-click angle, moving-ball exit tracking
-- [ ] 06-05-PLAN.md — feedback-trial circular-error variant: angular scoring, wrap-safe angleLerp bias, reward_target dispatch
-- [ ] 06-06-PLAN.md — experiment.js disc timeline wiring + DVA sizing + end-to-end manual UAT
+- [x] 06-04-PLAN.md — physics-trial disc mode + disc-arena sibling: OCCLUDED go-cue phase, rim-click angle, moving-ball exit tracking
+- [x] 06-05-PLAN.md — feedback-trial circular-error variant: angular scoring, wrap-safe angleLerp bias, reward_target dispatch
+- [x] 06-06-PLAN.md — experiment.js disc timeline wiring + DVA sizing + end-to-end manual UAT — **CLOSED via reconciliation**: wiring/DVA-sizing scope was delivered by 06-01/06-04/07-06; the manual-UAT scope is superseded by Phase 8's automated byte-diff regression gate (`tests/scenario-regression.test.mjs`, 08-04). See `06-06-RECONCILIATION.md`.
 
 **Details:**
 
@@ -266,9 +266,9 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | 3. Feedback & Reward | 2/2 | Complete | 2026-03-28 |
 | 4. Multi-Object | 2/2 | Complete | 2026-04-05 |
 | 5. Feedback Bias Manipulation | 3/3 | Complete | 2026-04-30 |
-| 6. Radial Arena Configuration | 3/6 | In progress | — |
+| 6. Radial Arena Configuration | 6/6 | Complete | 2026-07-16 (06-06 closed via reconciliation, see 06-06-RECONCILIATION.md) |
 | 7. Adaptive Susceptibility (Staircase / PSE) | 6/6 | Complete | 2026-07-14 |
-| 8. Scenario Abstraction | 3/4 | In progress | — |
+| 8. Scenario Abstraction | 4/4 | Complete | 2026-07-16 |
 | 9. Bouncing | 0/TBD | Not started | - |
 | 10. Projectile / Falling | 0/TBD | Not started | - |
 | 11. Pendulum / Oscillation | 0/TBD | Not started | - |
