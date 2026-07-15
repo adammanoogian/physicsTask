@@ -93,40 +93,40 @@ Explicitly excluded from v2.0. Documented to prevent scope creep.
 
 ## Traceability
 
-Suggested mapping (roadmapper validates/finalizes). Each requirement maps to exactly one phase.
+Finalized mapping (validated by roadmapper, 2026-07-15 — see `.planning/ROADMAP.md` "Milestone v2.0" section for full phase details, dependencies, and success criteria). Each requirement maps to exactly one phase.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SCEN-01 | Phase 8 | Pending |
-| SCEN-02 | Phase 8 | Pending |
-| SCEN-03 | Phase 8 | Pending |
-| SCEN-04 | Phase 8 | Pending |
-| SCEN-05 | Phase 8 | Pending |
-| SCEN-06 | Phase 8 | Pending |
-| SCEN-07 | Phase 8 | Pending |
-| SCEN-08 | Phase 8 | Pending |
-| BNCE-01 | Phase 9 | Pending |
-| BNCE-02 | Phase 9 | Pending |
-| BNCE-03 | Phase 9 | Pending |
-| BNCE-04 | Phase 9 | Pending |
-| BNCE-05 | Phase 9 | Pending |
-| BNCE-06 | Phase 9 | Pending |
-| BNCE-07 | Phase 9 | Pending |
-| XDV-01 | Phase 9 | Pending |
-| PROJ-01 | Phase 10 | Pending |
-| PROJ-02 | Phase 10 | Pending |
-| PROJ-03 | Phase 10 | Pending |
-| PROJ-04 | Phase 10 | Pending |
-| PROJ-05 | Phase 10 | Pending |
-| PEND-01 | Phase 11 | Pending |
-| PEND-02 | Phase 11 | Pending |
-| PEND-03 | Phase 11 | Pending |
-| PEND-04 | Phase 11 | Pending |
-| XSCN-01 | Phase 12 | Pending |
-| XSCN-02 | Phase 12 | Pending |
-| XSCN-03 | Phase 12 | Pending |
-| XSCN-04 | Phase 12 | Pending |
-| XSCN-05 | Phase 12 | Pending |
+| SCEN-01 | Phase 8 — Scenario Abstraction | Pending |
+| SCEN-02 | Phase 8 — Scenario Abstraction | Pending |
+| SCEN-03 | Phase 8 — Scenario Abstraction | Pending |
+| SCEN-04 | Phase 8 — Scenario Abstraction | Pending |
+| SCEN-05 | Phase 8 — Scenario Abstraction | Pending |
+| SCEN-06 | Phase 8 — Scenario Abstraction | Pending |
+| SCEN-07 | Phase 8 — Scenario Abstraction | Pending |
+| SCEN-08 | Phase 8 — Scenario Abstraction | Pending |
+| BNCE-01 | Phase 9 — Bouncing | Pending |
+| BNCE-02 | Phase 9 — Bouncing | Pending |
+| BNCE-03 | Phase 9 — Bouncing | Pending |
+| BNCE-04 | Phase 9 — Bouncing | Pending |
+| BNCE-05 | Phase 9 — Bouncing | Pending |
+| BNCE-06 | Phase 9 — Bouncing | Pending |
+| BNCE-07 | Phase 9 — Bouncing | Pending |
+| XDV-01 | Phase 9 — Bouncing | Pending |
+| PROJ-01 | Phase 10 — Projectile / Falling | Pending |
+| PROJ-02 | Phase 10 — Projectile / Falling | Pending |
+| PROJ-03 | Phase 10 — Projectile / Falling | Pending |
+| PROJ-04 | Phase 10 — Projectile / Falling | Pending |
+| PROJ-05 | Phase 10 — Projectile / Falling | Pending |
+| PEND-01 | Phase 11 — Pendulum / Oscillation | Pending |
+| PEND-02 | Phase 11 — Pendulum / Oscillation | Pending |
+| PEND-03 | Phase 11 — Pendulum / Oscillation | Pending |
+| PEND-04 | Phase 11 — Pendulum / Oscillation | Pending |
+| XSCN-01 | Phase 12 — Cross-Scenario Analysis Layer | Pending |
+| XSCN-02 | Phase 12 — Cross-Scenario Analysis Layer | Pending |
+| XSCN-03 | Phase 12 — Cross-Scenario Analysis Layer | Pending |
+| XSCN-04 | Phase 12 — Cross-Scenario Analysis Layer | Pending |
+| XSCN-05 | Phase 12 — Cross-Scenario Analysis Layer | Pending |
 
 **Coverage:**
 - v2.0 requirements: 30 total
@@ -135,4 +135,4 @@ Suggested mapping (roadmapper validates/finalizes). Each requirement maps to exa
 
 ---
 *Requirements defined: 2026-07-15*
-*Last updated: 2026-07-15 after v2.0 milestone initialization*
+*Last updated: 2026-07-15 after v2.0 roadmap creation (traceability finalized, Phases 8–12 mapped and validated)*

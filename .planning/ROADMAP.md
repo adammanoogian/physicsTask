@@ -17,6 +17,11 @@ This roadmap delivers a jsPsych 7.x web experiment that replicates the existing 
 - [x] **Phase 5: Feedback Bias Manipulation** - PA endpoint loading, bias-scalar feedback mode, reward verification
 - [ ] **Phase 6: Radial Arena Configuration** - Config-toggled circular disc arena with outward radial motion and angular exit-point response, for psychophysics
 - [x] **Phase 7: Adaptive Susceptibility Measurement (Staircase / PSE)** - Discrete reference-discrimination response + per-condition point-of-subjective-equality as a susceptibility readout (complete; 6 plans / 4 waves, verified 2026-07-14)
+- [ ] **Phase 8: Scenario Abstraction** - Wrapper-only "Phase 0" refactor (registry + dispatch + widened schema); zero new physics, byte-diff regression gate proves rect+disc unchanged (also closes out v1.0's outstanding 06-06)
+- [ ] **Phase 9: Bouncing** - First non-Michotte scenario end-to-end: wall restitution/reflection theta knobs, free-2D-click response, scenario feedback
+- [ ] **Phase 10: Projectile / Falling** - Occlusion-gated drift_accel + gravity_mult/drag theta knobs, ground-plane landing-x endpoint
+- [ ] **Phase 11: Pendulum / Oscillation** - Analytic closed-form pivot generator, period_mult on angular frequency, continuous-endpoint response
+- [ ] **Phase 12: Cross-Scenario Analysis Layer** - Offline Python psychometric fitting across scenarios, baseline-corrected and theta-normalized
 
 ## Phase Details
 
@@ -177,10 +182,82 @@ Plans:
 - [x] 07-05-PLAN.md — physics-trial discrimination branch: N-frame occlusion, reference tick, keyboard 2AFC, data schema (wave 3)
 - [x] 07-06-PLAN.md — experiment.js config-driven block loop + staircase-bank dynamic-param wiring (wave 4)
 
+## Milestone v2.0: Scenario-Generic Platform + Single-Body Tier
+
+**Milestone Goal:** Generalize the single Michotte task into a plug-in scenario architecture (jsPsych-first), then prove the generic contract with the three single-body physical scenarios that validate it fastest (Bouncing, Projectile, Pendulum) plus an offline cross-scenario analysis layer.
+
+**Depends on:** v1.0 Phases 1-7 (the live JS engine, disc arena, bias/feedback machinery, and staircase/PSE surface are the substrate being generalized — Phase 8 wraps them, does not replace them).
+
+**Phase order rationale (from research/SUMMARY.md, cross-validated by three independent research passes):** Phase 8 is a pure-wrapper "Phase 0" refactor and blocks everything after it. Phases 9-11 add the three single-body scenarios in cheapest-reuse-first order (Bouncing needs only existing engine params + one new rotation primitive; Projectile needs one new occlusion-gated force-nudge technique; Pendulum is the analytic outlier — zero engine involvement but a genuinely new closed-form primitive — and is sequenced last so it's de-risked after the live-engine plumbing has been validated twice). Phase 12 builds the cross-scenario comparison layer only once real data exists from all three prior phases.
+
+**Research flags carried into planning:**
+- Phase 9: the wall-reflection-about-rotated-normal derivation needs explicit design review before coding — no in-repo analogue exists.
+- Phase 11: the unit-conversion derivation (engine gravity is `/(100*fps)`-normalized) needs to be worked out on paper before implementation starts. The endpoint-vs-rating response-format decision is **already resolved** (continuous-endpoint primary; Pittenger's naturalness-rating DV deferred to v2.2/PEND-R1) — carried here as a locked decision, not reopened during planning.
+- Phase 12: the cross-scenario theta-normalization / baseline-correction methodology is a genuine open methodological question, not just an engineering task — likely needs a short domain-expert sanity check during planning.
+
+### Phase 8: Scenario Abstraction
+**Goal**: A pluggable scenario registry/dispatch/schema layer exists in jsPsych, and the existing rect (Michotte) and disc trials are provably — not just visually — unaffected by it.
+**Depends on**: Nothing new architecturally (builds on the full v1.0 substrate: Phase 2 live engine, Phase 6 disc arena, Phase 5 bias/feedback). Blocks Phases 9, 10, 11, 12 — every later phase nests inside this dispatch/schema.
+**Requirements**: SCEN-01, SCEN-02, SCEN-03, SCEN-04, SCEN-05, SCEN-06, SCEN-07, SCEN-08
+**Success Criteria** (what must be TRUE):
+  1. `CONFIG.SCENARIO` / `CONFIG.SCENARIOS.*` / `CONFIG.SCENARIO_BLOCKS` exist as additive config; with `SCENARIO` unset/defaulted, existing rect and disc trials run through the new dispatch path unaffected.
+  2. An automated **byte-diff** (not tolerance-compare) regression test proves the existing 81-trial rect (Michotte) and 24-trial disc designs produce identical output through the new generic scenario path, compared against a pre-refactor snapshot — this is the phase's acceptance gate, and it explicitly **subsumes v1.0's outstanding 06-06 disc timeline-wiring/UAT** (Phase 8's superset exit test replaces the deferred manual UAT; 06-06 should be closed out as part of this phase, not executed separately).
+  3. `reject_wall_bounces` is a per-scenario policy (not a single global boolean) — a test confirms Michotte still rejects wall bounces while a stub scenario can independently enable them.
+  4. The CSV/NPY loader is schema-driven (entity-count/column-driven, not hardcoded to `objA`/`objB`/`<=80`) — a test loads a synthetic single-entity design (no "objB") successfully.
+  5. Every emitted data row (rect and disc) carries `scenario_id` plus the theta violation vector; schema widening is verified append-only (zero existing columns removed or reordered).
+**Plans**: 3 plans (estimate — finalized by `/gsd:plan-phase 8`)
+
+### Phase 9: Bouncing
+**Goal**: A researcher can run a Bouncing scenario end-to-end (registry → sibling-stepper physics → free-2D-click response → widened schema → bias-interpolated feedback) with both new theta knobs scientifically verified, not just visually plausible.
+**Depends on**: Phase 8 (registry/dispatch/schema must exist). Establishes `utils/scenario-arena.js`, reused unchanged by Phase 10.
+**Requirements**: BNCE-01, BNCE-02, BNCE-03, BNCE-04, BNCE-05, BNCE-06, BNCE-07, XDV-01
+**Success Criteria** (what must be TRUE):
+  1. `scenarios/bounce.js` produces the paired ground-truth/violation rollout from one parameterized function; a test asserts theta=0 reproduces ground truth **bit-for-bit** (exact-equality, not tolerance).
+  2. `utils/bounce-physics.js` is a sibling stepper calling the **unmodified** `Engine.step()` with wall restitution enabled (`reject_wall_bounces=false` for Bouncing only); trials log occluded-distance × #bounces (0/1/2) difficulty.
+  3. `restitution_mult` and `gravity_mult` theta knobs alter trajectory via existing `Boundary`/`PhysicsEntity` constructor params — zero `engine/*.js` diff.
+  4. `reflection_deg` is implemented via an **independently-derived, unit-tested wall-reflection function** (`v' = v − 2(v·n̂)n̂` with a rotated normal, NOT the egress line-of-centers rotation) — dedicated unit tests cover multiple incoming angles/axes, and theta=0 reproduces the existing `OnBounce` output exactly.
+  5. A Bouncing trial can be completed end-to-end: the free-2D-click response (`scenario-arena.js`) scores the endpoint, `createScenarioFeedbackTrial()` renders feedback reusing the PV/PA bias-interpolation + reward machinery, and — when the optional XDV-01 rating slot is enabled in config — a plausibility rating step appears after feedback (off by default; existing trials unaffected when disabled).
+**Plans**: 3 plans (estimate — finalized by `/gsd:plan-phase 9`)
+
+### Phase 10: Projectile / Falling
+**Goal**: A researcher can run a Projectile scenario whose occlusion-gated drift manipulation is provably tied to each trial's own occlusion window, never a live physics flag.
+**Depends on**: Phase 8 (dispatch/schema), Phase 9 (reuses `scenario-arena.js`/registry/response plumbing verbatim).
+**Requirements**: PROJ-01, PROJ-02, PROJ-03, PROJ-04, PROJ-05
+**Success Criteria** (what must be TRUE):
+  1. `scenarios/projectile.js` produces the paired rollout via one parameterized function; theta=0 reproduces ground truth bit-for-bit (exact-equality test).
+  2. `drift_accel` (in `utils/projectile-physics.js`) is applied only when a **frame-index condition is true against that trial's own `cutoff_index`** — a test varies `cutoff_index` and confirms drift onset moves with it; the stepper never reads a live "am I occluded" flag.
+  3. `gravity_mult` and exaggerated `drag` theta knobs each independently and verifiably alter the fall trajectory relative to baseline.
+  4. A Projectile trial can be completed end-to-end: the occlusion window spans the release/fall segment, the ground-plane landing-x endpoint is scored via `Boundary`'s existing `catch_side` semantics, and `scenario-arena.js` is reused unchanged from Phase 9.
+**Plans**: 2 plans (estimate — finalized by `/gsd:plan-phase 10`)
+
+### Phase 11: Pendulum / Oscillation
+**Goal**: A researcher can run a Pendulum scenario whose period math is dimensionally correct — derived and sanity-tested before coding, not discovered wrong at runtime — with a continuous occlusion-based endpoint response.
+**Depends on**: Phase 8 (registry/schema) only — architecturally independent of Phase 9/10's engine work (analytic-only, zero `engine/*.js` involvement), but deliberately sequenced after them so the registry/schema/response plumbing is twice-validated against the live-engine path before isolating this outlier.
+**Requirements**: PEND-01, PEND-02, PEND-03, PEND-04
+**Success Criteria** (what must be TRUE):
+  1. A written unit-conversion derivation (engine gravity is `/(100·fps)`-normalized → real-world g) is documented **before** the generator is implemented, plus a hand-computed sanity test asserting `frames_per_period ≈ fps·2π·√(L/g)` within a stated tolerance.
+  2. `scenarios/pendulum.js` is a closed-form generator `θ(t)=θ₀·cos(√(g/L)·t)` with **no** `Engine.step()` involvement (verified by inspection/test that the module has zero Engine import); it reuses the dormant precomputed `path_data` replay branch of `physics-trial.js`.
+  3. `period_mult` is applied to **angular frequency only**, never to `L` or `g` directly — a test confirms `period_mult=2` halves the period while amplitude is unchanged.
+  4. The paired ground-truth/violation rollout comes from one parameterized function; theta=0 reproduces ground truth bit-for-bit (exact-equality test).
+  5. A Pendulum trial can be completed end-to-end: mid-swing occlusion followed by a continuous-endpoint prediction of position/angle at a future reveal (the ratified primary DV — Pittenger's naturalness-rating DV is explicitly deferred to v2.2/PEND-R1, not built here).
+**Plans**: 2 plans (estimate — finalized by `/gsd:plan-phase 11`)
+
+### Phase 12: Cross-Scenario Analysis Layer
+**Goal**: A researcher can load the widened jsPsych CSV export and get per-scenario psychometric fits and cross-scenario comparison axes that are methodologically sound — baseline-corrected and theta-normalized, not raw-overlaid.
+**Depends on**: Phases 9, 10, 11 (needs real emitted data/schema contributions from all three scenarios; building this earlier risks rework every time a new scenario's schema lands).
+**Requirements**: XSCN-01, XSCN-02, XSCN-03, XSCN-04, XSCN-05
+**Success Criteria** (what must be TRUE):
+  1. `physicsTask/analysis/cross_scenario.py` loads the widened, schema-driven jsPsych CSV export (Bouncing, Projectile, Pendulum rows) without hardcoded per-scenario column assumptions.
+  2. A per-scenario psychometric function (error/detection vs |θ|) is fit via `scipy.optimize.curve_fit`, producing an independent threshold estimate for each of the three scenarios.
+  3. Error is **baseline-corrected against each condition's own θ=0 trials** before being treated as violation-detection error (representational-momentum/gravity baseline correction) — verified by an example/test showing a nonzero baseline is subtracted, not ignored.
+  4. Raw θ is **normalized per-scenario** before any cross-scenario overlay — no plotting/comparison function accepts raw, unnormalized θ values spanning scenario boundaries.
+  5. Shared comparison axes (violation magnitude |θ|, occluded-duration × #hidden dynamic events, endpoint entropy) are computed and available as output columns/objects for all three scenarios.
+**Plans**: 2 plans (estimate — finalized by `/gsd:plan-phase 12`)
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -191,3 +268,8 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7
 | 5. Feedback Bias Manipulation | 3/3 | Complete | 2026-04-30 |
 | 6. Radial Arena Configuration | 3/6 | In progress | — |
 | 7. Adaptive Susceptibility (Staircase / PSE) | 6/6 | Complete | 2026-07-14 |
+| 8. Scenario Abstraction | 0/TBD | Not started | - |
+| 9. Bouncing | 0/TBD | Not started | - |
+| 10. Projectile / Falling | 0/TBD | Not started | - |
+| 11. Pendulum / Oscillation | 0/TBD | Not started | - |
+| 12. Cross-Scenario Analysis Layer | 0/TBD | Not started | - |
