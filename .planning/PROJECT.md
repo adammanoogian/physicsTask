@@ -2,39 +2,37 @@
 
 ## What This Is
 
-A dual-implementation physics collision prediction experiment: a Python package (`physicsTask/`) generates and simulates ball collision trajectories with configurable physics manipulations (egress, overlap, temporal delay, mass, size), and a jsPsych web experiment (`jspsych/`) presents those collisions to participants in the browser for online behavioral research. Both implementations share identical physics logic so they can be validated against each other and upgraded together.
+A **scenario-generic physical-prediction platform** for online behavioral research. It began as a single Michotte launching task (occluded collision → endpoint prediction) with a Python generator (`physicsTask/`) and a numerically-equivalent jsPsych web experiment (`jspsych/`). It is now generalizing into a plug-in architecture where many physical scenarios — bouncing, projectile, pendulum, containment, fluids, animacy — share one world frame, one paired ground-truth/violation rollout principle, one parameter vocabulary, one output schema, and one continuous-endpoint action space. Each scenario is a small pluggable generator; presentation and response collection stay in jsPsych, with Python used only to precompute rollouts for scenarios that can't be simulated faithfully in-browser.
 
 ## Core Value
 
-The JavaScript physics engine must produce numerically identical trajectories to the Python engine — if the physics diverge, the experiment is scientifically invalid.
+Every scenario must expose **continuously parameterized physics and its violations, paired with a matched physics-correct counterfactual** — a violation vector θ where θ=0 reproduces the ground-truth rollout bit-for-bit, and the visible pre-occlusion history is identical between ground-truth and violation. This paired-rollout principle (currently PV vs PA) is what makes every scenario scorable and comparable; if a generator can't turn the knobs continuously with a θ=0 control, it isn't a valid stimulus source.
 
 ## Requirements
 
 ### Validated
 
-<!-- Shipped and confirmed valuable. -->
+<!-- Shipped and confirmed valuable (v1.0 milestone, Phases 1-7). -->
 
-- [x] Python physics engine with PhysicsEntity, Boundary, CollisionDetector, solver, Engine classes
-- [x] Experiment runner with configurable conditions (overlap, egress, temporal, mass, size)
-- [x] Multiple block types (michotte, michotte_angle, two_random, psychophysics)
-- [x] CSV/NPY output for trajectories (reduced_paths, full_paths, batch_data)
-- [x] Condition design system (full factorial, random, latin square, mixed)
-- [x] GIF visualization and batch processing CLI tools
-- [x] Coordinate utilities for collision setup (angle, type-3, michotte)
+- [x] Python physics engine (PhysicsEntity, Boundary, CollisionDetector, solver, Engine) + configurable-condition runner + CSV/NPY output — v1.0
+- [x] jsPsych 7.x web experiment replicating the PsychoPy Michotte task with precomputed-path playback — Phase 1
+- [x] Live in-browser JS physics engine, numerically identical to Python (0.0 error on all validation scenarios) — Phase 2
+- [x] Post-trial feedback + reward system with PV/PA bias-scalar manipulation — Phases 3, 5
+- [x] Multi-object (N-ball) extension with independent physics per entity — Phase 4
+- [x] Config-gated radial "disc" arena (ARENA_MODE = rect | disc) with angular exit-point response + DVA scaling — Phase 6 (5/6 plans; 06-06 timeline wiring/UAT outstanding)
+- [x] Adaptive susceptibility measurement: discrete reference-discrimination + per-condition staircase/PSE — Phase 7
+- [x] Surveys converted (PIS, consent, demographics, PDI, SPQ-BRU, CAPE, debrief); JATOS/Prolific hosting — Phase 1
 
 ### Active
 
-<!-- Current scope. Building toward these. -->
+<!-- Current scope: v2.0 Scenario-Generic Platform. Building toward these. -->
 
-- [ ] jsPsych 7.x web experiment replicating current PsychoPy task
-- [ ] JavaScript physics engine port (numerically identical to Python)
-- [ ] Precomputed path playback from Python-generated CSVs
-- [ ] Live in-browser physics simulation
-- [ ] Post-trial feedback and reward visualization
-- [ ] Multi-object (N-ball) extension with independent physics per entity
-- [ ] Data output compatible with existing analysis pipeline (S01-S10 scripts)
-- [ ] Survey conversion (PsychoPy/SurveyJS format)
-- [ ] Online hosting (JATOS/Cognition.run/custom)
+- [ ] Scenario abstraction in jsPsych — a `SCENARIO` selector + pluggable generator layer parallel to `ARENA_MODE`, with a widened θ/data schema and a regression gate (rect + disc unchanged)
+- [ ] Engine hooks for single-body scenarios (wall restitution + reflection_deg, force-field-during-occlusion, analytic pivot constraint)
+- [ ] Bouncing scenario (single body) — restitution_mult, reflection_deg, gravity_mult
+- [ ] Projectile scenario (single body) — gravity_mult, drift_accel, exaggerated drag
+- [ ] Pendulum scenario (constrained body) — period_mult, anti-damping, phase inversion
+- [ ] Cross-scenario analysis layer — psychometric function (error/detection vs |θ|) comparable across scenarios
 
 ### Out of Scope
 
@@ -42,9 +40,10 @@ The JavaScript physics engine must produce numerically identical trajectories to
 
 - Mobile app — web-first, responsive but not native
 - Real-time multiplayer — single-participant experiment only
-- 3D physics — existing engine is 2D, no need to extend
-- Rewriting the Python engine — JS is a port, not a replacement
-- Analysis pipeline changes — jsPsych output must conform to existing scripts
+- Tier-2 realistic 3D (Physion/TDW) — deliberate later add, only if benchmark-alignment becomes a goal; not a dependency
+- Structural (containment/cradle) + particle (fluids) scenarios — deferred to v2.1 (multi-body + Python-generate tier)
+- Animate scenario + dual-reference scoring — deferred to v2.2
+- Rewriting the analysis pipeline — new scenarios widen the schema additively; existing S01-S10 scripts stay valid
 
 ## Context
 
@@ -66,15 +65,22 @@ The JavaScript physics engine must produce numerically identical trajectories to
 - **Browser targets**: Chrome, Firefox, Safari — must handle rAF timing differences
 - **Coordinate system**: Height-normalized units, Y-up in physics, Y-down on canvas
 
-## Current Milestone: v1.0 jsPsych Web Experiment
+## Current Milestone: v2.0 Scenario-Generic Platform + Single-Body Tier
 
-**Goal:** Port the physics experiment to jsPsych with a numerically equivalent JS engine, feedback layer, and multi-object support.
+**Goal:** Generalize the single Michotte task into a plug-in scenario architecture (in jsPsych), then prove the generic contract with the three single-body physical scenarios that validate it fastest.
+
+**Codebase strategy:** jsPsych-first. If a scenario can be simulated faithfully in-browser, build it live in JS; if not (or if it would force physics concessions), generate its rollout in Python and present it through the existing precomputed-playback path, collecting the continuous-endpoint click natively.
 
 **Target features:**
-- Working jsPsych experiment with precomputed paths (Phase 1)
-- Live JS physics engine validated against Python (Phase 2)
-- Post-trial feedback and reward system (Phase 3)
-- N-ball multi-object extension (Phase 4)
+- Scenario abstraction / "Phase 0" refactor in jsPsych — SCENARIO selector + generator layer + engine hooks + widened schema (Phase 8)
+- Bouncing scenario — validates the whole generic path fastest (Phase 9)
+- Projectile scenario (Phase 10)
+- Pendulum scenario (Phase 11)
+- Cross-scenario analysis / psychometric layer (Phase 12)
+
+**Later milestones (sketched, not locked):** v2.1 Structural & Particle Tier (containment/cradle + fluids, Python-generate where needed); v2.2 Animate Tier + hallucination-rating hook; optional Tier-2 Physion/TDW realistic 3D.
+
+**Source spec:** `~/Downloads/physicsTask_scaling_design.md` (Design spec v2, July 2026).
 
 ## Key Decisions
 
@@ -83,7 +89,10 @@ The JavaScript physics engine must produce numerically identical trajectories to
 | JS code in `jspsych/` subdirectory | Keep both implementations in one repo for synchronized upgrades | -- Pending |
 | jsPsych 7.x | Current stable version with plugin API | -- Pending |
 | Port physics, don't wrap Python | Browser-native execution, no server dependency for live mode | -- Pending |
-| Precomputed mode first, then live | Derisks experiment delivery — Phase 1 works without JS engine | -- Pending |
+| Precomputed mode first, then live | Derisks experiment delivery — Phase 1 works without JS engine | ✓ Good |
+| v2.0 is jsPsych-first; Python only for scenarios that can't simulate faithfully in-browser | Reuses the existing precomputed-playback path as the Python→online "wrapper"; avoids a second live engine | — Pending |
+| `SCENARIO` selector modeled on the existing `ARENA_MODE` gating pattern | Codebase already proved config-gated additive scenarios (rect/disc); reuse the discipline | — Pending |
+| Scenario tiers split across milestones (single-body v2.0 → structural/particle v2.1 → animate v2.2) | Single-body scenarios are near-free after the abstraction; particle/structural need new subsystems | — Pending |
 
 ---
-*Last updated: 2026-03-27 after milestone v1.0 initialization*
+*Last updated: 2026-07-15 after milestone v2.0 initialization*

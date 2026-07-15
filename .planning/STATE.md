@@ -2,20 +2,20 @@
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-03-27)
+See: .planning/PROJECT.md (updated 2026-07-15)
 
-**Core value:** JS physics engine must produce numerically identical trajectories to Python engine (waived for disc mode — see Phase 6 decisions)
-**Current focus:** Phase 7 — Adaptive Susceptibility Measurement / Staircase-PSE — COMPLETE & goal-verified 2026-07-14 (8/8 non-negotiables, 137/137 tests; 07-VERIFICATION.md status=passed)
-**Next Phase:** Phase 7 is now complete (6/6 plans). NOTE: Phase 6 still has 1 plan outstanding (06-06, timeline wiring + UAT) — Phase 7 planning/execution began before Phase 6 fully closed out; both phases were concurrently in flight in this repo, and 06-06 remains the sole outstanding plan across both phases.
+**Core value:** Every scenario exposes continuously parameterized physics + violations with a matched θ=0 counterfactual (paired ground-truth/violation rollout). JS↔Python numeric parity still holds where both engines exist, but is no longer the top-line invariant (waived for disc mode; new scenarios may be JS-only or Python-generated).
+**Current focus:** Milestone v2.0 — Scenario-Generic Platform + Single-Body Tier. Defining requirements (research in progress).
+**Next Phase:** Phase 8 — Scenario abstraction ("Phase 0" refactor in jsPsych). NOTE: v1.0's Phase 6 06-06 (disc timeline wiring + UAT) is still outstanding and should be reconciled during Phase 8 planning (same config/generator/render surface).
 
 ## Current Position
 
-Phase: 7 of 7 (Adaptive Susceptibility Measurement — Staircase/PSE)
-Plan: 6 of 6 in current phase
-Status: Phase 7 complete; Phase 6's 06-06 (timeline wiring + UAT) remains the only outstanding plan in the repo
-Last activity: 2026-07-14 - Completed 07-06-PLAN.md (config-driven CONFIG.DISC.blocks per-block timeline loop + staircase-bank wiring: single-draw dynamic reference_angle/staircase_meta, on_finish bank.update, no feedback on discrimination, block_index join-key dimension on every disc row, rim-click accept path gated off during discrimination)
+Phase: Not started (defining requirements)
+Plan: —
+Status: Milestone v2.0 started 2026-07-15 — running tailored ecosystem research, then requirements → roadmap
+Last activity: 2026-07-15 — Milestone v2.0 initialized; routed from /gsd:new-project to /gsd:new-milestone (project already existed with v1.0 milestone)
 
-Progress: [███████████████████░] 26/27 plans (96%)
+Progress: v2.0 not yet begun (v1.0: 26/27 plans, Phase 6 06-06 outstanding)
 
 ## Performance Metrics
 
