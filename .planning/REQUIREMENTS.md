@@ -1,143 +1,138 @@
-# Requirements: physicsTask jsPsych Web Experiment
+# Requirements: physicsTask v2.0 — Scenario-Generic Platform + Single-Body Tier
 
-**Defined:** 2026-03-27
-**Core Value:** JS physics engine must produce numerically identical trajectories to Python engine
+**Defined:** 2026-07-15
+**Core Value:** Every scenario exposes continuously parameterized physics + violations with a matched θ=0 counterfactual (paired ground-truth/violation rollout, identical visible pre-occlusion history).
+**Source spec:** ~/Downloads/physicsTask_scaling_design.md (v2). **Research:** .planning/research/SUMMARY.md.
 
-## v1 Requirements
+> **Note on prior milestones:** v1.0 (Phases 1–7) shipped the jsPsych experiment, live JS engine, feedback/bias, multi-object, disc arena, and staircase/PSE. Those requirements are Validated in PROJECT.md and NOT restated here. v2.0 is strictly additive and config-gated: existing rect (Michotte) and disc trials must run byte-for-byte unchanged.
 
-Requirements for initial release. Each maps to roadmap phases.
+## v2.0 Requirements
 
-### Scaffolding & Infrastructure
+Requirements for this milestone. Each maps to roadmap Phases 8–12.
 
-- [ ] **SCAF-01**: jsPsych 7.x project scaffold with index.html, package.json, config.js in `jspsych/`
-- [ ] **SCAF-02**: Coordinate utilities (normToPixel, pixelToNorm, normSizeToPixel) with round-trip validation
-- [ ] **SCAF-03**: CSV loader parses reduced_paths.csv and trial_metadata.csv into indexed arrays
-- [ ] **SCAF-04**: Mouse tracker records per-frame position, button state, and hit-test results matching PsychoPy format
+### Scenario Abstraction (the one-time "Phase 0" generalization)
 
-### Trial Plugins
+- [ ] **SCEN-01**: A `CONFIG.SCENARIO` selector (+ `CONFIG.SCENARIOS.*` / `CONFIG.SCENARIO_BLOCKS`) exists, additive and defaulting so existing rect + disc trials are unaffected
+- [ ] **SCEN-02**: A scenario registry maps `scenario_id → {generate, arena, delegate, thetaKeys, neutralTheta}`; a scenario name is spelled as a literal string only in the registry/config/tests
+- [ ] **SCEN-03**: `physics-trial.js` dispatches on `scenario` nested one level inside the existing `arena_mode` gate; the rect+Michotte `else` branch is untouched
+- [ ] **SCEN-04**: Every emitted data row carries `scenario_id` + the θ violation vector; schema widening is extend-not-replace (append-only)
+- [ ] **SCEN-05**: `reject_wall_bounces` is a per-scenario policy, not a single global boolean (Michotte forbids wall bounces; Bouncing requires them)
+- [ ] **SCEN-06**: The CSV loader is schema-driven (entity-count/column-driven), not hardcoded to `objA`/`objB`/`<=80` — Pendulum has one entity and no natural "B"
+- [ ] **SCEN-07**: An automated **byte-diff** regression gate proves the existing 81-trial rect and 24-trial disc designs produce identical output through the new generic path (this is the Phase-8 acceptance test, and subsumes v1.0's outstanding 06-06 disc timeline-wiring/UAT)
+- [ ] **SCEN-08**: Existing Michotte + disc-launch scenarios are re-expressed as registry entries wrapping existing logic with **zero new physics** (`engine/*.js` unchanged)
 
-- [ ] **TRIAL-01**: Physics trial plugin renders precomputed paths on canvas with rAF animation
-- [ ] **TRIAL-02**: Animation triggers on objA click, ends on catch zone click, records prediction coordinates
-- [ ] **TRIAL-03**: Post-trial confidence slider (0-100, require_movement)
-- [ ] **TRIAL-04**: Live physics trial plugin runs Engine.step() each frame instead of reading precomputed arrays
-- [ ] **TRIAL-05**: Dual-mode toggle (precomputed vs live) in experiment config
-- [ ] **TRIAL-06**: Feedback trial plugin shows ghost ball, error line, distance text between trial and confidence
-- [ ] **TRIAL-07**: Multi-object trial plugin renders N balls with per-object occlusion frames
+### Bouncing Scenario (Smith & Vul 2013)
 
-### Surveys
+- [ ] **BNCE-01**: `scenarios/bounce.js` produces the paired ground-truth/violation rollout from one entity_config + world seed via a single parameterized function — θ=0 reproduces ground truth **bit-for-bit** (exact-equality test, not tolerance)
+- [ ] **BNCE-02**: `utils/bounce-physics.js` sibling stepper calls the **unmodified** `Engine.step()` with wall restitution enabled (per-scenario `reject_wall_bounces=false`)
+- [ ] **BNCE-03**: `restitution_mult` and `gravity_mult` θ knobs (reuse existing `Boundary`/`PhysicsEntity` constructor params)
+- [ ] **BNCE-04**: `reflection_deg` θ knob — independent angle-of-reflection violation via an independently-derived, unit-tested wall-reflection function (`v' = v − 2(v·n̂)n̂` with a rotated normal); θ=0 reproduces existing `OnBounce` output (do NOT reuse egress line-of-centers rotation — wrong axis)
+- [ ] **BNCE-05**: occluded-distance × #bounces (0/1/2) difficulty logged per trial
+- [ ] **BNCE-06**: `utils/scenario-arena.js` free-2D-click response delegate (first implementation); endpoint scored via the existing 2D catch-zone click
+- [ ] **BNCE-07**: `createScenarioFeedbackTrial()` renders scenario-endpoint feedback reusing the PV/PA bias-interpolation + reward machinery
 
-- [ ] **SURV-01**: PIS, consent, demographics surveys converted from PsychoPy to SurveyJS/jsPsych format
-- [ ] **SURV-02**: PDI, SPQ-BRU, CAPE questionnaires converted and rendering correctly
-- [ ] **SURV-03**: Debrief survey displays after physics task
+### Projectile / Falling Scenario (Kaiser/McCloskey/Proffitt 1985; McCloskey & Kohl 1983)
 
-### Experiment Flow
+- [ ] **PROJ-01**: `scenarios/projectile.js` paired rollout via single parameterized function; θ=0 bit-exact
+- [ ] **PROJ-02**: `utils/projectile-physics.js` sibling stepper — `drift_accel` is an occlusion-gated force nudge active only at/after occlusion onset on the violation rollout, gated by a frame-index condition verified against each trial's own `cutoff_index` (never a live "am I occluded" flag)
+- [ ] **PROJ-03**: `gravity_mult` and exaggerated `drag` θ knobs
+- [ ] **PROJ-04**: ground-plane landing-x endpoint via `Boundary` `catch_side` semantics; reuses `scenario-arena.js` unchanged
+- [ ] **PROJ-05**: occlusion window spans the release/fall segment
 
-- [ ] **FLOW-01**: Example/instruction loop with up to 3 repetitions (redo on 'r', continue on 'g')
-- [ ] **FLOW-02**: Main timeline assembles: preload -> fullscreen -> surveys -> instructions -> examples -> 81 trials -> debrief
-- [ ] **FLOW-03**: Cue reminder trials appear at trials 10, 30, 50, 73
-- [ ] **FLOW-04**: Data output columns match S01_01_extract_raw_data.py expected schema
+### Pendulum / Oscillation Scenario (Pittenger 1990)
 
-### JS Physics Engine
+- [ ] **PEND-01**: `scenarios/pendulum.js` analytic closed-form generator `θ(t)=θ₀·cos(√(g/L)·t)` — no `Engine.step()` involvement; reuses the dormant precomputed `path_data` replay branch of `physics-trial.js`
+- [ ] **PEND-02**: `period_mult` θ knob applied to **angular frequency** (never to L or g directly); with an explicit written unit-conversion derivation (engine gravity is `/(100·fps)`-normalized) and a hand-computed sanity test (`frames_per_period ≈ fps·2π·√(L/g)`)
+- [ ] **PEND-03**: continuous-endpoint response — predicted position/angle at a future reveal after mid-swing occlusion (endpoint-only DV; Pittenger naturalness-rating explicitly deferred)
+- [ ] **PEND-04**: paired ground-truth/violation via single parameterized function; θ=0 bit-exact
 
-- [ ] **ENGN-01**: Engine constants ported from Python (GRAVITY, DRAG, TV, etc.) with identical computed values
-- [ ] **ENGN-02**: PhysicsEntity class ported with gravity(), position helpers, instance-specific physics
-- [ ] **ENGN-03**: Boundary class ported with catch zone support
-- [ ] **ENGN-04**: CollisionDetector ported (circle-circle with overlap, boundary detection)
-- [ ] **ENGN-05**: Collision resolvers ported (elastic collision, egress rotation, temporal freeze, catch stop, wall bounce)
-- [ ] **ENGN-06**: Engine.step() ported — full simulation loop matching Python iteration order
-- [ ] **ENGN-07**: Validation suite passes: all reference trajectories match Python within +/-0.001 normalized units
+### Cross-Scenario Analysis Layer (offline Python)
 
-### Feedback & Reward
+- [ ] **XSCN-01**: `physicsTask/analysis/cross_scenario.py` — offline reader of the widened jsPsych CSV export
+- [ ] **XSCN-02**: per-scenario psychometric function (error/detection vs |θ|) fit via `scipy.optimize.curve_fit`, with per-scenario threshold estimates
+- [ ] **XSCN-03**: shared comparison axes computed — violation magnitude |θ|, occluded-duration × #hidden dynamic events, endpoint entropy
+- [ ] **XSCN-04**: representational-momentum/gravity **baseline correction** — error baseline-corrected against each condition's own θ=0 trials before being treated as violation-detection error
+- [ ] **XSCN-05**: raw θ normalized per-scenario before any cross-scenario overlay (never overlay raw-θ curves across scenario boundaries)
 
-- [ ] **FDBK-01**: True endpoint available (from full_paths.csv or live engine computation)
-- [ ] **FDBK-02**: Feedback renderer shows ghost ball at true endpoint with color-coded error
-- [ ] **FDBK-03**: Reward system tracks points, streaks, cumulative score with configurable formula
-- [ ] **FDBK-04**: Feedback and reward toggleable in config (disable cleanly for experiments without feedback)
-- [ ] **FDBK-05**: Physics-aligned vs physics-violating dual-endpoint display option
+### Cross-Cutting Response (differentiator)
 
-### Multi-Object
+- [ ] **XDV-01**: An optional plausibility/causality **rating DV** slot — config-gated, available across scenarios, reusing the `createConfidenceSlider` pattern; off by default so existing trials are unaffected (the design doc's "hallucination-proneness" hook)
 
-- [ ] **MOBJ-01**: EntityManager creates N PhysicsEntity objects from config with independent physics params
-- [ ] **MOBJ-02**: Engine handles N-body collisions between all entity pairs correctly
-- [ ] **MOBJ-03**: Experiment design generator in JS produces valid trials matching Python skip criteria
-- [ ] **MOBJ-04**: Config presets for chain reactions, simultaneous approach, and distractor scenarios
+## Deferred to Later Milestones
 
-### Hosting & Deployment
+Tracked, not in the v2.0 roadmap.
 
-- [ ] **HOST-01**: Experiment deployable to JATOS, Cognition.run, or custom Express.js endpoint
-- [ ] **HOST-02**: SONA/Prolific integration via URL parameters with completion redirect
+### v2.1 — Structural & Particle Tier
 
-## v2 Requirements
+- **CONT-01**: Containment / cradle / dominoes (multi-body, discrete-derived endpoint) — JS resolver with Python-generate fallback; evaluate pymunk backend
+- **FLUID-01**: Fluids (particle tier) — Python taichi PBF/SPH generate → precomputed playback; stream-landing-x response
 
-Deferred to future milestones. Tracked but not in current roadmap.
+### v2.2 — Animate Tier
 
-### Adaptive Experiments
+- **ANIM-01**: Weird / animate scenario (scripted trajectory + goal force, homing_gain, uncaused curve/speed change)
+- **ANIM-02**: Dual-reference scoring (inertial-extrapolation vs goal-location) in analysis
+- **PEND-R1**: Pittenger-faithful naturalness-rating DV for Pendulum (literature-faithful replication)
 
-- **ADAPT-01**: Trial generation adapts difficulty based on participant performance
-- **ADAPT-02**: Staircase procedure for psychophysics threshold estimation
+### Optional / v-future — Tier-2 Realistic 3D
 
-### Advanced Analytics
-
-- **ANAL-01**: Real-time data quality monitoring during collection
-- **ANAL-02**: Automated participant exclusion based on engagement metrics
+- **TDW-01**: Physion/TDW realistic-3D generator satisfying the same θ/occlusion/endpoint contract (only if benchmark-alignment becomes a goal)
 
 ## Out of Scope
 
+Explicitly excluded from v2.0. Documented to prevent scope creep.
+
 | Feature | Reason |
 |---------|--------|
-| Mobile native app | Web-first approach, responsive design sufficient |
-| 3D physics engine | Existing paradigm is 2D, no scientific need |
-| Rewriting Python engine | JS is a port, Python remains authoritative |
-| Analysis pipeline changes | jsPsych output conforms to existing scripts |
-| Real-time multiplayer | Single-participant experiment design |
-| Video recording | Privacy concerns, not needed for collision prediction |
+| New 2D physics engine (matter.js/planck.js) | Existing hand-rolled engine covers all single-body needs; swap would break JS/Python parity |
+| pymunk backend for Pendulum | Analytic closed-form is exact and simpler; pymunk scoped to v2.1 containment/cradle |
+| Live in-browser interactive physics beyond disc mode | Precompute-and-playback is the correct pattern (design spec Part 2.2) |
+| Rewriting Python `core/engine.py`/`runner.py`/`conditions.py` | JS-native `PHYSICS_MODE='live'` path already bypasses Python at runtime; less risk to leave it untouched |
+| A new Michotte-variant / causal-perception task | The existing disc/Michotte block already IS scenario #0 in the generic pipeline (Kominsky variants are its egress/temporal/overlap/mass knobs) |
+| Single averaged "physics belief" score across scenarios | Defeats the point of building three dissociable paradigms |
+| Unbounded/naturalistic bounce counts | Breaks the controlled 0/1/2 difficulty axis |
 
 ## Traceability
 
+Suggested mapping (roadmapper validates/finalizes). Each requirement maps to exactly one phase.
+
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SCAF-01 | Phase 1 | Complete |
-| SCAF-02 | Phase 1 | Complete |
-| SCAF-03 | Phase 1 | Complete |
-| SCAF-04 | Phase 1 | Complete |
-| TRIAL-01 | Phase 1 | Complete |
-| TRIAL-02 | Phase 1 | Complete |
-| TRIAL-03 | Phase 1 | Complete |
-| TRIAL-04 | Phase 2 | Complete |
-| TRIAL-05 | Phase 2 | Complete |
-| TRIAL-06 | Phase 3 | Complete |
-| TRIAL-07 | Phase 4 | Pending |
-| SURV-01 | Phase 1 | Complete |
-| SURV-02 | Phase 1 | Complete |
-| SURV-03 | Phase 1 | Complete |
-| FLOW-01 | Phase 1 | Complete |
-| FLOW-02 | Phase 1 | Complete |
-| FLOW-03 | Phase 1 | Complete |
-| FLOW-04 | Phase 1 | Complete |
-| ENGN-01 | Phase 2 | Complete |
-| ENGN-02 | Phase 2 | Complete |
-| ENGN-03 | Phase 2 | Complete |
-| ENGN-04 | Phase 2 | Complete |
-| ENGN-05 | Phase 2 | Complete |
-| ENGN-06 | Phase 2 | Complete |
-| ENGN-07 | Phase 2 | Complete |
-| FDBK-01 | Phase 3 | Complete |
-| FDBK-02 | Phase 3 | Complete |
-| FDBK-03 | Phase 3 | Complete |
-| FDBK-04 | Phase 3 | Complete |
-| FDBK-05 | Phase 3 | Complete |
-| MOBJ-01 | Phase 4 | Pending |
-| MOBJ-02 | Phase 4 | Pending |
-| MOBJ-03 | Phase 4 | Pending |
-| MOBJ-04 | Phase 4 | Pending |
-| HOST-01 | Phase 1 | Complete |
-| HOST-02 | Phase 1 | Complete |
+| SCEN-01 | Phase 8 | Pending |
+| SCEN-02 | Phase 8 | Pending |
+| SCEN-03 | Phase 8 | Pending |
+| SCEN-04 | Phase 8 | Pending |
+| SCEN-05 | Phase 8 | Pending |
+| SCEN-06 | Phase 8 | Pending |
+| SCEN-07 | Phase 8 | Pending |
+| SCEN-08 | Phase 8 | Pending |
+| BNCE-01 | Phase 9 | Pending |
+| BNCE-02 | Phase 9 | Pending |
+| BNCE-03 | Phase 9 | Pending |
+| BNCE-04 | Phase 9 | Pending |
+| BNCE-05 | Phase 9 | Pending |
+| BNCE-06 | Phase 9 | Pending |
+| BNCE-07 | Phase 9 | Pending |
+| XDV-01 | Phase 9 | Pending |
+| PROJ-01 | Phase 10 | Pending |
+| PROJ-02 | Phase 10 | Pending |
+| PROJ-03 | Phase 10 | Pending |
+| PROJ-04 | Phase 10 | Pending |
+| PROJ-05 | Phase 10 | Pending |
+| PEND-01 | Phase 11 | Pending |
+| PEND-02 | Phase 11 | Pending |
+| PEND-03 | Phase 11 | Pending |
+| PEND-04 | Phase 11 | Pending |
+| XSCN-01 | Phase 12 | Pending |
+| XSCN-02 | Phase 12 | Pending |
+| XSCN-03 | Phase 12 | Pending |
+| XSCN-04 | Phase 12 | Pending |
+| XSCN-05 | Phase 12 | Pending |
 
 **Coverage:**
-- v1 requirements: 36 total
-- Mapped to phases: 36
+- v2.0 requirements: 30 total
+- Mapped to phases: 30
 - Unmapped: 0
 
 ---
-*Requirements defined: 2026-03-27*
-*Last updated: 2026-03-28 after Phase 3 completion*
+*Requirements defined: 2026-07-15*
+*Last updated: 2026-07-15 after v2.0 milestone initialization*
