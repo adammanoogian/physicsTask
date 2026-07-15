@@ -306,6 +306,15 @@ export const CONFIG = {
     // etc.). Single-element default is rng-neutral (no-op), matching the
     // Phase 6 idiom.
     visible_post_collision_frames_levels: [10],
+
+    // Fraction-of-path occlusion (rect OCCLUSION.fraction analogue). When a
+    // number in (0, 1], visible_post_collision_frames is computed PER TRIAL
+    // as round(fraction * (exit_frame - collision_frame)) from the shadow
+    // sim, so the occlusion point tracks ball_speed, speed_factor, and the
+    // runtime arena radius (0.5 = occlude halfway between collision and the
+    // rim). null = legacy behavior: draw from the levels cycle above. The
+    // levels remain the fallback for trials without a simulated exit.
+    occlusion_fraction: null,
   },
 
   // ----- Adaptive staircase / method-of-constant-stimuli (Phase 7) -----

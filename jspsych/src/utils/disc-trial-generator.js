@@ -171,6 +171,7 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     speed_levels: speedLevels = [1],
     distractors: distractorCfg = null,
     visible_post_collision_frames_levels: nVisLevels = [10],
+    occlusion_fraction: occlusionFraction = null,
   } = discConfig;
 
   const rng = makeRng(seed);
@@ -396,6 +397,21 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
     // single-element default never perturbs the existing rng sequence.
     const visiblePostCollisionFrames = nextVisibleFrames();
 
+    // Fraction-of-path occlusion (rect OCCLUSION.fraction analogue): when
+    // occlusion_fraction is set, the visible window is computed per trial
+    // from the SIMULATED post-collision path (collision_frame -> exit_frame),
+    // so it self-adjusts to ball_speed, speed_factor, and the runtime
+    // (DVA-sized) arena radius. The levels draw above still runs so toggling
+    // this knob never shifts the main rng stream; the drawn level is the
+    // fallback for trials with no simulated exit (no collision, or the
+    // max_exit_frames budget was exceeded).
+    const visibleFrames =
+      occlusionFraction != null &&
+      pvSim.collision_frame !== null &&
+      pvSim.exit_frame !== null
+        ? Math.round(occlusionFraction * (pvSim.exit_frame - pvSim.collision_frame))
+        : visiblePostCollisionFrames;
+
     trials.push({
       spawn_index: spawnIndex,
       spawn_jitter: spawnJitter,
@@ -415,7 +431,7 @@ export function generateDiscTrials(numTrials, seed, discConfig) {
       pa_exit_angle: paSim.exit_angle,
       collision_frame: pvSim.collision_frame,
       exit_frame: pvSim.exit_frame,
-      visible_post_collision_frames: visiblePostCollisionFrames,
+      visible_post_collision_frames: visibleFrames,
       entity_config,
     });
   }
