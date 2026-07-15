@@ -42,6 +42,7 @@ import { buildEntityConfig } from './utils/initial-conditions.js';
 import { generateDiscTrials } from './utils/disc-trial-generator.js';
 import { degToSizeNorm, diagonalInchesToWidthMm } from './utils/dva.js';
 import { makeStaircaseBank } from './utils/staircase-bank.js';
+import { getScenario, getScenarioIdForArena } from './scenarios/registry.js';
 // Surveys temporarily disabled for testing — uncomment when ready
 // import { initSurveyTrials } from './surveys/survey-trials.js';
 
@@ -264,7 +265,10 @@ async function buildTimeline() {
       ...(CONFIG.MULTI_OBJECT.enabled && CONFIG.PHYSICS_MODE === 'live' ? (() => {
         const practiceMeta = metadata[0] ?? {
           cueSizeA: CONFIG.CUE_SIZE_A, cueSizeB: CONFIG.CUE_SIZE_B,
-          block_type: 'michotte', speed_factor: 1.0,
+          // Phase 8 (SCEN-02): sourced from CONFIG.SCENARIO, never a bare
+          // 'michotte' literal — this practice fallback's block_type is the
+          // rect Michotte scenario id, which is the same string by design.
+          block_type: CONFIG.SCENARIO, speed_factor: 1.0,
           overlap: 1.0, egress: 0.0, temporal: 0, mass: 1.0, size: 1.0,
         };
         const ec = buildEntityConfig(practiceMeta);
@@ -336,6 +340,22 @@ async function buildTimeline() {
 
   // ── Main trial block ──────────────────────────────────────────────────────
 
+  // Phase 8 (SCEN-01): CONFIG.SCENARIO_BLOCKS generalizes CONFIG.DISC.blocks
+  // (07-06) across the scenario axis. null (default) resolves to exactly
+  // today's single implicit block for the active ARENA_MODE — its scenario
+  // id comes from the registry (getScenarioIdForArena), never a literal — so
+  // the ARENA_MODE branch below builds byte-for-byte the same timeline nodes
+  // as before. Multi-scenario block sequencing (actually consuming this
+  // array to drive the timeline) is Phase 9+ work; for Phase 8 the existing
+  // ARENA_MODE branch structure is kept intact and `scenario` is passed
+  // through to each trial node individually within it (see buildDiscBlock
+  // and the rect testTrials loop below).
+  const scenarioBlocks = CONFIG.SCENARIO_BLOCKS ?? [{
+    scenario: getScenarioIdForArena(CONFIG.ARENA_MODE),
+    feedback: CONFIG.FEEDBACK.enabled,
+  }];
+  console.debug('[scenario] resolved block(s) (Phase 9+ dispatch hook, no timeline effect yet):', scenarioBlocks);
+
   if (CONFIG.ARENA_MODE === 'disc') {
     // ── Disc arena (Phase 6, Long-style radial arena) ─────────────────────
 
@@ -380,6 +400,20 @@ async function buildTimeline() {
         ? CONFIG.DISC.distractors
         : { ...CONFIG.DISC.distractors, enabled: false },
     };
+
+    // Phase 8 (SCEN-02): the disc scenario id resolved ONCE via the registry
+    // — 'disc' here is the existing arena-mode string used throughout this
+    // file, not a scenario name, so this stays within the no-bare-literal
+    // rule. Never write 'disc_launch' as a literal anywhere in this file.
+    const discScenarioId = getScenarioIdForArena('disc');
+    const discThetaKeys = getScenario(discScenarioId).thetaKeys;
+    // Builds this trial's theta vector (SCEN-04) from the per-trial disc
+    // knobs generateDiscTrials already draws (egress_deg, overlap, temporal,
+    // moving_mass, speed_factor) — the exact field names the registry lists
+    // in discThetaKeys, so no remapping is needed. physics-trial.js prefixes
+    // each with theta_ when it appends them to the data row (append-only).
+    const discScenarioTheta = (dt) =>
+      Object.fromEntries(discThetaKeys.map((key) => [key, dt[key]]));
 
     // B2 — preview-only generation feeding ONLY the instruction-loop example
     // trial below. generateDiscTrials builds its OWN internal makeRng(seed)
@@ -473,6 +507,8 @@ async function buildTimeline() {
             canvas_width: discCanvasW,
             canvas_height: discCanvasH,
             disc_params: makeDiscParams(previewTrial),
+            scenario: discScenarioId,
+            scenario_theta: discScenarioTheta(previewTrial),
             data: { trial_part: 'physics_trial', trial_index: 0, is_example: true },
           },
 
@@ -617,6 +653,8 @@ async function buildTimeline() {
             canvas_width: discCanvasW,
             canvas_height: discCanvasH,
             disc_params: discParams,
+            scenario: discScenarioId,
+            scenario_theta: discScenarioTheta(dt),
             block_index: blockIndex,
             // B3 -- both dynamic params resolve via the SAME memoized
             // bank.currentPhi(dt) draw (Plan 03's per-trial-identity memo).
@@ -658,6 +696,8 @@ async function buildTimeline() {
           canvas_width: discCanvasW,
           canvas_height: discCanvasH,
           disc_params: discParams,
+          scenario: discScenarioId,
+          scenario_theta: discScenarioTheta(dt),
           block_index: blockIndex,
           data: { trial_part: 'physics_trial', trial_index: i, block_index: blockIndex },
         });
@@ -729,6 +769,8 @@ async function buildTimeline() {
         canvas_width:  window.innerWidth,
         canvas_height: window.innerHeight,
         mode:          CONFIG.PHYSICS_MODE,
+        scenario:        CONFIG.SCENARIO,
+        scenario_theta:  getScenario(CONFIG.SCENARIO).neutralTheta,
         on_start: () => { trialCounterEl.textContent = `Trial ${currentTestNum + 1}/${testTrials.length} (idx ${i})`; },
         data: { trial_part: 'physics_trial', trial_index: i },
       };
