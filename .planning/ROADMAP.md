@@ -19,7 +19,7 @@ This roadmap delivers a jsPsych 7.x web experiment that replicates the existing 
 - [x] **Phase 7: Adaptive Susceptibility Measurement (Staircase / PSE)** - Discrete reference-discrimination response + per-condition point-of-subjective-equality as a susceptibility readout (complete; 6 plans / 4 waves, verified 2026-07-14)
 - [ ] **Phase 8: Scenario Abstraction** - Wrapper-only "Phase 0" refactor (registry + dispatch + widened schema); zero new physics, byte-diff regression gate proves rect+disc unchanged (also closes out v1.0's outstanding 06-06)
 - [x] **Phase 9: Bouncing** - First non-Michotte scenario end-to-end: wall restitution/reflection theta knobs, free-2D-click response, scenario feedback (complete; 5/5 — 09-05's human-verify checkpoint deferred to human, see 09-UAT-CHECKLIST.md)
-- [ ] **Phase 10: Projectile / Falling** - Occlusion-gated drift_accel + gravity_mult/drag theta knobs, ground-plane landing-x endpoint
+- [x] **Phase 10: Projectile / Falling** - Occlusion-gated drift_accel + gravity_mult/drag theta knobs, ground-plane landing-x endpoint (complete; 2/2 — 10-02's human-verify checkpoint deferred to human, see 10-UAT-CHECKLIST.md)
 - [ ] **Phase 11: Pendulum / Oscillation** - Analytic closed-form pivot generator, period_mult on angular frequency, continuous-endpoint response
 - [ ] **Phase 12: Cross-Scenario Analysis Layer** - Offline Python psychometric fitting across scenarios, baseline-corrected and theta-normalized
 
@@ -238,8 +238,8 @@ Plans:
 **Plans**: 2 plans (finalized by `/gsd:plan-phase 10`)
 
 Plans:
-- [ ] 10-01-PLAN.md — Projectile physics stepper (occlusion-gated drift) + paired-rollout generator + registry + config (TDD)
-- [ ] 10-02-PLAN.md — physics-trial registry stepFrame dispatch + experiment.js projectile timeline branch + XDV + UAT addendum
+- [x] 10-01-PLAN.md — Projectile physics stepper (occlusion-gated drift) + paired-rollout generator + registry + config (TDD)
+- [x] 10-02-PLAN.md — physics-trial registry stepFrame dispatch + experiment.js projectile timeline branch + XDV + UAT addendum
 
 ### Phase 11: Pendulum / Oscillation
 **Goal**: A researcher can run a Pendulum scenario whose period math is dimensionally correct — derived and sanity-tested before coding, not discovered wrong at runtime — with a continuous occlusion-based endpoint response.
@@ -281,6 +281,6 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | 7. Adaptive Susceptibility (Staircase / PSE) | 6/6 | Complete | 2026-07-14 |
 | 8. Scenario Abstraction | 4/4 | Complete | 2026-07-16 |
 | 9. Bouncing | 5/5 | Complete | 2026-07-16 (09-05 human-verify checkpoint deferred to human, see 09-UAT-CHECKLIST.md) |
-| 10. Projectile / Falling | 1/2 | In progress | - |
+| 10. Projectile / Falling | 2/2 | Complete | 2026-07-16 (10-02 human-verify checkpoint deferred to human, see 10-UAT-CHECKLIST.md) |
 | 11. Pendulum / Oscillation | 0/TBD | Not started | - |
 | 12. Cross-Scenario Analysis Layer | 0/TBD | Not started | - |
