@@ -23,13 +23,13 @@ Requirements for this milestone. Each maps to roadmap Phases 8–12.
 
 ### Bouncing Scenario (Smith & Vul 2013)
 
-- [ ] **BNCE-01**: `scenarios/bounce.js` produces the paired ground-truth/violation rollout from one entity_config + world seed via a single parameterized function — θ=0 reproduces ground truth **bit-for-bit** (exact-equality test, not tolerance)
-- [ ] **BNCE-02**: `utils/bounce-physics.js` sibling stepper calls the **unmodified** `Engine.step()` with wall restitution enabled (per-scenario `reject_wall_bounces=false`)
-- [ ] **BNCE-03**: `restitution_mult` and `gravity_mult` θ knobs (reuse existing `Boundary`/`PhysicsEntity` constructor params)
-- [ ] **BNCE-04**: `reflection_deg` θ knob — independent angle-of-reflection violation via an independently-derived, unit-tested wall-reflection function (`v' = v − 2(v·n̂)n̂` with a rotated normal); θ=0 reproduces existing `OnBounce` output (do NOT reuse egress line-of-centers rotation — wrong axis)
-- [ ] **BNCE-05**: occluded-distance × #bounces (0/1/2) difficulty logged per trial
-- [ ] **BNCE-06**: `utils/scenario-arena.js` free-2D-click response delegate (first implementation); endpoint scored via the existing 2D catch-zone click
-- [ ] **BNCE-07**: `createScenarioFeedbackTrial()` renders scenario-endpoint feedback reusing the PV/PA bias-interpolation + reward machinery
+- [x] **BNCE-01**: `scenarios/bounce.js` produces the paired ground-truth/violation rollout from one entity_config + world seed via a single parameterized function — θ=0 reproduces ground truth **bit-for-bit** (exact-equality test, not tolerance)
+- [x] **BNCE-02**: `utils/bounce-physics.js` sibling stepper calls the **unmodified** `Engine.step()` with wall restitution enabled (per-scenario `reject_wall_bounces=false`)
+- [x] **BNCE-03**: `restitution_mult` and `gravity_mult` θ knobs (reuse existing `Boundary`/`PhysicsEntity` constructor params)
+- [x] **BNCE-04**: `reflection_deg` θ knob — independent angle-of-reflection violation via an independently-derived, unit-tested wall-reflection function (`v' = v − 2(v·n̂)n̂` with a rotated normal); θ=0 reproduces existing `OnBounce` output (do NOT reuse egress line-of-centers rotation — wrong axis)
+- [x] **BNCE-05**: occluded-distance × #bounces (0/1/2) difficulty logged per trial
+- [x] **BNCE-06**: `utils/scenario-arena.js` free-2D-click response delegate (first implementation); endpoint scored via the existing 2D catch-zone click
+- [x] **BNCE-07**: `createScenarioFeedbackTrial()` renders scenario-endpoint feedback reusing the PV/PA bias-interpolation + reward machinery
 
 ### Projectile / Falling Scenario (Kaiser/McCloskey/Proffitt 1985; McCloskey & Kohl 1983)
 
@@ -56,7 +56,7 @@ Requirements for this milestone. Each maps to roadmap Phases 8–12.
 
 ### Cross-Cutting Response (differentiator)
 
-- [ ] **XDV-01**: An optional plausibility/causality **rating DV** slot — config-gated, available across scenarios, reusing the `createConfidenceSlider` pattern; off by default so existing trials are unaffected (the design doc's "hallucination-proneness" hook)
+- [x] **XDV-01**: An optional plausibility/causality **rating DV** slot — config-gated, available across scenarios, reusing the `createConfidenceSlider` pattern; off by default so existing trials are unaffected (the design doc's "hallucination-proneness" hook)
 
 ## Deferred to Later Milestones
 
@@ -105,14 +105,14 @@ Finalized mapping (validated by roadmapper, 2026-07-15 — see `.planning/ROADMA
 | SCEN-06 | Phase 8 — Scenario Abstraction | Complete |
 | SCEN-07 | Phase 8 — Scenario Abstraction | Complete |
 | SCEN-08 | Phase 8 — Scenario Abstraction | Complete |
-| BNCE-01 | Phase 9 — Bouncing | Pending |
-| BNCE-02 | Phase 9 — Bouncing | Pending |
-| BNCE-03 | Phase 9 — Bouncing | Pending |
-| BNCE-04 | Phase 9 — Bouncing | Pending |
-| BNCE-05 | Phase 9 — Bouncing | Pending |
-| BNCE-06 | Phase 9 — Bouncing | Pending |
-| BNCE-07 | Phase 9 — Bouncing | Pending |
-| XDV-01 | Phase 9 — Bouncing | Pending |
+| BNCE-01 | Phase 9 — Bouncing | Complete |
+| BNCE-02 | Phase 9 — Bouncing | Complete |
+| BNCE-03 | Phase 9 — Bouncing | Complete |
+| BNCE-04 | Phase 9 — Bouncing | Complete |
+| BNCE-05 | Phase 9 — Bouncing | Complete |
+| BNCE-06 | Phase 9 — Bouncing | Complete |
+| BNCE-07 | Phase 9 — Bouncing | Complete |
+| XDV-01 | Phase 9 — Bouncing | Complete |
 | PROJ-01 | Phase 10 — Projectile / Falling | Pending |
 | PROJ-02 | Phase 10 — Projectile / Falling | Pending |
 | PROJ-03 | Phase 10 — Projectile / Falling | Pending |
