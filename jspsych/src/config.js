@@ -370,3 +370,66 @@ export const CONFIG = {
     use_dva_sizing: true, // true: derive arena_radius from disc_dva; false: use DISC.arena_radius literally
   },
 };
+
+// ----- Bouncing scenario config (Phase 9) -----
+// Additive-only: CONFIG.SCENARIOS is declared as {} in the object literal
+// above and is populated here via property assignment so that existing line
+// is never touched — keeps this file's diff insertions-only and the Phase 8
+// byte-diff regression gate (tests/scenario-regression.test.mjs) unaffected.
+//
+// DELIBERATE, DOCUMENTED generalization (see 09-RESEARCH.md Open Q1):
+// Bouncing's gravity_mult knob + types:'dynamic' ball is a deliberate
+// generalization beyond a strictly gravity-free Smith & Vul replication,
+// mirroring the Phase 6 disc-arena precedent of extending past a literal
+// paradigm port. Not a blocker.
+CONFIG.SCENARIOS.bounce = {
+  // Own seed for runtime bounce-trial generation — NEVER CONFIG.DISC.seed or
+  // any other scenario's stream (Pitfall 4, decoupled seeded-rng streams).
+  seed: 90310,
+
+  // ── Per-trial manipulation levels (shuffled-cycle draws) ────────────────
+  // Neutral single-element defaults are rng-neutral (no-op) until a
+  // manipulation is explicitly enabled, matching the CONFIG.DISC idiom.
+  restitution_mult_levels: [1], // e.g. [0.5, 0.75, 1]
+  reflection_deg_levels: [0], // e.g. [-20, 0, 20]
+  gravity_mult_levels: [1], // e.g. [0.5, 1, 2]
+
+  // Bounce-count difficulty design factor (Smith & Vul precedent): how many
+  // wall bounces the ground-truth (G) rollout produces DURING the occluded
+  // window. Controlled via reject-and-resample on G's own count.
+  bounce_count_levels: [0, 1, 2],
+
+  // ── Base (unmultiplied) physics params ───────────────────────────────────
+  // The generator's entity_config carries these BASE values verbatim; the
+  // theta mults above are applied by simulateBounceTrial
+  // (utils/bounce-physics.js) ONLY — never baked into entity_config
+  // (double-application hazard).
+  base_restitution: 0.75,
+  base_gravity: 9.8,
+  base_boundary_restitution: 0.75,
+
+  // ── Ball/arena constants ─────────────────────────────────────────────────
+  ball_diameter: 0.08,
+  ball_start: { x: 0.5, y: 0.5, vx: 0.03, vy: 0.02 }, // engine [0,1] coords
+
+  num_trials: 24, // bounce-block trial count; retunable
+
+  // ── Occlusion (frame-index-gated, registry occlusion convention) ────────
+  // occlusion_onset_frame = occlusion_onset_frames frames after trial start
+  // — NEVER a live per-frame flag. This is the SAME window BNCE-05's
+  // num_bounces/occluded_distance columns are computed over, and is
+  // consumed verbatim by the live plugin (09-04) and the trial-node payload
+  // (09-05). end_frame is the rollout's final/stop frame (max_frames).
+  occlusion_onset_frames: 20,
+  max_frames: 90,
+};
+
+// ----- Cross-scenario plausibility/naturalness ratings (research XDV-01) -----
+// Global enable flag OFF by default — wiring the rating trial itself is
+// 09-05 scope; this only lands the config surface (additive, inert).
+CONFIG.XDV = {
+  enabled: false,
+  prompt_templates: {
+    bounce: "Did the ball's bounce look physically plausible and natural?",
+  },
+};

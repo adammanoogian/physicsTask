@@ -32,8 +32,14 @@ describe('CONFIG scenario keys are additive and inert at their defaults', () => 
     assert.equal(CONFIG.SCENARIO, 'michotte');
   });
 
-  it('SCENARIOS defaults to an empty object (no per-scenario config yet)', () => {
-    assert.deepEqual(CONFIG.SCENARIOS, {});
+  it('SCENARIOS holds only per-scenario config blocks added by later phases (Phase 9: bounce)', () => {
+    // Phase 8 landed CONFIG.SCENARIOS as {} (no per-scenario config yet); Phase
+    // 9 (Bouncing) is the first phase to populate it via CONFIG.SCENARIOS.bounce
+    // (see config.js's additive-only assignment after the object literal).
+    // Still additive/inert: no OTHER scenario id is present, and bounce's own
+    // block is inert until 09-04/09-05 read it.
+    assert.deepEqual(Object.keys(CONFIG.SCENARIOS), ['bounce']);
+    assert.equal(typeof CONFIG.SCENARIOS.bounce, 'object');
   });
 
   it('SCENARIO_BLOCKS defaults to null (no block machinery runs)', () => {
