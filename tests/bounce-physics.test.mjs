@@ -230,3 +230,93 @@ describe('module surface', () => {
     assert.strictEqual(typeof simulateBounceTrial, 'function');
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────
+// Task 3: types:'dynamic' gravity smoke test + catch_side guard.
+//
+// Bouncing is the FIRST live-mode scenario to construct a types:'dynamic'
+// entity through the real engine (research "Critical Finding") — untested
+// integration surface, dedicated smoke test required.
+// ─────────────────────────────────────────────────────────────────────────
+
+const BASE_BALL = {
+  name: 'ball',
+  obj: 'circle',
+  diameter: 0.06,
+  startX: 0.5,
+  startY: 0.9,
+  startVx: 0,
+  startVy: 0,
+  restitution: 0.75,
+  realGravity: 9.8,
+  stickyThreshold: 0.99,
+};
+const BASE_BOUNDARY = {
+  name: 'boundary',
+  restitution: 0.75,
+  catch_side: null,
+};
+
+describe('types:dynamic gravity integration smoke test', () => {
+  it('ball falls under gravity (y decreases) over the rollout, velocities stay finite', () => {
+    const entityConfigBase = { ball: { ...BASE_BALL }, boundary: { ...BASE_BOUNDARY } };
+    const theta = { reflection_deg: 0, restitution_mult: 1, gravity_mult: 1 };
+    const result = simulateBounceTrial(entityConfigBase, theta, { maxFrames: 15 });
+
+    assert.strictEqual(result.frames.length, 15);
+    const firstY = result.frames[0].y;
+    const lastY = result.frames[result.frames.length - 1].y;
+    assert.ok(lastY < firstY, `expected y to decrease under gravity: first=${firstY} last=${lastY}`);
+
+    for (const f of result.frames) {
+      assert.ok(Number.isFinite(f.vx), 'vx must stay finite');
+      assert.ok(Number.isFinite(f.vy), 'vy must stay finite');
+      assert.ok(!Number.isNaN(f.x) && !Number.isNaN(f.y), 'position must never be NaN');
+    }
+  });
+
+  it('gravity_mult=0 vs gravity_mult=1 produce DIFFERENT y-trajectories (Pitfall B: gravity_mult must not be silently inert)', () => {
+    const entityConfigBase = { ball: { ...BASE_BALL }, boundary: { ...BASE_BOUNDARY } };
+    const thetaOn = { reflection_deg: 0, restitution_mult: 1, gravity_mult: 1 };
+    const thetaOff = { reflection_deg: 0, restitution_mult: 1, gravity_mult: 0 };
+
+    const on = simulateBounceTrial(entityConfigBase, thetaOn, { maxFrames: 15 });
+    const off = simulateBounceTrial(entityConfigBase, thetaOff, { maxFrames: 15 });
+
+    assert.notDeepStrictEqual(on.frames, off.frames);
+    // gravity_mult=0 -> realGravity=0 -> no vy accumulation -> y stays exactly at startY.
+    assert.strictEqual(off.frames[off.frames.length - 1].y, entityConfigBase.ball.startY);
+    assert.ok(on.frames[on.frames.length - 1].y < off.frames[off.frames.length - 1].y);
+  });
+
+  it('wall bounce under gravity: a side collision_flag appears and vx sign flips (restitution-scaled)', () => {
+    const entityConfigBase = {
+      ball: { ...BASE_BALL, startX: 0.9, startY: 0.5, startVx: 0.05, startVy: 0 },
+      boundary: { ...BASE_BOUNDARY },
+    };
+    const theta = { reflection_deg: 0, restitution_mult: 1, gravity_mult: 1 };
+    const result = simulateBounceTrial(entityConfigBase, theta, { maxFrames: 20 });
+
+    const firstSideIdx = result.frames.findIndex((f) => f.collision_flag === 'side');
+    assert.ok(firstSideIdx >= 0, 'expected at least one side-wall collision');
+
+    const beforeVx = firstSideIdx === 0 ? entityConfigBase.ball.startVx : result.frames[firstSideIdx - 1].vx;
+    const afterVx = result.frames[firstSideIdx].vx;
+    assert.ok(
+      Math.sign(beforeVx) !== Math.sign(afterVx) || afterVx === 0,
+      `expected vx sign flip on side-wall bounce: before=${beforeVx} after=${afterVx}`
+    );
+  });
+
+  it('catch_side:null guard: no frame ever reports a catch collision (Pitfall C)', () => {
+    const entityConfigBase = {
+      ball: { ...BASE_BALL, startX: 0.9, startY: 0.5, startVx: 0.05, startVy: 0.03 },
+      boundary: { ...BASE_BOUNDARY },
+    };
+    const theta = { reflection_deg: 5, restitution_mult: 1, gravity_mult: 1 };
+    const result = simulateBounceTrial(entityConfigBase, theta, { maxFrames: 40 });
+
+    assert.strictEqual(result.sawCatch, false);
+    assert.ok(!result.frames.some((f) => f.collision_flag === 'catch'));
+  });
+});
