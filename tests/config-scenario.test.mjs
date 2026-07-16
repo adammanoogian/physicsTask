@@ -32,18 +32,25 @@ describe('CONFIG scenario keys are additive and inert at their defaults', () => 
     assert.equal(CONFIG.SCENARIO, 'michotte');
   });
 
-  it('SCENARIOS holds only per-scenario config blocks added by later phases (Phase 9: bounce)', () => {
+  it('SCENARIOS holds only per-scenario config blocks added by later phases (Phase 9: bounce, Phase 10: projectile)', () => {
     // Phase 8 landed CONFIG.SCENARIOS as {} (no per-scenario config yet); Phase
-    // 9 (Bouncing) is the first phase to populate it via CONFIG.SCENARIOS.bounce
-    // (see config.js's additive-only assignment after the object literal).
-    // Still additive/inert: no OTHER scenario id is present, and bounce's own
-    // block is inert until 09-04/09-05 read it.
-    assert.deepEqual(Object.keys(CONFIG.SCENARIOS), ['bounce']);
+    // 9 (Bouncing) was the first phase to populate it via CONFIG.SCENARIOS.bounce,
+    // Phase 10 (Projectile) adds CONFIG.SCENARIOS.projectile the same way (see
+    // config.js's additive-only assignments after the object literal). Still
+    // additive/inert: no OTHER scenario id is present, and both blocks are
+    // inert until their respective wiring plans read them.
+    assert.deepEqual(Object.keys(CONFIG.SCENARIOS), ['bounce', 'projectile']);
     assert.equal(typeof CONFIG.SCENARIOS.bounce, 'object');
+    assert.equal(typeof CONFIG.SCENARIOS.projectile, 'object');
   });
 
   it('SCENARIO_BLOCKS defaults to null (no block machinery runs)', () => {
     assert.equal(CONFIG.SCENARIO_BLOCKS, null);
+  });
+
+  it('XDV.prompt_templates.projectile is a non-empty string', () => {
+    assert.equal(typeof CONFIG.XDV.prompt_templates.projectile, 'string');
+    assert.ok(CONFIG.XDV.prompt_templates.projectile.length > 0);
   });
 });
 

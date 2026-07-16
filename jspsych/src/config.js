@@ -424,6 +424,37 @@ CONFIG.SCENARIOS.bounce = {
   max_frames: 90,
 };
 
+// ----- Projectile / Falling scenario config (Phase 10) -----
+// Additive-only, same technique as CONFIG.SCENARIOS.bounce above: property
+// assignment AFTER the CONFIG object literal so config.js's git diff stays
+// insertions-only (SCEN-07 byte-diff regression gate unaffected).
+//
+// theta-to-literature mapping is this project's OWN SYNTHESIS (MEDIUM
+// confidence per research/FEATURES.md) — gravity_mult/drift_accel target
+// McCloskey & Kaiser (1985, wrong-strength/straight-down gravity
+// misconceptions) and McCloskey & Kohl (1983, curvilinear impetus / phantom
+// horizontal force during occlusion), not a literal replication of either
+// paper's exact stimulus parameters.
+CONFIG.SCENARIOS.projectile = {
+  seed: 71828,                 // OWN mulberry32 stream — never CONFIG.DISC.seed or any other scenario (Pitfall 4)
+  // ── Per-trial manipulation levels (shuffled-cycle draws; neutral single-element defaults ship inert) ──
+  gravity_mult_levels: [1],    // e.g. [0.5, 1, 2]  — wrong-strength gravity (McCloskey/Kaiser straight-down)
+  drag_mult_levels:    [1],    // e.g. [1, 2, 4]    — exaggerated drag
+  drift_accel_levels:  [0],    // e.g. [-0.002, 0, 0.002] engine vx units/frame — phantom horizontal force during occlusion (McCloskey & Kohl curvilinear impetus)
+  // ── Base (unmultiplied) physics params — entity_config carries these verbatim; mults applied in simulateProjectileTrial ONLY ──
+  base_gravity: 9.8,
+  base_drag: 2.0,
+  base_restitution: 0.75,
+  // ── Ball / arena ──
+  ball_diameter: 0.08,
+  ball_start: { x: 0.2, y: 0.9, vx: 0.03, vy: 0.0 },  // horizontal launch near top, engine [0,1] coords — tune so it lands within max_frames
+  ground_catch_side: 'down',   // Boundary catch_side for the ground plane (CollisionDetector bottom-catch)
+  num_trials: 24,
+  // ── Occlusion (frame-index-gated; cutoff_index === occlusion_onset_frame so drift manifests behind the occluder, PROJ-05) ──
+  occlusion_onset_frames: 15,
+  max_frames: 120,
+};
+
 // ----- Cross-scenario plausibility/naturalness ratings (research XDV-01) -----
 // Global enable flag OFF by default — wiring the rating trial itself is
 // 09-05 scope; this only lands the config surface (additive, inert).
@@ -431,5 +462,6 @@ CONFIG.XDV = {
   enabled: false,
   prompt_templates: {
     bounce: "Did the ball's bounce look physically plausible and natural?",
+    projectile: "Did the object's fall look physically plausible and natural?",
   },
 };
