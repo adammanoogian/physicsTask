@@ -34,7 +34,7 @@
 import { CONFIG } from './config.js';
 import { loadAllTrialData, loadFullPaths, extractTrueEndpoints } from './utils/csv-loader.js';
 import PhysicsTrialPlugin, { createConfidenceSlider } from './plugins/physics-trial.js';
-import FeedbackTrialPlugin, { createFeedbackTrial, createDiscFeedbackTrial } from './plugins/feedback-trial.js';
+import FeedbackTrialPlugin, { createFeedbackTrial, createDiscFeedbackTrial, createScenarioFeedbackTrial } from './plugins/feedback-trial.js';
 import { initScoreOverlay, hideScore, showScore, getTotal, getTrialCount } from './utils/score-tracker.js';
 import { sampleFeedbackBias, sampleBiasLevels, makeSeededRng } from './utils/bias-sampler.js';
 import { generateDistractors } from './utils/distractor-generator.js';
@@ -42,7 +42,7 @@ import { buildEntityConfig } from './utils/initial-conditions.js';
 import { generateDiscTrials } from './utils/disc-trial-generator.js';
 import { degToSizeNorm, diagonalInchesToWidthMm } from './utils/dva.js';
 import { makeStaircaseBank } from './utils/staircase-bank.js';
-import { getScenario, getScenarioIdForArena } from './scenarios/registry.js';
+import { getScenario, getScenarioIdForArena, SCENARIO_IDS } from './scenarios/registry.js';
 // Surveys temporarily disabled for testing — uncomment when ready
 // import { initSurveyTrials } from './surveys/survey-trials.js';
 
@@ -720,6 +720,91 @@ async function buildTimeline() {
     }
 
     discBlocks.forEach((blockConfig, blockIndex) => buildDiscBlock(blockConfig, blockIndex));
+  } else if (CONFIG.SCENARIO === SCENARIO_IDS.BOUNCE) {
+    // ── Bouncing scenario block (Phase 9, BNCE-06/07) ──────────────────────
+    // Strictly additive sibling of the rect Michotte testTrials loop below —
+    // reached ONLY when CONFIG.SCENARIO is explicitly set to
+    // SCENARIO_IDS.BOUNCE (never a bare scenario-name string literal), so
+    // the default CONFIG.SCENARIO === michotte path (the testTrials loop in
+    // the final else branch) is completely untouched by this branch's
+    // existence.
+    //
+    // Per-trial pipeline: registry-generated trial (bt) -> PhysicsTrialPlugin
+    // (live mode, scenario delegate dispatch in physics-trial.js) ->
+    // createScenarioFeedbackTrial (reuses the rect Euclidean scoring/render
+    // path) -> optional XDV-01 plausibility rating, config-gated OFF by
+    // default (CONFIG.XDV.enabled).
+    const bounceCfg = CONFIG.SCENARIOS.bounce;
+    const bounceTrials = getScenario(SCENARIO_IDS.BOUNCE).generate(
+      bounceCfg.num_trials,
+      bounceCfg.seed,
+      bounceCfg,
+    );
+
+    // Show score overlay when the main Bouncing trials begin (mirrors the
+    // rect/disc score_show pattern above).
+    if (CONFIG.FEEDBACK.enabled && CONFIG.FEEDBACK.show_score) {
+      timeline.push({
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: '',
+        choices: [],
+        trial_duration: 1,
+        on_start: () => showScore(),
+        data: { trial_part: 'score_show' },
+      });
+    }
+
+    // Per-trial feedback bias (same seeded/logged resolver the rect/disc
+    // branches use — shared by both arena branches, see resolveRuntimeBias
+    // above).
+    const bounceBias = resolveRuntimeBias(bounceTrials.length);
+
+    bounceTrials.forEach((bt, i) => {
+      // ── Physics trial ─────────────────────────────────────────────────
+      timeline.push({
+        type: PhysicsTrialPlugin,
+        trial_index: i,
+        arena_mode: 'rect',
+        scenario: SCENARIO_IDS.BOUNCE,
+        scenario_theta: {
+          restitution_mult: bt.restitution_mult,
+          reflection_deg: bt.reflection_deg,
+          gravity_mult: bt.gravity_mult,
+        },
+        entity_config: bt.entity_config,
+        occlusion_onset_frame: bt.occlusion_onset_frame,
+        end_frame: bt.end_frame,
+        mode: 'live',
+        ball_a_image: 'assets/ball_red.png',
+        canvas_width:  window.innerWidth,
+        canvas_height: window.innerHeight,
+        data: { trial_part: 'physics_trial', trial_index: i },
+      });
+
+      // ── Feedback trial (if enabled) ──────────────────────────────────
+      if (CONFIG.FEEDBACK.enabled) {
+        timeline.push(createScenarioFeedbackTrial(
+          i,
+          bounceBias ? bounceBias[i] : CONFIG.FEEDBACK.default_bias,
+          { pv_endpoint: bt.pv_endpoint, pa_endpoint: bt.pa_endpoint },
+          jsPsych,
+        ));
+      }
+
+      // ── XDV-01: optional plausibility rating (research XDV-01) ───────
+      // Config-gated OFF by default (CONFIG.XDV.enabled) — when disabled,
+      // no node is pushed and every other timeline (rect Michotte, disc)
+      // is completely unaffected. Reuses createConfidenceSlider's slider
+      // structure verbatim (min/max/step/labels/on_finish rescaling) —
+      // only the prompt text and trial_part tag are overridden, so no
+      // change to createConfidenceSlider's signature is needed.
+      if (CONFIG.XDV.enabled) {
+        const xdvNode = createConfidenceSlider(i);
+        xdvNode.stimulus = `<p>${CONFIG.XDV.prompt_templates[SCENARIO_IDS.BOUNCE]}</p>`;
+        xdvNode.data = { ...xdvNode.data, trial_part: 'xdv_rating' };
+        timeline.push(xdvNode);
+      }
+    });
   } else {
     // TESTING: only collision-type trials with PV/PA divergence > 0.05
     const testTrials = [8,11,14,15,25,26,29,31,32,35,37,38,47,48,50,51,52,54,56,60,62,69,74,75,79];
