@@ -251,7 +251,11 @@ Plans:
   3. `period_mult` is applied to **angular frequency only**, never to `L` or `g` directly — a test confirms `period_mult=2` halves the period while amplitude is unchanged.
   4. The paired ground-truth/violation rollout comes from one parameterized function; theta=0 reproduces ground truth bit-for-bit (exact-equality test).
   5. A Pendulum trial can be completed end-to-end: mid-swing occlusion followed by a continuous-endpoint prediction of position/angle at a future reveal (the ratified primary DV — Pittenger's naturalness-rating DV is explicitly deferred to v2.2/PEND-R1, not built here).
-**Plans**: 2 plans (estimate — finalized by `/gsd:plan-phase 11`)
+**Plans**: 2 plans
+
+Plans:
+- [ ] 11-01-PLAN.md — Unit-conversion derivation + closed-form pendulum generator (splice, period_mult, θ=0 bit-exact) + renderPendulumFrame + registry + config (TDD)
+- [ ] 11-02-PLAN.md — physics-trial null-deref fixes (delegate+precomputed) + experiment.js pendulum precomputed timeline branch + XDV + UAT addendum
 
 ### Phase 12: Cross-Scenario Analysis Layer
 **Goal**: A researcher can load the widened jsPsych CSV export and get per-scenario psychometric fits and cross-scenario comparison axes that are methodologically sound — baseline-corrected and theta-normalized, not raw-overlaid.
