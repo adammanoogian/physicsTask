@@ -235,7 +235,11 @@ Plans:
   2. `drift_accel` (in `utils/projectile-physics.js`) is applied only when a **frame-index condition is true against that trial's own `cutoff_index`** — a test varies `cutoff_index` and confirms drift onset moves with it; the stepper never reads a live "am I occluded" flag.
   3. `gravity_mult` and exaggerated `drag` theta knobs each independently and verifiably alter the fall trajectory relative to baseline.
   4. A Projectile trial can be completed end-to-end: the occlusion window spans the release/fall segment, the ground-plane landing-x endpoint is scored via `Boundary`'s existing `catch_side` semantics, and `scenario-arena.js` is reused unchanged from Phase 9.
-**Plans**: 2 plans (estimate — finalized by `/gsd:plan-phase 10`)
+**Plans**: 2 plans (finalized by `/gsd:plan-phase 10`)
+
+Plans:
+- [ ] 10-01-PLAN.md — Projectile physics stepper (occlusion-gated drift) + paired-rollout generator + registry + config (TDD)
+- [ ] 10-02-PLAN.md — physics-trial registry stepFrame dispatch + experiment.js projectile timeline branch + XDV + UAT addendum
 
 ### Phase 11: Pendulum / Oscillation
 **Goal**: A researcher can run a Pendulum scenario whose period math is dimensionally correct — derived and sanity-tested before coding, not discovered wrong at runtime — with a continuous occlusion-based endpoint response.
@@ -277,6 +281,6 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | 7. Adaptive Susceptibility (Staircase / PSE) | 6/6 | Complete | 2026-07-14 |
 | 8. Scenario Abstraction | 4/4 | Complete | 2026-07-16 |
 | 9. Bouncing | 5/5 | Complete | 2026-07-16 (09-05 human-verify checkpoint deferred to human, see 09-UAT-CHECKLIST.md) |
-| 10. Projectile / Falling | 0/TBD | Not started | - |
+| 10. Projectile / Falling | 0/2 | Not started | - |
 | 11. Pendulum / Oscillation | 0/TBD | Not started | - |
 | 12. Cross-Scenario Analysis Layer | 0/TBD | Not started | - |
