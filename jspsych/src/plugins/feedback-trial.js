@@ -654,6 +654,163 @@ export function createFeedbackTrial(trialIndex, trueEndpoints, paEndpoints, bias
  * @param {object} jsPsychInstance - Running jsPsych instance (for lazy data lookups).
  * @returns {object} jsPsych trial definition for FeedbackTrialPlugin in disc mode.
  */
+// ─────────────────────────────────────────────────────────────────────────────
+// createScenarioFeedbackTrial helper (Phase 9, BNCE-07)
+//
+// Builds a jsPsych trial definition for FeedbackTrialPlugin's EXISTING rect
+// (xy) scoring/render path for scenario-generic (non-Michotte, non-disc) free-
+// 2D-endpoint scenarios — Bouncing (Phase 9) is the first consumer. No plugin
+// change is needed: Bouncing endpoints are 2D xy, so the rect Euclidean
+// scoring + ghost-ball render already apply directly once fed
+// feedback_endpoint_x/y, pv_endpoint_x/y, pa_endpoint_x/y in norm/height-unit
+// coordinates (the SAME space createFeedbackTrial's rect builder uses).
+//
+// Reuses the exact PV + bias*(PA-PV) interpolation and eager/lazy closure
+// shape as createFeedbackTrial:
+//   - catch_x/y are ALWAYS lazy (read from the previous physics_trial row at
+//     trial runtime — the click position is never known ahead of time).
+//   - PV/PA are EAGER when scenarioParams supplies a numeric pv_endpoint/
+//     pa_endpoint (the generator's precomputed rollout, e.g. bounce.js's
+//     V.final/G.final), else LAZY (fallback to the previous physics trial's
+//     live-captured true_endpoint_x/y — mirrors createFeedbackTrial's
+//     trueEndpoints-array eager/lazy split, just keyed off a single
+//     scenarioParams object instead of a full per-trial array, matching
+//     createDiscFeedbackTrial's discParams convention).
+//
+// COORDINATE-SPACE NOTE (resolves the open item flagged in 09-03-SUMMARY.md/
+// 09-04-PLAN.md's design notes): bounce.js's pv_endpoint/pa_endpoint are raw
+// ENGINE [0,1]-space coordinates (simulateBounceTrial's ball.x/ball.y,
+// unconverted) — NOT the norm/height-unit [-0.5, 0.5] space every other
+// feedback endpoint (catch_x/y, true_endpoint_x/y) is expressed in. This
+// builder converts scenarioParams.pv_endpoint/pa_endpoint via the SAME -0.5
+// offset physics-trial.js's live loop uses for trueEndpointX/Y
+// (`liveEntities[0].x - 0.5`) before handing them to the plugin — the
+// lazy/live fallback path (true_endpoint_x/y) is already norm-space and
+// needs no conversion.
+//
+// PA-missing fallback: when scenarioParams has no numeric pa_endpoint, paX/
+// paY collapse to pvX/pvY (backward-compatible regression shield, identical
+// in spirit to createFeedbackTrial's PA-missing collapse).
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Build a scenario-generic (free-2D-endpoint) feedback trial node for a given
+ * trial index. Phase 9's first consumer is Bouncing (bounce.js).
+ *
+ * @param {number} trialIndex - 0-based trial index.
+ * @param {number} biasOverride - Per-trial bias scalar.
+ * @param {{pv_endpoint?: {x:number,y:number}, pa_endpoint?: {x:number,y:number}}|null} scenarioParams -
+ *   The generator's per-trial row (e.g. one element of bounce.js's
+ *   generate() output). pv_endpoint/pa_endpoint are ENGINE [0,1]-space
+ *   coordinates (converted to norm space internally). Optional — when
+ *   omitted (or missing pv_endpoint), PV falls back to the previous physics
+ *   trial's live-captured true_endpoint_x/y.
+ * @param {object} jsPsychInstance - Running jsPsych instance (for lazy live-mode lookups).
+ * @returns {object} jsPsych trial definition for FeedbackTrialPlugin's rect path.
+ */
+export function createScenarioFeedbackTrial(trialIndex, biasOverride, scenarioParams, jsPsychInstance) {
+  const bias = (typeof biasOverride === 'number' && Number.isFinite(biasOverride))
+    ? biasOverride
+    : CONFIG.FEEDBACK.default_bias;
+
+  // Engine [0,1] -> norm [-0.5,0.5] conversion (see COORDINATE-SPACE NOTE above).
+  const toNorm = (engineCoord) => engineCoord - 0.5;
+
+  // ── Resolve PV endpoint: eager (converted) from scenarioParams.pv_endpoint,
+  // else lazy fallback to the previous physics trial's live-captured
+  // true_endpoint_x/y (already norm-space) ──────────────────────────────────
+  const hasEagerPv =
+    !!scenarioParams &&
+    !!scenarioParams.pv_endpoint &&
+    typeof scenarioParams.pv_endpoint.x === 'number' &&
+    typeof scenarioParams.pv_endpoint.y === 'number';
+  const pvX = hasEagerPv
+    ? toNorm(scenarioParams.pv_endpoint.x)
+    : () => {
+        const rows = jsPsychInstance.data.get()
+          .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
+          .last(1).values();
+        return rows[0]?.true_endpoint_x ?? 0;
+      };
+  const pvY = hasEagerPv
+    ? toNorm(scenarioParams.pv_endpoint.y)
+    : () => {
+        const rows = jsPsychInstance.data.get()
+          .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
+          .last(1).values();
+        return rows[0]?.true_endpoint_y ?? 0;
+      };
+
+  // ── Resolve PA endpoint: eager (converted) from scenarioParams.pa_endpoint;
+  // missing/non-numeric collapses silently to PV (bias effectively 0) ───────
+  const hasEagerPa =
+    !!scenarioParams &&
+    !!scenarioParams.pa_endpoint &&
+    typeof scenarioParams.pa_endpoint.x === 'number' &&
+    typeof scenarioParams.pa_endpoint.y === 'number';
+  const paX = hasEagerPa ? toNorm(scenarioParams.pa_endpoint.x) : pvX;
+  const paY = hasEagerPa ? toNorm(scenarioParams.pa_endpoint.y) : pvY;
+
+  // ── Bias-scalar interpolation: bias=0 -> PV, bias=1 -> PA, real-valued
+  // unbounded — identical eager/lazy closure shape to createFeedbackTrial ──
+  const pvIsLazy = typeof pvX === 'function';
+  const paIsLazy = typeof paX === 'function';
+  let feedbackX, feedbackY;
+  if (pvIsLazy || paIsLazy) {
+    feedbackX = () => {
+      const px = pvIsLazy ? pvX() : pvX;
+      const ax = paIsLazy ? paX() : paX;
+      return px + bias * (ax - px);
+    };
+    feedbackY = () => {
+      const py = pvIsLazy ? pvY() : pvY;
+      const ay = paIsLazy ? paY() : paY;
+      return py + bias * (ay - py);
+    };
+  } else {
+    feedbackX = pvX + bias * (paX - pvX);
+    feedbackY = pvY + bias * (paY - pvY);
+  }
+
+  // For pv/pa-targeted scoring, the plugin needs concrete values (not
+  // closures) for trial.pv_endpoint_x etc. Wrap lazy paths in arrow fns;
+  // eager paths pass through.
+  const pvForPlugin_x = pvIsLazy ? (() => pvX()) : pvX;
+  const pvForPlugin_y = pvIsLazy ? (() => pvY()) : pvY;
+  const paForPlugin_x = paIsLazy ? (() => paX()) : paX;
+  const paForPlugin_y = paIsLazy ? (() => paY()) : paY;
+
+  return {
+    type: FeedbackTrialPlugin,
+    trial_index: trialIndex,
+    catch_x: () => {
+      const rows = jsPsychInstance.data.get()
+        .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
+        .last(1).values();
+      return rows[0]?.catch_x ?? 0;
+    },
+    catch_y: () => {
+      const rows = jsPsychInstance.data.get()
+        .filter({ trial_part: 'physics_trial', trial_index: trialIndex })
+        .last(1).values();
+      return rows[0]?.catch_y ?? 0;
+    },
+    feedback_endpoint_x: feedbackX,
+    feedback_endpoint_y: feedbackY,
+    pv_endpoint_x:       pvForPlugin_x,
+    pv_endpoint_y:       pvForPlugin_y,
+    pa_endpoint_x:       paForPlugin_x,
+    pa_endpoint_y:       paForPlugin_y,
+    feedback_bias:       bias,
+    canvas_width:  window.innerWidth,
+    canvas_height: window.innerHeight,
+    data: {
+      trial_part:  'feedback',
+      trial_index: trialIndex,
+    },
+  };
+}
+
 export function createDiscFeedbackTrial(trialIndex, biasOverride, discParams, jsPsychInstance) {
   const bias = (typeof biasOverride === 'number' && Number.isFinite(biasOverride))
     ? biasOverride
