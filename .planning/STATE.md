@@ -221,5 +221,7 @@ None blocking. Phase 5 implementation is feature-complete; 05-VERIFICATION.md sc
 ## Session Continuity
 
 Last session: 2026-07-16
-Stopped at: Completed 10-02-PLAN.md (registry stepFrame dispatch generalization + experiment.js Projectile timeline branch + XDV + UAT addendum). **Phase 10 (Projectile / Falling) is now COMPLETE (2/2 plans).** No checkpoints in this plan (fully autonomous); the plan's implicit human-verify step was deferred to `.planning/phases/10-projectile/10-UAT-CHECKLIST.md` (offer-only, not run). Next: `/gsd:plan-phase 11` (Pendulum / Oscillation).
+Stopped at: **PAUSED by user at a clean boundary — Phase 11 (Pendulum) plans authored, checker-verified first-pass, and committed (c890bde); execution NOT started.** Phases 8, 9, 10 are complete and goal-verified (Phase 8: 16/16 must-haves, closed v1.0/06-06; Phase 9: 5/5 criteria, browser UAT deferred to 09-UAT-CHECKLIST.md; Phase 10: 13/13 must-haves, UAT addendum in 10-UAT-CHECKLIST.md). Full suite 354/354 green; engine/*.js zero diff across the entire milestone so far; byte-diff gate (tests/scenario-regression.test.mjs) green.
+Resume: run /gsd:execute-phase 11 (2 plans, sequential waves: 11-01 derivation-first TDD generator + registry + renderPendulumFrame; 11-02 physics-trial null-deref gap fixes + delegate.render rename + precomputed replay wiring + timeline block + 11-UAT-CHECKLIST.md). Then /gsd:plan-phase 12 (needs research: theta-normalization/baseline-correction methodology) and /gsd:execute-phase 12 (offline Python analysis layer).
+Outstanding human items (non-blocking, batched for one manual session): 09-UAT-CHECKLIST.md + 10-UAT-CHECKLIST.md browser playthroughs; untuned CONFIG.DISC.occlusion_ms/go_cue_delay_ms placeholders (pre-existing).
 Resume file: None
