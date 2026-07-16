@@ -18,7 +18,7 @@ This roadmap delivers a jsPsych 7.x web experiment that replicates the existing 
 - [x] **Phase 6: Radial Arena Configuration** - Config-toggled circular disc arena with outward radial motion and angular exit-point response, for psychophysics (complete; 6/6 — 06-06 CLOSED via reconciliation into Phase 8's byte-diff gate, see 06-06-RECONCILIATION.md)
 - [x] **Phase 7: Adaptive Susceptibility Measurement (Staircase / PSE)** - Discrete reference-discrimination response + per-condition point-of-subjective-equality as a susceptibility readout (complete; 6 plans / 4 waves, verified 2026-07-14)
 - [ ] **Phase 8: Scenario Abstraction** - Wrapper-only "Phase 0" refactor (registry + dispatch + widened schema); zero new physics, byte-diff regression gate proves rect+disc unchanged (also closes out v1.0's outstanding 06-06)
-- [ ] **Phase 9: Bouncing** - First non-Michotte scenario end-to-end: wall restitution/reflection theta knobs, free-2D-click response, scenario feedback
+- [x] **Phase 9: Bouncing** - First non-Michotte scenario end-to-end: wall restitution/reflection theta knobs, free-2D-click response, scenario feedback (complete; 5/5 — 09-05's human-verify checkpoint deferred to human, see 09-UAT-CHECKLIST.md)
 - [ ] **Phase 10: Projectile / Falling** - Occlusion-gated drift_accel + gravity_mult/drag theta knobs, ground-plane landing-x endpoint
 - [ ] **Phase 11: Pendulum / Oscillation** - Analytic closed-form pivot generator, period_mult on angular frequency, continuous-endpoint response
 - [ ] **Phase 12: Cross-Scenario Analysis Layer** - Offline Python psychometric fitting across scenarios, baseline-corrected and theta-normalized
@@ -217,14 +217,14 @@ Plans:
   3. `restitution_mult` and `gravity_mult` theta knobs alter trajectory via existing `Boundary`/`PhysicsEntity` constructor params — zero `engine/*.js` diff.
   4. `reflection_deg` is implemented via an **independently-derived, unit-tested wall-reflection function** (`v' = v − 2(v·n̂)n̂` with a rotated normal, NOT the egress line-of-centers rotation) — dedicated unit tests cover multiple incoming angles/axes, and theta=0 reproduces the existing `OnBounce` output exactly.
   5. A Bouncing trial can be completed end-to-end: the free-2D-click response (`scenario-arena.js`) scores the endpoint, `createScenarioFeedbackTrial()` renders feedback reusing the PV/PA bias-interpolation + reward machinery, and — when the optional XDV-01 rating slot is enabled in config — a plausibility rating step appears after feedback (off by default; existing trials unaffected when disabled).
-**Plans**: 5 plans (finalized by `/gsd:plan-phase 9`; 4/5 complete)
+**Plans**: 5 plans (finalized by `/gsd:plan-phase 9`; 5/5 complete)
 
 Plans:
 - [x] 09-01-PLAN.md — Wall-reflection physics + sibling stepper (TDD): reflect/rotate/applyReflectionDeg, stepBounceFrame on unmodified Engine.step, simulateBounceTrial, types:'dynamic' gravity smoke test
 - [x] 09-02-PLAN.md — scenario-arena.js free-2D-click delegate (buildBounceEntities/renderBounceFrame/isClickInArena)
 - [x] 09-03-PLAN.md — bounce.js paired-rollout generator + registry + CONFIG.SCENARIOS.bounce/CONFIG.XDV (TDD θ=0 bit-for-bit; occluded-distance × #bounces)
 - [x] 09-04-PLAN.md — physics-trial.js scenario dispatch (build/step/render/free-2D-click) + createScenarioFeedbackTrial
-- [ ] 09-05-PLAN.md — experiment.js Bouncing block wiring + config-gated XDV-01 plausibility rating + end-to-end verify
+- [x] 09-05-PLAN.md — experiment.js Bouncing block wiring + config-gated XDV-01 plausibility rating + end-to-end verify (automated tasks + verification complete; human-verify checkpoint deferred to human per no-browser-automation-by-default policy — see 09-UAT-CHECKLIST.md)
 
 ### Phase 10: Projectile / Falling
 **Goal**: A researcher can run a Projectile scenario whose occlusion-gated drift manipulation is provably tied to each trial's own occlusion window, never a live physics flag.
@@ -276,7 +276,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | 6. Radial Arena Configuration | 6/6 | Complete | 2026-07-16 (06-06 closed via reconciliation, see 06-06-RECONCILIATION.md) |
 | 7. Adaptive Susceptibility (Staircase / PSE) | 6/6 | Complete | 2026-07-14 |
 | 8. Scenario Abstraction | 4/4 | Complete | 2026-07-16 |
-| 9. Bouncing | 4/5 | In progress | - |
+| 9. Bouncing | 5/5 | Complete | 2026-07-16 (09-05 human-verify checkpoint deferred to human, see 09-UAT-CHECKLIST.md) |
 | 10. Projectile / Falling | 0/TBD | Not started | - |
 | 11. Pendulum / Oscillation | 0/TBD | Not started | - |
 | 12. Cross-Scenario Analysis Layer | 0/TBD | Not started | - |
