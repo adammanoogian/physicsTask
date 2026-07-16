@@ -12,14 +12,14 @@ Requirements for this milestone. Each maps to roadmap Phases 8–12.
 
 ### Scenario Abstraction (the one-time "Phase 0" generalization)
 
-- [ ] **SCEN-01**: A `CONFIG.SCENARIO` selector (+ `CONFIG.SCENARIOS.*` / `CONFIG.SCENARIO_BLOCKS`) exists, additive and defaulting so existing rect + disc trials are unaffected
-- [ ] **SCEN-02**: A scenario registry maps `scenario_id → {generate, arena, delegate, thetaKeys, neutralTheta}`; a scenario name is spelled as a literal string only in the registry/config/tests
-- [ ] **SCEN-03**: `physics-trial.js` dispatches on `scenario` nested one level inside the existing `arena_mode` gate; the rect+Michotte `else` branch is untouched
-- [ ] **SCEN-04**: Every emitted data row carries `scenario_id` + the θ violation vector; schema widening is extend-not-replace (append-only)
-- [ ] **SCEN-05**: `reject_wall_bounces` is a per-scenario policy, not a single global boolean (Michotte forbids wall bounces; Bouncing requires them)
-- [ ] **SCEN-06**: The CSV loader is schema-driven (entity-count/column-driven), not hardcoded to `objA`/`objB`/`<=80` — Pendulum has one entity and no natural "B"
-- [ ] **SCEN-07**: An automated **byte-diff** regression gate proves the existing 81-trial rect and 24-trial disc designs produce identical output through the new generic path (this is the Phase-8 acceptance test, and subsumes v1.0's outstanding 06-06 disc timeline-wiring/UAT)
-- [ ] **SCEN-08**: Existing Michotte + disc-launch scenarios are re-expressed as registry entries wrapping existing logic with **zero new physics** (`engine/*.js` unchanged)
+- [x] **SCEN-01**: A `CONFIG.SCENARIO` selector (+ `CONFIG.SCENARIOS.*` / `CONFIG.SCENARIO_BLOCKS`) exists, additive and defaulting so existing rect + disc trials are unaffected
+- [x] **SCEN-02**: A scenario registry maps `scenario_id → {generate, arena, delegate, thetaKeys, neutralTheta}`; a scenario name is spelled as a literal string only in the registry/config/tests
+- [x] **SCEN-03**: `physics-trial.js` dispatches on `scenario` nested one level inside the existing `arena_mode` gate; the rect+Michotte `else` branch is untouched
+- [x] **SCEN-04**: Every emitted data row carries `scenario_id` + the θ violation vector; schema widening is extend-not-replace (append-only)
+- [x] **SCEN-05**: `reject_wall_bounces` is a per-scenario policy, not a single global boolean (Michotte forbids wall bounces; Bouncing requires them)
+- [x] **SCEN-06**: The CSV loader is schema-driven (entity-count/column-driven), not hardcoded to `objA`/`objB`/`<=80` — Pendulum has one entity and no natural "B"
+- [x] **SCEN-07**: An automated **byte-diff** regression gate proves the existing 81-trial rect and 24-trial disc designs produce identical output through the new generic path (this is the Phase-8 acceptance test, and subsumes v1.0's outstanding 06-06 disc timeline-wiring/UAT)
+- [x] **SCEN-08**: Existing Michotte + disc-launch scenarios are re-expressed as registry entries wrapping existing logic with **zero new physics** (`engine/*.js` unchanged)
 
 ### Bouncing Scenario (Smith & Vul 2013)
 
@@ -97,14 +97,14 @@ Finalized mapping (validated by roadmapper, 2026-07-15 — see `.planning/ROADMA
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SCEN-01 | Phase 8 — Scenario Abstraction | Pending |
-| SCEN-02 | Phase 8 — Scenario Abstraction | Pending |
-| SCEN-03 | Phase 8 — Scenario Abstraction | Pending |
-| SCEN-04 | Phase 8 — Scenario Abstraction | Pending |
-| SCEN-05 | Phase 8 — Scenario Abstraction | Pending |
-| SCEN-06 | Phase 8 — Scenario Abstraction | Pending |
-| SCEN-07 | Phase 8 — Scenario Abstraction | Pending |
-| SCEN-08 | Phase 8 — Scenario Abstraction | Pending |
+| SCEN-01 | Phase 8 — Scenario Abstraction | Complete |
+| SCEN-02 | Phase 8 — Scenario Abstraction | Complete |
+| SCEN-03 | Phase 8 — Scenario Abstraction | Complete |
+| SCEN-04 | Phase 8 — Scenario Abstraction | Complete |
+| SCEN-05 | Phase 8 — Scenario Abstraction | Complete |
+| SCEN-06 | Phase 8 — Scenario Abstraction | Complete |
+| SCEN-07 | Phase 8 — Scenario Abstraction | Complete |
+| SCEN-08 | Phase 8 — Scenario Abstraction | Complete |
 | BNCE-01 | Phase 9 — Bouncing | Pending |
 | BNCE-02 | Phase 9 — Bouncing | Pending |
 | BNCE-03 | Phase 9 — Bouncing | Pending |
@@ -135,4 +135,4 @@ Finalized mapping (validated by roadmapper, 2026-07-15 — see `.planning/ROADMA
 
 ---
 *Requirements defined: 2026-07-15*
-*Last updated: 2026-07-15 after v2.0 roadmap creation (traceability finalized, Phases 8–12 mapped and validated)*
+*Last updated: 2026-07-16 after Phase 8 completion (SCEN-01..08 Complete)*
