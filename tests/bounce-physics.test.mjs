@@ -192,7 +192,7 @@ describe('applyReflectionDeg matches the independent reference composition acros
     { vx: 0.05, vy: 0.02, flag: 'side', thetaDeg: 15 },
     { vx: -0.03, vy: 0.04, flag: 'vert', thetaDeg: 30 },
     { vx: 0.02, vy: -0.01, flag: 'side', thetaDeg: 45 },
-    { vx: -0.02, vy: -0.02, flag: 'vert', thetaDeg: -20 },
+    { vx: -0.08, vy: -0.08, flag: 'vert', thetaDeg: -20 },
     { vx: 0.1, vy: 0.0, flag: 'side', thetaDeg: 90 },
     { vx: 0.0, vy: 0.1, flag: 'vert', thetaDeg: 180 },
   ];
