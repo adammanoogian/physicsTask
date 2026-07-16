@@ -32,9 +32,10 @@
 import { michotte } from './michotte.js';
 import { disc_launch } from './disc_launch.js';
 import { bounce } from './bounce.js';
+import { projectile } from './projectile.js';
 
 // The ONLY place a scenario id string is a literal key.
-export const SCENARIOS = { michotte, disc_launch, bounce };
+export const SCENARIOS = { michotte, disc_launch, bounce, projectile };
 
 // Named id constants so no consumer module (experiment.js, future phases)
 // ever spells a scenario name as a bare string literal (SCEN-02
@@ -43,6 +44,7 @@ export const SCENARIO_IDS = Object.freeze({
   MICHOTTE: 'michotte',
   DISC_LAUNCH: 'disc_launch',
   BOUNCE: 'bounce',
+  PROJECTILE: 'projectile',
 });
 
 /**
