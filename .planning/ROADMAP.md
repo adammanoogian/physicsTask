@@ -276,7 +276,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | 6. Radial Arena Configuration | 6/6 | Complete | 2026-07-16 (06-06 closed via reconciliation, see 06-06-RECONCILIATION.md) |
 | 7. Adaptive Susceptibility (Staircase / PSE) | 6/6 | Complete | 2026-07-14 |
 | 8. Scenario Abstraction | 4/4 | Complete | 2026-07-16 |
-| 9. Bouncing | 2/5 | In progress | - |
+| 9. Bouncing | 3/5 | In progress | - |
 | 10. Projectile / Falling | 0/TBD | Not started | - |
 | 11. Pendulum / Oscillation | 0/TBD | Not started | - |
 | 12. Cross-Scenario Analysis Layer | 0/TBD | Not started | - |
