@@ -805,6 +805,93 @@ async function buildTimeline() {
         timeline.push(xdvNode);
       }
     });
+  } else if (CONFIG.SCENARIO === SCENARIO_IDS.PROJECTILE) {
+    // ── Projectile / Falling scenario block (Phase 10, PROJ-04/05) ─────────
+    // Strictly additive sibling of the Bouncing block above and the rect
+    // Michotte testTrials loop below — reached ONLY when CONFIG.SCENARIO is
+    // explicitly set to SCENARIO_IDS.PROJECTILE (never a bare scenario-name
+    // string literal), so neither the default CONFIG.SCENARIO === michotte
+    // path nor the Bouncing block's existence is affected by this branch.
+    //
+    // Per-trial pipeline: registry-generated trial (pt) -> PhysicsTrialPlugin
+    // (live mode, scenario delegate + stepFrame dispatch in
+    // physics-trial.js) -> createScenarioFeedbackTrial (reuses the rect
+    // Euclidean scoring/render path, REUSED UNCHANGED — projectile's
+    // pv/pa endpoints are engine-space {x,y} exactly like bounce) -> optional
+    // XDV-01 plausibility rating, config-gated OFF by default
+    // (CONFIG.XDV.enabled). Mirrors the Bouncing block above verbatim.
+    const projectileCfg = CONFIG.SCENARIOS.projectile;
+    const projectileTrials = getScenario(SCENARIO_IDS.PROJECTILE).generate(
+      projectileCfg.num_trials,
+      projectileCfg.seed,
+      projectileCfg,
+    );
+
+    // Show score overlay when the main Projectile trials begin (mirrors the
+    // rect/disc/Bouncing score_show pattern above).
+    if (CONFIG.FEEDBACK.enabled && CONFIG.FEEDBACK.show_score) {
+      timeline.push({
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: '',
+        choices: [],
+        trial_duration: 1,
+        on_start: () => showScore(),
+        data: { trial_part: 'score_show' },
+      });
+    }
+
+    // Per-trial feedback bias (same seeded/logged resolver the rect/disc/
+    // Bouncing branches use — shared across all arena/scenario branches, see
+    // resolveRuntimeBias above).
+    const projectileBias = resolveRuntimeBias(projectileTrials.length);
+
+    projectileTrials.forEach((pt, i) => {
+      // ── Physics trial ─────────────────────────────────────────────────
+      timeline.push({
+        type: PhysicsTrialPlugin,
+        trial_index: i,
+        arena_mode: 'rect',
+        scenario: SCENARIO_IDS.PROJECTILE,
+        scenario_theta: {
+          gravity_mult: pt.gravity_mult,
+          drag_mult: pt.drag_mult,
+          drift_accel: pt.drift_accel,
+        },
+        entity_config: pt.entity_config,
+        occlusion_onset_frame: pt.occlusion_onset_frame,
+        end_frame: pt.end_frame,
+        mode: 'live',
+        ball_a_image: 'assets/ball_red.png',
+        canvas_width:  window.innerWidth,
+        canvas_height: window.innerHeight,
+        data: { trial_part: 'physics_trial', trial_index: i },
+      });
+
+      // ── Feedback trial (if enabled) ──────────────────────────────────
+      if (CONFIG.FEEDBACK.enabled) {
+        timeline.push(createScenarioFeedbackTrial(
+          i,
+          projectileBias ? projectileBias[i] : CONFIG.FEEDBACK.default_bias,
+          { pv_endpoint: pt.pv_endpoint, pa_endpoint: pt.pa_endpoint },
+          jsPsych,
+        ));
+      }
+
+      // ── XDV-01: optional plausibility rating (research XDV-01) ───────
+      // Config-gated OFF by default (CONFIG.XDV.enabled) — when disabled,
+      // no node is pushed and every other timeline (rect Michotte, disc,
+      // Bouncing) is completely unaffected. Reuses createConfidenceSlider's
+      // slider structure verbatim (min/max/step/labels/on_finish
+      // rescaling) — only the prompt text and trial_part tag are
+      // overridden, so no change to createConfidenceSlider's signature is
+      // needed.
+      if (CONFIG.XDV.enabled) {
+        const xdvNode = createConfidenceSlider(i);
+        xdvNode.stimulus = `<p>${CONFIG.XDV.prompt_templates[SCENARIO_IDS.PROJECTILE]}</p>`;
+        xdvNode.data = { ...xdvNode.data, trial_part: 'xdv_rating' };
+        timeline.push(xdvNode);
+      }
+    });
   } else {
     // TESTING: only collision-type trials with PV/PA divergence > 0.05
     const testTrials = [8,11,14,15,25,26,29,31,32,35,37,38,47,48,50,51,52,54,56,60,62,69,74,75,79];
