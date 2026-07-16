@@ -40,7 +40,7 @@
  * generator and 10-01's stepper both follow.
  */
 
-import { simulateProjectileTrial } from '../utils/projectile-physics.js';
+import { simulateProjectileTrial, stepProjectileFrame } from '../utils/projectile-physics.js';
 import { buildBounceEntities, renderBounceFrame, isClickInArena } from '../utils/scenario-arena.js';
 
 /**
@@ -254,6 +254,11 @@ export const projectile = {
   // generic despite the "Bounce" names (free-2D-click, black background,
   // dynamic-entity construction).
   delegate: { buildBounceEntities, renderBounceFrame, isClickInArena },
+
+  // Plan 10-02: registry-resolved per-frame stepper for the live loop's
+  // delegate branch (physics-trial.js). stepProjectileFrame(entities, theta,
+  // frameIndex, cutoffIndex) applies the occlusion-gated drift_accel nudge.
+  stepFrame: stepProjectileFrame,
 
   thetaKeys: ['gravity_mult', 'drag_mult', 'drift_accel'],
   neutralTheta: { gravity_mult: 1, drag_mult: 1, drift_accel: 0 },

@@ -42,7 +42,7 @@
  * descriptor participates in (SCEN-01/02/05/08).
  */
 
-import { simulateBounceTrial } from '../utils/bounce-physics.js';
+import { simulateBounceTrial, stepBounceFrame } from '../utils/bounce-physics.js';
 import { buildBounceEntities, renderBounceFrame, isClickInArena } from '../utils/scenario-arena.js';
 
 /**
@@ -364,6 +364,12 @@ export const bounce = {
   // Bouncing is the FIRST scenario to populate registry.js's delegate field
   // (see utils/scenario-arena.js, Plan 09-02).
   delegate: { buildBounceEntities, renderBounceFrame, isClickInArena },
+
+  // Plan 10-02: registry-resolved per-frame stepper for the live loop's
+  // delegate branch (physics-trial.js). stepBounceFrame(entities, theta)
+  // simply IGNORES the extra (frameIndex, cutoffIndex) positional args a
+  // Projectile-shaped call passes — Bouncing behavior stays byte-identical.
+  stepFrame: stepBounceFrame,
 
   thetaKeys: ['restitution_mult', 'reflection_deg', 'gravity_mult'],
   neutralTheta: { restitution_mult: 1, reflection_deg: 0, gravity_mult: 1 },

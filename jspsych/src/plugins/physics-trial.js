@@ -31,7 +31,6 @@ import { checkDiscExit, exitAngle } from '../utils/disc-geometry.js';
 import { stepDiscFrame } from '../utils/disc-physics.js';
 import { wrapAngle } from '../utils/angular.js';
 import { getScenario } from '../scenarios/registry.js';
-import { stepBounceFrame } from '../utils/bounce-physics.js';
 
 // ─── Trial phases ────────────────────────────────────────────────────────────
 // OCCLUDED is disc-mode only (Phase 6) — rect mode never enters this phase.
@@ -322,6 +321,12 @@ class PhysicsTrialPlugin {
     // ONE LEVEL INSIDE the existing rect (arena_mode !== 'disc') branches,
     // never as a parallel top-level branch.
     const delegate = getScenario(trial.scenario).delegate;
+    // Phase 10 (PROJ-04/05) generalization: resolve this trial's per-frame
+    // stepper from the registry too, once, alongside delegate. Bouncing's
+    // stepBounceFrame(entities, theta) ignores the extra (frameIndex,
+    // cutoffIndex) args a Projectile-shaped call passes — same call site,
+    // byte-identical Bouncing behavior. Only read where delegate != null.
+    const stepFrame = getScenario(trial.scenario).stepFrame;
 
     if (trial.arena_mode === 'disc') {
       if (!trial.disc_params) {
@@ -935,7 +940,7 @@ class PhysicsTrialPlugin {
             // Step every frame regardless of occlusion — physics keeps
             // stepping INVISIBLY through end_frame, exactly like disc mode's
             // OCCLUDED phase.
-            stepBounceFrame(liveEntities, trial.scenario_theta ?? {});
+            stepFrame(liveEntities, trial.scenario_theta ?? {}, bounceFrameCount + 1, trial.occlusion_onset_frame);
             bounceFrameCount++;
             axNorm = liveEntities[0].x - 0.5;
             ayNorm = liveEntities[0].y - 0.5;
