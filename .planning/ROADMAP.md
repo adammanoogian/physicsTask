@@ -281,6 +281,6 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | 7. Adaptive Susceptibility (Staircase / PSE) | 6/6 | Complete | 2026-07-14 |
 | 8. Scenario Abstraction | 4/4 | Complete | 2026-07-16 |
 | 9. Bouncing | 5/5 | Complete | 2026-07-16 (09-05 human-verify checkpoint deferred to human, see 09-UAT-CHECKLIST.md) |
-| 10. Projectile / Falling | 0/2 | Not started | - |
+| 10. Projectile / Falling | 1/2 | In progress | - |
 | 11. Pendulum / Oscillation | 0/TBD | Not started | - |
 | 12. Cross-Scenario Analysis Layer | 0/TBD | Not started | - |
