@@ -33,11 +33,11 @@ Requirements for this milestone. Each maps to roadmap Phases 8–12.
 
 ### Projectile / Falling Scenario (Kaiser/McCloskey/Proffitt 1985; McCloskey & Kohl 1983)
 
-- [ ] **PROJ-01**: `scenarios/projectile.js` paired rollout via single parameterized function; θ=0 bit-exact
-- [ ] **PROJ-02**: `utils/projectile-physics.js` sibling stepper — `drift_accel` is an occlusion-gated force nudge active only at/after occlusion onset on the violation rollout, gated by a frame-index condition verified against each trial's own `cutoff_index` (never a live "am I occluded" flag)
-- [ ] **PROJ-03**: `gravity_mult` and exaggerated `drag` θ knobs
-- [ ] **PROJ-04**: ground-plane landing-x endpoint via `Boundary` `catch_side` semantics; reuses `scenario-arena.js` unchanged
-- [ ] **PROJ-05**: occlusion window spans the release/fall segment
+- [x] **PROJ-01**: `scenarios/projectile.js` paired rollout via single parameterized function; θ=0 bit-exact
+- [x] **PROJ-02**: `utils/projectile-physics.js` sibling stepper — `drift_accel` is an occlusion-gated force nudge active only at/after occlusion onset on the violation rollout, gated by a frame-index condition verified against each trial's own `cutoff_index` (never a live "am I occluded" flag)
+- [x] **PROJ-03**: `gravity_mult` and exaggerated `drag` θ knobs
+- [x] **PROJ-04**: ground-plane landing-x endpoint via `Boundary` `catch_side` semantics; reuses `scenario-arena.js` unchanged
+- [x] **PROJ-05**: occlusion window spans the release/fall segment
 
 ### Pendulum / Oscillation Scenario (Pittenger 1990)
 
@@ -113,11 +113,11 @@ Finalized mapping (validated by roadmapper, 2026-07-15 — see `.planning/ROADMA
 | BNCE-06 | Phase 9 — Bouncing | Complete |
 | BNCE-07 | Phase 9 — Bouncing | Complete |
 | XDV-01 | Phase 9 — Bouncing | Complete |
-| PROJ-01 | Phase 10 — Projectile / Falling | Pending |
-| PROJ-02 | Phase 10 — Projectile / Falling | Pending |
-| PROJ-03 | Phase 10 — Projectile / Falling | Pending |
-| PROJ-04 | Phase 10 — Projectile / Falling | Pending |
-| PROJ-05 | Phase 10 — Projectile / Falling | Pending |
+| PROJ-01 | Phase 10 — Projectile / Falling | Complete |
+| PROJ-02 | Phase 10 — Projectile / Falling | Complete |
+| PROJ-03 | Phase 10 — Projectile / Falling | Complete |
+| PROJ-04 | Phase 10 — Projectile / Falling | Complete |
+| PROJ-05 | Phase 10 — Projectile / Falling | Complete |
 | PEND-01 | Phase 11 — Pendulum / Oscillation | Pending |
 | PEND-02 | Phase 11 — Pendulum / Oscillation | Pending |
 | PEND-03 | Phase 11 — Pendulum / Oscillation | Pending |
