@@ -30,6 +30,8 @@ import * as discArena from './disc-arena.js';
 import { checkDiscExit, exitAngle } from '../utils/disc-geometry.js';
 import { stepDiscFrame } from '../utils/disc-physics.js';
 import { wrapAngle } from '../utils/angular.js';
+import { getScenario } from '../scenarios/registry.js';
+import { stepBounceFrame } from '../utils/bounce-physics.js';
 
 // ─── Trial phases ────────────────────────────────────────────────────────────
 // OCCLUDED is disc-mode only (Phase 6) — rect mode never enters this phase.
@@ -161,6 +163,28 @@ class PhysicsTrialPlugin {
         type: jsPsych.ParameterType.OBJECT,
         default: null,
       },
+      /** Bouncing (Phase 9) live-loop occlusion window — the frame index at
+       *  which the ball is hidden. Generator-supplied verbatim
+       *  (jspsych/src/scenarios/bounce.js's occlusion_onset_frame); consumed
+       *  ONLY by the scenario-delegate live-step branch below. null (default)
+       *  for scenarios that don't use the delegate loop (michotte/disc_launch
+       *  ignore this field entirely — their own occlusion mechanisms are
+       *  unaffected).
+       */
+      occlusion_onset_frame: {
+        type: jsPsych.ParameterType.INT,
+        default: null,
+      },
+      /** Bouncing (Phase 9) live-loop occlusion window — the frame index at
+       *  which the rollout's TRUE FINAL position is captured (generator-
+       *  supplied verbatim, bounce.js's end_frame — matches the generator's
+       *  pv_endpoint since both run the identical stepBounceFrame sequence).
+       *  See occlusion_onset_frame.
+       */
+      end_frame: {
+        type: jsPsych.ParameterType.INT,
+        default: null,
+      },
       /** Per-trial disc-arena params. Required when arena_mode === 'disc'.
        *  Shape: { center: {x, y}, arena_radius, moving_ball_diameter,
        *  center_ball_diameter, entity_config, relative_angle_alpha,
@@ -256,6 +280,10 @@ class PhysicsTrialPlugin {
     let livePassthroughPairs = null;
     let liveFrameCount = 0;
     const LIVE_MAX_FRAMES = 120; // same as Python default
+    // Bouncing (Phase 9) live-loop frame counter — separate from
+    // liveFrameCount (Michotte's counter) so the two phase machines never
+    // interfere. Stays 0 / unused when the scenario delegate is null.
+    let bounceFrameCount = 0;
 
     // ── Disc-mode setup (Phase 6) ─────────────────────────────────────────────
     // Populated only when trial.arena_mode === 'disc'; left inert (null/false)
@@ -285,12 +313,16 @@ class PhysicsTrialPlugin {
     // Stays null in estimation/rect modes.
     let responseSide = null;
 
-    // Phase 8 scenario axis (SCEN-03): trial.scenario is a LABEL + schema
-    // hook only in this phase — no new physics branch. michotte and
-    // disc_launch both keep their existing code paths below (registry
-    // delegate is null for both). Phases 9+ will nest
-    // `if (trial.scenario !== 'michotte') { ... }` dispatch ONE LEVEL INSIDE
-    // each arena_mode branch here, never as a parallel top-level branch.
+    // Phase 9 scenario dispatch (BNCE-06/07, replaces the Phase 8-era
+    // comment this superseded): resolve this trial's scenario delegate ONCE
+    // here. null for michotte/disc_launch (their code paths below are fully
+    // untouched); non-null for bounce (Phase 9's first populated registry
+    // delegate — see scenarios/registry.js). Every site below nests
+    // `if (delegate != null) { ... } else { <existing code, unchanged> }`
+    // ONE LEVEL INSIDE the existing rect (arena_mode !== 'disc') branches,
+    // never as a parallel top-level branch.
+    const delegate = getScenario(trial.scenario).delegate;
+
     if (trial.arena_mode === 'disc') {
       if (!trial.disc_params) {
         console.error(
@@ -314,29 +346,38 @@ class PhysicsTrialPlugin {
         };
       }
     } else if (trial.mode === 'live' && trial.entity_config) {
-      if (trial.distractor_configs && trial.distractor_configs.length > 0) {
-        // Multi-object: use EntityManager to build entities and passthrough pairs
-        const entityManager = new EntityManager({
-          ...trial.entity_config,
-          distractors: trial.distractor_configs,
-          distractor_collision_enabled: trial.distractor_collision_enabled,
-        });
-        liveEntities = entityManager.entities;
-        livePassthroughPairs = entityManager.passthroughPairs;
+      if (delegate != null) {
+        // Bouncing (Phase 9): build [ball, boundary] via the scenario
+        // delegate. Theta mults (restitution_mult/gravity_mult) are already
+        // baked into trial.entity_config by the generator (bounce.js's
+        // simulateBounceTrial contract) — the delegate only reconstructs
+        // live entities, it never applies a multiplier itself.
+        liveEntities = delegate.buildBounceEntities(trial.entity_config);
       } else {
-        // Standard 2-ball: manual construction (backward compatible)
+        if (trial.distractor_configs && trial.distractor_configs.length > 0) {
+          // Multi-object: use EntityManager to build entities and passthrough pairs
+          const entityManager = new EntityManager({
+            ...trial.entity_config,
+            distractors: trial.distractor_configs,
+            distractor_collision_enabled: trial.distractor_collision_enabled,
+          });
+          liveEntities = entityManager.entities;
+          livePassthroughPairs = entityManager.passthroughPairs;
+        } else {
+          // Standard 2-ball: manual construction (backward compatible)
+          const cfg = trial.entity_config;
+          const cubeA = new PhysicsEntity(cfg.cubeA);
+          const cubeB = new PhysicsEntity(cfg.cubeB);
+          const boundary = new Boundary(cfg.boundary);
+          liveEntities = [cubeA, cubeB, boundary];
+        }
+        // Apply mass after creation — constructor overwrites mass with
+        // density*diameter^2, but the Python runner sets mass to the
+        // condition ratio (matching apply_physics_conditions).
         const cfg = trial.entity_config;
-        const cubeA = new PhysicsEntity(cfg.cubeA);
-        const cubeB = new PhysicsEntity(cfg.cubeB);
-        const boundary = new Boundary(cfg.boundary);
-        liveEntities = [cubeA, cubeB, boundary];
+        if (cfg.cubeA.mass != null) liveEntities[0].mass = cfg.cubeA.mass;
+        if (cfg.cubeB.mass != null) liveEntities[1].mass = cfg.cubeB.mass;
       }
-      // Apply mass after creation — constructor overwrites mass with
-      // density*diameter^2, but the Python runner sets mass to the
-      // condition ratio (matching apply_physics_conditions).
-      const cfg = trial.entity_config;
-      if (cfg.cubeA.mass != null) liveEntities[0].mass = cfg.cubeA.mass;
-      if (cfg.cubeB.mass != null) liveEntities[1].mass = cfg.cubeB.mass;
     }
 
     // ── Trial state ──────────────────────────────────────────────────────────
@@ -449,6 +490,20 @@ class PhysicsTrialPlugin {
         return;
       }
 
+      if (delegate != null) {
+        // Bouncing (Phase 9): no catch zone, no second ball — render via the
+        // scenario delegate (black background + the ball, or background only
+        // when hidden/occluded).
+        delegate.renderBounceFrame(ctx, cw, ch, {
+          showBall: showBalls,
+          ballNormX: axNorm,
+          ballNormY: ayNorm,
+          ballDiameter: liveEntities[0].diameter,
+          ballImage: imgA,
+        });
+        return;
+      }
+
       // Black background
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, cw, ch);
@@ -481,6 +536,16 @@ class PhysicsTrialPlugin {
           )
         ) {
           return 'rim';
+        }
+        return null;
+      }
+
+      if (delegate != null) {
+        // Bouncing (Phase 9): free-2D-click hit-test — a click ANYWHERE
+        // inside the arena counts, unlike Michotte's fixed bottom CATCH_ZONE
+        // strip below.
+        if (delegate.isClickInArena(mNormX, mNormY)) {
+          return 'arena_click';
         }
         return null;
       }
@@ -855,33 +920,67 @@ class PhysicsTrialPlugin {
           axNorm = ayNorm = NaN;
         }
       } else if (trial.mode === 'live' && liveEntities) {
-        // ── Live mode: positions computed by JS engine each frame ────────────
-        // Coordinate transform: Engine runs in [0,1] space → display [-0.5, 0.5]
-        if (phase === PHASE.WAITING) {
-          // Show initial positions without stepping (entities not yet moved)
-          axNorm = liveEntities[0].x - 0.5;
-          ayNorm = liveEntities[0].y - 0.5;
-          bxNorm = liveEntities[1].x - 0.5;
-          byNorm = liveEntities[1].y - 0.5;
-          // Show distractors at initial positions while waiting
-          if (liveEntities.length > 3) {
-            for (let d = 2; d < liveEntities.length - 1; d++) {
-              distractorPositions.push({
-                x: liveEntities[d].x - 0.5,
-                y: liveEntities[d].y - 0.5,
-                diameter: liveEntities[d].diameter,
-              });
+        if (delegate != null) {
+          // ── Bouncing (Phase 9) live-step: ANIMATING → OCCLUDED →
+          // PREDICTING (mirrors disc mode's three-phase pattern, not rect
+          // Michotte's single-phase stop). Phases are driven from the
+          // generator-supplied frame-index fields (trial.occlusion_onset_frame /
+          // trial.end_frame) — NEVER a live "am I occluded" flag (registry
+          // occlusion convention) — consumed verbatim, never recomputed here.
+          if (phase === PHASE.WAITING) {
+            // Frozen spawn frame — ball shown at its initial position.
+            axNorm = liveEntities[0].x - 0.5;
+            ayNorm = liveEntities[0].y - 0.5;
+          } else if (phase === PHASE.ANIMATING || phase === PHASE.OCCLUDED) {
+            // Step every frame regardless of occlusion — physics keeps
+            // stepping INVISIBLY through end_frame, exactly like disc mode's
+            // OCCLUDED phase.
+            stepBounceFrame(liveEntities, trial.scenario_theta ?? {});
+            bounceFrameCount++;
+            axNorm = liveEntities[0].x - 0.5;
+            ayNorm = liveEntities[0].y - 0.5;
+
+            if (phase === PHASE.ANIMATING && bounceFrameCount >= trial.occlusion_onset_frame) {
+              phase = PHASE.OCCLUDED;
             }
+
+            if (phase === PHASE.OCCLUDED) {
+              ballsVisible = false;
+              axNorm = ayNorm = NaN;
+              if (bounceFrameCount >= trial.end_frame) {
+                // Capture the rollout's TRUE FINAL position AT end_frame
+                // (matches the generator's pv_endpoint, since both run the
+                // identical stepBounceFrame sequence) — never at occlusion
+                // onset.
+                trueEndpointX = liveEntities[0].x - 0.5;
+                trueEndpointY = liveEntities[0].y - 0.5;
+                phase = PHASE.PREDICTING;
+              }
+            } else if (bounceFrameCount >= LIVE_MAX_FRAMES) {
+              // Outer safety cap only — trial.end_frame is the authoritative
+              // window; this guards against a malformed/missing end_frame
+              // rather than ever firing in normal operation.
+              trueEndpointX = liveEntities[0].x - 0.5;
+              trueEndpointY = liveEntities[0].y - 0.5;
+              phase = PHASE.PREDICTING;
+              ballsVisible = false;
+              axNorm = ayNorm = NaN;
+            }
+          } else {
+            // PREDICTING — ball hidden, awaiting the free-2D click.
+            ballsVisible = false;
+            axNorm = ayNorm = NaN;
           }
-        } else if (phase === PHASE.ANIMATING) {
-          if (liveFrameCount < LIVE_MAX_FRAMES) {
-            Engine.step(liveEntities, 0, livePassthroughPairs);
-            liveFrameCount++;
+        } else {
+          // ── Live mode: positions computed by JS engine each frame ────────────
+          // Coordinate transform: Engine runs in [0,1] space → display [-0.5, 0.5]
+          if (phase === PHASE.WAITING) {
+            // Show initial positions without stepping (entities not yet moved)
             axNorm = liveEntities[0].x - 0.5;
             ayNorm = liveEntities[0].y - 0.5;
             bxNorm = liveEntities[1].x - 0.5;
             byNorm = liveEntities[1].y - 0.5;
-            // Compute distractor positions (entities 2..N-2, boundary is last)
+            // Show distractors at initial positions while waiting
             if (liveEntities.length > 3) {
               for (let d = 2; d < liveEntities.length - 1; d++) {
                 distractorPositions.push({
@@ -891,27 +990,46 @@ class PhysicsTrialPlugin {
                 });
               }
             }
-            // Transition to PREDICTING if catch collision occurred
-            if (liveEntities[0].collision_flag === 'catch' ||
-                liveEntities[1].collision_flag === 'catch' ||
-                liveFrameCount >= LIVE_MAX_FRAMES) {
-              // Capture Ball B's last known position before balls are hidden
-              trueEndpointX = liveEntities[1].x - 0.5;
-              trueEndpointY = liveEntities[1].y - 0.5;
+          } else if (phase === PHASE.ANIMATING) {
+            if (liveFrameCount < LIVE_MAX_FRAMES) {
+              Engine.step(liveEntities, 0, livePassthroughPairs);
+              liveFrameCount++;
+              axNorm = liveEntities[0].x - 0.5;
+              ayNorm = liveEntities[0].y - 0.5;
+              bxNorm = liveEntities[1].x - 0.5;
+              byNorm = liveEntities[1].y - 0.5;
+              // Compute distractor positions (entities 2..N-2, boundary is last)
+              if (liveEntities.length > 3) {
+                for (let d = 2; d < liveEntities.length - 1; d++) {
+                  distractorPositions.push({
+                    x: liveEntities[d].x - 0.5,
+                    y: liveEntities[d].y - 0.5,
+                    diameter: liveEntities[d].diameter,
+                  });
+                }
+              }
+              // Transition to PREDICTING if catch collision occurred
+              if (liveEntities[0].collision_flag === 'catch' ||
+                  liveEntities[1].collision_flag === 'catch' ||
+                  liveFrameCount >= LIVE_MAX_FRAMES) {
+                // Capture Ball B's last known position before balls are hidden
+                trueEndpointX = liveEntities[1].x - 0.5;
+                trueEndpointY = liveEntities[1].y - 0.5;
+                phase = PHASE.PREDICTING;
+                ballsVisible = false;
+                axNorm = ayNorm = bxNorm = byNorm = NaN;
+                distractorPositions = []; // clear — distractors occlude with balls
+              }
+            } else {
               phase = PHASE.PREDICTING;
               ballsVisible = false;
               axNorm = ayNorm = bxNorm = byNorm = NaN;
-              distractorPositions = []; // clear — distractors occlude with balls
             }
           } else {
-            phase = PHASE.PREDICTING;
+            // PREDICTING — balls hidden
             ballsVisible = false;
             axNorm = ayNorm = bxNorm = byNorm = NaN;
           }
-        } else {
-          // PREDICTING — balls hidden
-          ballsVisible = false;
-          axNorm = ayNorm = bxNorm = byNorm = NaN;
         }
       } else {
         // ── Precomputed mode: read positions from path_data arrays ────────────
@@ -978,7 +1096,12 @@ class PhysicsTrialPlugin {
         if (!launch && leftClickedThisFrame) {
           const aValid = axNorm !== null && !isNaN(axNorm) && ayNorm !== null && !isNaN(ayNorm);
           // Disc trials carry no cue_size_a — hit-test the live launcher entity.
-          const launcherRadius = trial.arena_mode === 'disc' ? liveEntities[0].radius : radiusA;
+          // Bouncing (delegate != null) likewise carries no cue_size_a — its
+          // ball's own diameter/radius (liveEntities[0].radius) is the
+          // correct launcher hit-test size, mirroring disc mode.
+          const launcherRadius = (trial.arena_mode === 'disc' || delegate != null)
+            ? liveEntities[0].radius
+            : radiusA;
           launch = aValid && hitTestCircle(mNormX, mNormY, axNorm, ayNorm, launcherRadius);
         }
         if (launch) {
@@ -1014,17 +1137,32 @@ class PhysicsTrialPlugin {
           }
         }
       } else {
-        // ANIMATING or PREDICTING: left click inside catch zone ends the trial.
-        // The catch zone is active as soon as the animation starts (Ball A clicked),
-        // so participants can respond at any time during or after the animation.
-        if ((phase === PHASE.ANIMATING || phase === PHASE.PREDICTING) && leftClickedThisFrame) {
-          if (hitTestRect(mNormX, mNormY, CZ.x, CZ.y, CZ.w, CZ.h)) {
-            predictionNormX = mNormX;
-            predictionNormY = mNormY;
-            // Consume the click before ending so we don't double-fire
-            leftClickedThisFrame = false;
-            endTrial();
-            return; // stop the loop
+        if (delegate != null) {
+          // Bouncing (Phase 9): free-2D-click anywhere inside the arena ends
+          // the trial — catch_x/catch_y are the click's own norm coords, no
+          // CATCH_ZONE hit-test.
+          if ((phase === PHASE.ANIMATING || phase === PHASE.PREDICTING) && leftClickedThisFrame) {
+            if (delegate.isClickInArena(mNormX, mNormY)) {
+              predictionNormX = mNormX;
+              predictionNormY = mNormY;
+              leftClickedThisFrame = false;
+              endTrial();
+              return; // stop the loop
+            }
+          }
+        } else {
+          // ANIMATING or PREDICTING: left click inside catch zone ends the trial.
+          // The catch zone is active as soon as the animation starts (Ball A clicked),
+          // so participants can respond at any time during or after the animation.
+          if ((phase === PHASE.ANIMATING || phase === PHASE.PREDICTING) && leftClickedThisFrame) {
+            if (hitTestRect(mNormX, mNormY, CZ.x, CZ.y, CZ.w, CZ.h)) {
+              predictionNormX = mNormX;
+              predictionNormY = mNormY;
+              // Consume the click before ending so we don't double-fire
+              leftClickedThisFrame = false;
+              endTrial();
+              return; // stop the loop
+            }
           }
         }
       }
