@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Disc staircase — discrete reference-discrimination demo</title>
+<title>Disc arena playground — physics parameters + discrimination staircase</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -14,7 +14,7 @@
   }
   #stage { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   canvas { background: #000; border-radius: 8px; }
-  #prompt { min-height: 26px; font-size: 16px; font-weight: 600; text-align: center; }
+  #prompt { min-height: 26px; font-size: 16px; font-weight: 600; text-align: center; max-width: 560px; }
   #buttons { display: flex; gap: 12px; }
   button {
     background: #2a2a2a; color: #eee; border: 1px solid #444; border-radius: 6px;
@@ -22,7 +22,7 @@
   }
   button:hover:not(:disabled) { background: #3a3a3a; }
   button:disabled { opacity: 0.35; cursor: default; }
-  #panel { width: 340px; max-width: 100%; }
+  #panel, #panel2 { width: 340px; max-width: 100%; }
   .card { background: #1b1b1b; border: 1px solid #333; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
   .card h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #9ab; }
   label.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; }
@@ -34,7 +34,6 @@
   .bar { position: relative; height: 26px; background: #222; border-radius: 5px; margin: 10px 0 4px; overflow: hidden; }
   .bar .pa, .bar .pv, .bar .pse { position: absolute; top: 0; bottom: 0; width: 2px; }
   .bar .pa { background: #00cc66; } .bar .pv { background: #4488ff; } .bar .pse { background: #ffcc00; width: 3px; }
-  .bar .tick-label { position:absolute; top: 100%; font-size: 11px; transform: translateX(-50%); white-space: nowrap; }
   #log { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: #9a9; max-height: 140px; overflow: auto; white-space: pre; }
   .legend { font-size: 12px; color: #999; }
   .legend b.pa { color:#00cc66;} .legend b.pv{color:#4488ff;} .legend b.pse{color:#ffcc00;}
@@ -52,29 +51,33 @@
     <button id="btn-new">New trial (Space)</button>
     <button id="btn-cw" disabled>CW (→) ►</button>
   </div>
-  <div class="legend">Judge which side of the <b style="color:#ffcc00">amber marker</b> the ball would exit — <b>not</b> where it actually went.</div>
+  <div class="legend" id="stage-legend">Judge which side of the <b style="color:#ffcc00">amber marker</b> the ball would exit — <b>not</b> where it actually went.</div>
 </div>
 
 <div id="panel">
   <div class="card">
-    <h2>Live staircase (φ → PSE)</h2>
-    <div class="stat"><span>Trial</span><b id="s-trial">0</b></div>
-    <div class="stat"><span>Reversals</span><b id="s-rev">0</b></div>
-    <div class="stat"><span>Current step</span><b id="s-step">—</b></div>
-    <div class="stat"><span>Marker offset (from PA)</span><b id="s-phi">—</b></div>
-    <div class="stat"><span>PSE estimate</span><b id="s-pse">—</b></div>
-    <div class="stat"><span>Susceptibility (0=PA…1=PV)</span><b id="s-susc">—</b></div>
-    <div class="bar" id="bar">
-      <div class="pa" id="bar-pa"></div><div class="pv" id="bar-pv"></div><div class="pse" id="bar-pse" style="display:none"></div>
-    </div>
-    <div class="legend"><b class="pa">PA</b> Newtonian &nbsp; <b class="pv">PV</b> displayed &nbsp; <b class="pse">PSE</b> your 50% point</div>
+    <h2>Collision physics (production math, inlined)</h2>
+    <label class="row">Egress (struck ball, false exit)<input id="i-egress" type="range" min="-30" max="30" step="0.5" value="15"><span class="val" id="v-egress">+15°</span></label>
+    <label class="row">Impact offset α<input id="i-alpha" type="range" min="-12" max="12" step="0.5" value="5"><span class="val" id="v-alpha">+5.0°</span></label>
+    <label class="row">Random α per trial (calibrated Gaussian, collisions only)<input id="i-randalpha" type="checkbox"></label>
+    <label class="row">Overlap (launcher contact criterion)<input id="i-overlap" type="range" min="0.5" max="1.5" step="0.05" value="1"><span class="val" id="v-overlap">1.00</span></label>
+    <label class="row">Mass ratio k (center size ∝ √k)<input id="i-k" type="range" min="0.4" max="3.4" step="0.05" value="1"><span class="val" id="v-k">1.00</span></label>
+    <label class="row">Launcher mass × (decoupled from size)<input id="i-massx" type="range" min="0.25" max="4" step="0.05" value="1"><span class="val" id="v-massx">1.00</span></label>
+    <label class="row">Speed factor<input id="i-speedf" type="range" min="0.5" max="2" step="0.05" value="1"><span class="val" id="v-speedf">1.00</span></label>
+    <label class="row">Temporal freeze (frames at contact)<input id="i-temporal" type="range" min="0" max="30" step="1" value="0"><span class="val" id="v-temporal">0</span></label>
+    <label class="row">N post-collision visible frames<input id="i-nvis" type="range" min="0" max="60" value="10"><span class="val" id="v-nvis">10</span></label>
+    <div class="note">α = 0 is a rect-style head-on hit (grazing limit ≈ <span id="v-acrit">8.6</span>° at current k/overlap). Old rect levels: egress {0, ±4.5, ±7.5, ±15}, overlap {0.75, 0.9, 1.0, 1.1, 1.25}. Overlap &lt; 1 → interpenetration at contact; &gt; 1 → collide with a visible gap. N is the "collision-frames" lever: occlusion starts N frames after launch.</div>
   </div>
 
   <div class="card">
-    <h2>Stimulus / condition</h2>
-    <label class="row">Egress (PV−PA separation)<input id="i-egress" type="range" min="0" max="60" value="30"><span class="val" id="v-egress">30°</span></label>
-    <label class="row">N post-collision visible frames<input id="i-nvis" type="range" min="0" max="60" value="10"><span class="val" id="v-nvis">10</span></label>
-    <div class="note">N is the "collision-frames" lever: occlusion starts N frames after contact. N=0 → pure prediction; large N → they nearly see the exit.</div>
+    <h2>Last trial (physics readout)</h2>
+    <div class="stat"><span>Spawn / α</span><b id="r-spawn">—</b></div>
+    <div class="stat"><span>Collision frame</span><b id="r-coll">—</b></div>
+    <div class="stat"><span>Contact distance (× touch dist)</span><b id="r-contact">—</b></div>
+    <div class="stat"><span>Struck-ball exit frame</span><b id="r-exit">—</b></div>
+    <div class="stat"><span>PA exit (egress-0 shadow run)</span><b id="r-pa">—</b></div>
+    <div class="stat"><span>PV exit (displayed)</span><b id="r-pv">—</b></div>
+    <div class="stat"><span>PV − PA</span><b id="r-dev">—</b></div>
   </div>
 
   <div class="card">
@@ -82,16 +85,7 @@
     <label class="row">Marker length (into disc)<input id="i-arc" type="range" min="10" max="90" value="40"><span class="val" id="v-arc">40px</span></label>
     <label class="row">Full diameter line (bad)<input id="i-line" type="checkbox"></label>
     <div class="note">A short line juts inward from the rim at the marker angle. Full line lets people eye-track which side the ball passed; the short radial tick forces a genuine prediction. Toggle to compare.</div>
-    <label class="row">Show ground truth (PA/PV)<input id="i-truth" type="checkbox"></label>
-  </div>
-
-  <div class="card">
-    <h2>Staircase settings</h2>
-    <label class="row">Start offset (from PA)<input id="i-start" type="range" min="-30" max="90" value="15"><span class="val" id="v-start">15°</span></label>
-    <label class="row">Initial step<input id="i-sstep" type="range" min="1" max="30" value="10"><span class="val" id="v-sstep">10°</span></label>
-    <div class="note">1-up / 1-down converges on your 50% point (PSE). Most responses fall <b>between PA and PV</b>, so start it at the midpoint. Step halves after each reversal (floor 1°).
-      <button id="btn-center" style="padding:4px 10px;font-size:13px;">Center (PA↔PV midpoint)</button>
-      <button id="btn-reset" style="padding:4px 10px;font-size:13px;">Reset staircase</button></div>
+    <label class="row">Show ground truth (PA/PV + PA path)<input id="i-truth" type="checkbox"></label>
   </div>
 
   <div class="card">
@@ -100,91 +94,384 @@
   </div>
 </div>
 
+<div id="panel2">
+  <div class="card">
+    <h2>Response mode</h2>
+    <label class="row">Discrete 2AFC (marker + staircase)<input type="radio" name="mode" id="mode-disc" checked></label>
+    <label class="row">Continuous prediction (rim click)<input type="radio" name="mode" id="mode-cont"></label>
+    <div class="note">Continuous = the main-block response: at the go-cue, click the rim where the struck ball will exit; per-trial PA bias = (click − PV)/(PA − PV). Discrete = the staircase discrimination block (CW/CCW of the marker).</div>
+  </div>
+
+  <div class="card" id="card-cont" style="display:none">
+    <h2>Continuous predictions (rim click)</h2>
+    <div class="stat"><span>Trials</span><b id="c-n">0</b></div>
+    <div class="stat"><span>Last click (error vs PV)</span><b id="c-err">—</b></div>
+    <div class="stat"><span>Mean offset (from PV, →PA)</span><b id="c-off">—</b></div>
+    <div class="stat"><span>Mean PA bias (0=PV … +1=PA)</span><b id="c-bias">—</b></div>
+    <div class="bar">
+      <div class="pa" id="cbar-pa"></div><div class="pv" id="cbar-pv"></div><div class="pse" id="cbar-mean" style="display:none"></div>
+    </div>
+    <div class="legend"><b class="pv">PV</b> displayed exit (0) &nbsp; <b class="pa">PA</b> physics exit &nbsp; <b class="pse">mean click</b></div>
+    <div class="note">Each click is scored as its rim-angle offset from the DISPLAYED exit (PV), measured toward the physics exit (PA). The mean converges on your PA bias — same axis and metric as the staircase's PSE, estimated by averaging instead of bracketing.
+      <button id="btn-creset" style="padding:4px 10px;font-size:13px;">Reset continuous stats</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Live staircase (φ → PSE)</h2>
+    <div class="stat"><span>Trial</span><b id="s-trial">0</b></div>
+    <div class="stat"><span>Reversals</span><b id="s-rev">0</b></div>
+    <div class="stat"><span>Current step</span><b id="s-step">—</b></div>
+    <div class="stat"><span>Marker offset (from PV, →PA)</span><b id="s-phi">—</b></div>
+    <div class="stat"><span>PSE estimate</span><b id="s-pse">—</b></div>
+    <div class="stat"><span>PA bias (0=PV stimulus … +1=PA)</span><b id="s-susc">—</b></div>
+    <div class="bar" id="bar">
+      <div class="pa" id="bar-pa"></div><div class="pv" id="bar-pv"></div><div class="pse" id="bar-pse" style="display:none"></div>
+    </div>
+    <div class="legend"><b class="pv">PV</b> stimulus (0, ground truth) &nbsp; <b class="pa">PA</b> intuitive reference &nbsp; <b class="pse">PSE</b> 50% point</div>
+    <div class="note">The staircase measures offsets along the PV→PA axis, so it works for either sign of egress. Changing egress mid-run changes the axis — Reset after changing it.</div>
+  </div>
+
+  <div class="card">
+    <h2>Staircase settings</h2>
+    <label class="row">Start offset (from PV, →PA)<input id="i-start" type="range" min="-30" max="90" value="15"><span class="val" id="v-start">15°</span></label>
+    <label class="row">Initial step<input id="i-sstep" type="range" min="1" max="30" value="10"><span class="val" id="v-sstep">10°</span></label>
+    <div class="note">1-up / 1-down converges on your 50% point (PSE). Most responses fall <b>between PA and PV</b>, so start it at the midpoint. Step halves after each reversal (floor 1°).
+      <button id="btn-center" style="padding:4px 10px;font-size:13px;">Center (PA↔PV midpoint)</button>
+      <button id="btn-reset" style="padding:4px 10px;font-size:13px;">Reset staircase</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Simulated observer (proves the calc)</h2>
+    <label class="row">True PA bias (0=PV … +1=PA)<input id="i-simsusc" type="range" min="0" max="100" value="50"><span class="val" id="v-simsusc">0.50</span></label>
+    <label class="row">Sensory noise<input id="i-simnoise" type="range" min="0" max="20" value="5"><span class="val" id="v-simnoise">5°</span></label>
+    <button id="btn-sim" style="padding:6px 14px;">Run 60 simulated trials</button>
+    <canvas id="trace" width="312" height="120" style="width:100%;margin-top:10px;background:#111;border-radius:5px;"></canvas>
+    <div class="legend"><b style="color:#4488ff">PV</b> stimulus (0) &nbsp; <b style="color:#00cc66">PA</b> intuitive &nbsp; <b style="color:#ffcc00">true (dashed)</b> &nbsp; grey = marker offset per trial</div>
+    <div class="note">A virtual participant whose percept sits at PV + pull×|egress| toward PA (+ noise) answers each trial. Watch the grey trace settle onto the amber line, and the readout above recover the value you set — the machinery working, independent of your own guessing. Follows the response mode: discrete → 2AFC staircase (PSE); continuous → rim clicks (running mean).</div>
+    <button id="btn-sweep" style="padding:6px 14px;margin-top:6px;">Run recovery sweep (true 0→1)</button>
+    <canvas id="recovery" width="312" height="150" style="width:100%;margin-top:8px;background:#111;border-radius:5px;"></canvas>
+    <div class="legend">Recovered pull (amber dots) vs the true value (blue identity line), swept 0→1 at 60 trials each. On-diagonal = the staircase recovers ground truth across the whole range.</div>
+  </div>
+</div>
+
 <script>
 "use strict";
 // ─────────────────────────────────────────────────────────────────────────
-// Standalone demo of the DISCRETE reference-discrimination response for the
-// disc arena. No build, no imports — geometry/colors mirror jspsych/src.
+// Disc-arena PLAYGROUND + discrimination staircase, standalone (no build,
+// no imports — double-click to open). The trial animation is the REAL
+// physics: the collision exchange below is resolveDiscCollision from
+// jspsych/src/utils/disc-physics.js (solver.resolve_circle math, including
+// the epsilon equal-mass branch and the egress rotation), stepped in the
+// same order as stepDiscFrame (move → temporal countdown → detect/resolve
+// once). Every trial runs twice from identical initial conditions:
+//   PV (displayed): centerBall.egress as configured — what a participant sees
+//   PA (reference): egress forced to 0 — un-manipulated physics
+// PV−PA exit separation equals the egress angle exactly (struck ball
+// launches from the arena centre, so rotating its velocity delta rotates
+// its straight-line rim exit 1:1).
+// Two response modes share the PV→PA offset axis: DISCRETE (marker 2AFC,
+// 1-up/1-down staircase → PSE) and CONTINUOUS (main-block rim click; the
+// running mean of per-click offsets recovers the same PA-bias metric).
 // Angles use math convention (CCW+, 0 = +x). Canvas y is flipped on draw.
 // ─────────────────────────────────────────────────────────────────────────
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const W = cv.width, H = cv.height, CX = W / 2, CY = H / 2;
 const R = 220;                 // arena radius (px)
-const R_MOVE = 17, R_CENTER = 17;
 const COL = { bg:'#000', rimWait:'#cc0000', rimGo:'#00cc00',
               center:'#ffffff', moving:'#4488ff', marker:'#ffcc00',
               pa:'#00cc66', pv:'#4488ff' };
 const TAU = Math.PI * 2;
 
+// Engine-unit constants (CONFIG.DISC parity): arena 0.4, balls 0.06, speed
+// 0.01/frame. SCALE maps engine units → px (220 px / 0.4 units = 550).
+const ENG = { R: 0.4, C: 0.5, D: 0.06, SPEED: 0.01 };
+const SCALE = R / ENG.R;
+const MAX_SIM_FRAMES = 900;
+const GO_LAG_FRAMES = 12;      // rim flips green shortly after the true exit
+
 // angle helpers
 const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;
 const toPx = (a, r) => ({ x: CX + r * Math.cos(a), y: CY - r * Math.sin(a) });
+const engToPx = (ex, ey) => ({ x: CX + (ex - ENG.C) * SCALE, y: CY - (ey - ENG.C) * SCALE });
 
 // ── controls ────────────────────────────────────────────────────────────
 const els = {};
-['egress','nvis','arc','line','truth','start','sstep'].forEach(k => els[k] = document.getElementById('i-'+k));
-const V = { egress:'v-egress', nvis:'v-nvis', arc:'v-arc', start:'v-start', sstep:'v-sstep' };
+['egress','alpha','randalpha','overlap','k','massx','speedf','temporal','nvis',
+ 'arc','line','truth','start','sstep','simsusc','simnoise'].forEach(k => els[k] = document.getElementById('i-'+k));
+const sgn = v => (v >= 0 ? '+' : '');
 function syncLabels() {
-  document.getElementById('v-egress').textContent = els.egress.value + '°';
+  document.getElementById('v-egress').textContent = sgn(+els.egress.value) + (+els.egress.value).toFixed(1) + '°';
+  document.getElementById('v-alpha').textContent  = sgn(+els.alpha.value) + (+els.alpha.value).toFixed(1) + '°';
+  document.getElementById('v-overlap').textContent = (+els.overlap.value).toFixed(2);
+  document.getElementById('v-k').textContent      = (+els.k.value).toFixed(2);
+  document.getElementById('v-massx').textContent  = (+els.massx.value).toFixed(2);
+  document.getElementById('v-speedf').textContent = (+els.speedf.value).toFixed(2);
+  document.getElementById('v-temporal').textContent = els.temporal.value;
   document.getElementById('v-nvis').textContent   = els.nvis.value;
   document.getElementById('v-arc').textContent    = els.arc.value + 'px';
   document.getElementById('v-start').textContent  = (+els.start.value >= 0 ? '+' : '') + els.start.value + '°';
   document.getElementById('v-sstep').textContent  = els.sstep.value + '°';
+  document.getElementById('v-simsusc').textContent = ((+els.simsusc.value) / 100).toFixed(2);
+  document.getElementById('v-simnoise').textContent = els.simnoise.value + '°';
+  els.alpha.disabled = els.randalpha.checked;
+  document.getElementById('v-acrit').textContent = deg(criticalAlpha()).toFixed(1);
 }
 Object.values(els).forEach(e => e.addEventListener('input', syncLabels));
+
+// current physics params off the sliders
+function readParams() {
+  return {
+    egress: +els.egress.value, alpha: rad(+els.alpha.value),
+    randAlpha: els.randalpha.checked, overlap: +els.overlap.value,
+    k: +els.k.value, massX: +els.massx.value, speedF: +els.speedf.value,
+    temporal: +els.temporal.value, nvis: +els.nvis.value,
+  };
+}
+function radii(p) { return { rM: ENG.D / 2, rC: (ENG.D * Math.sqrt(p.k)) / 2 }; }
+// grazing limit: |sin α|·R ≤ contact threshold (rM·overlap + rC — the
+// launcher carries the overlap, disc parity with CollisionDetector).
+function criticalAlpha() {
+  const p = readParams(), { rM, rC } = radii(p);
+  return Math.asin(Math.min(1, (rM * p.overlap + rC) / ENG.R));
+}
 syncLabels();
+
+// ── inlined production physics ──────────────────────────────────────────
+// Verbatim math of resolveDiscCollision (disc-physics.js): momentum-
+// conserving elastic exchange; equal-mass branch keeps solver's epsilon;
+// nonzero centre-ball egress rotates ITS velocity delta (physics-violating
+// displayed launch) while the launcher stays honest.
+function resolveCollision(m, c, egressDeg) {
+  const p12 = [c.x - m.x, c.y - m.y];
+  const v12 = [m.vx - c.vx, m.vy - c.vy];
+  const dot = v12[0] * p12[0] + v12[1] * p12[1];
+  const magSq = p12[0] * p12[0] + p12[1] * p12[1];
+  let dM, dC;
+  if (m.mass === c.mass) {
+    const s = dot / (magSq + 0.000001);
+    dM = [s * p12[0], s * p12[1]];
+    dC = [s * p12[0], s * p12[1]];
+  } else {
+    const sA = (2 * c.mass / (m.mass + c.mass)) * (dot / magSq);
+    dM = [sA * p12[0], sA * p12[1]];
+    const sB = (2 * m.mass / (m.mass + c.mass)) * (dot / magSq);
+    dC = [sB * p12[0], sB * p12[1]];
+  }
+  m.vx -= dM[0]; m.vy -= dM[1];                    // launcher: egress always 0
+  if (egressDeg !== 0) {
+    const a = rad(egressDeg), ca = Math.cos(a), sa = Math.sin(a);
+    c.vx += dC[0] * ca - dC[1] * sa;
+    c.vy += dC[0] * sa + dC[1] * ca;
+  } else {
+    c.vx += dC[0]; c.vy += dC[1];
+  }
+}
+
+// One full trial in engine units — same step order as stepDiscFrame:
+// move → temporal countdown (restore + resolve once) → detect (contact when
+// dist ≤ rM·overlap + rC) → freeze or resolve. Returns per-frame positions
+// plus collision/exit metadata. egressDeg 0 = the PA shadow run.
+function simulate(spawn, alpha, p, egressDeg) {
+  const { rM, rC } = radii(p);
+  const speed = ENG.SPEED * p.speedF;
+  const aim = spawn + Math.PI + alpha;
+  const m = { x: ENG.C + ENG.R * Math.cos(spawn), y: ENG.C + ENG.R * Math.sin(spawn),
+              vx: speed * Math.cos(aim), vy: speed * Math.sin(aim),
+              mass: (2 * rM) ** 2 * p.massX };
+  const c = { x: ENG.C, y: ENG.C, vx: 0, vy: 0, mass: (2 * rC) ** 2 };
+  const frames = [{ mx: m.x, my: m.y, cx: c.x, cy: c.y }];
+  let collided = false, pending = null;
+  let collisionFrame = null, exitFrame = null, exitAng = null, contactD = null;
+  let launcherIn = false, launcherExitFrame = null;
+
+  for (let f = 1; f <= MAX_SIM_FRAMES; f++) {
+    m.x += m.vx; m.y += m.vy; c.x += c.vx; c.y += c.vy;
+
+    if (pending) {
+      if (--pending.left <= 0) {
+        m.vx = pending.mvx; m.vy = pending.mvy; c.vx = pending.cvx; c.vy = pending.cvy;
+        resolveCollision(m, c, egressDeg);
+        pending = null; collided = true; collisionFrame = f;
+      }
+    } else if (!collided) {
+      const dx = m.x - c.x, dy = m.y - c.y;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d <= rM * p.overlap + rC) {
+        contactD = d;
+        if (p.temporal > 0) {
+          pending = { left: p.temporal, mvx: m.vx, mvy: m.vy, cvx: c.vx, cvy: c.vy };
+          m.vx = m.vy = c.vx = c.vy = 0;
+        } else {
+          resolveCollision(m, c, egressDeg);
+          collided = true; collisionFrame = f;
+        }
+      }
+    }
+
+    frames.push({ mx: m.x, my: m.y, cx: c.x, cy: c.y });
+
+    // struck-ball rim exit (checkDiscExit: dist >= R − r; Michotte endpoint)
+    const cdx = c.x - ENG.C, cdy = c.y - ENG.C;
+    if (collided && exitFrame === null && Math.sqrt(cdx * cdx + cdy * cdy) >= ENG.R - rC) {
+      exitFrame = f; exitAng = Math.atan2(cdy, cdx);
+    }
+    if (exitFrame !== null && f >= exitFrame + GO_LAG_FRAMES + 4) break;
+
+    // miss: launcher entered, then left the arena without a collision
+    const mdx = m.x - ENG.C, mdy = m.y - ENG.C;
+    const mDist = Math.sqrt(mdx * mdx + mdy * mdy);
+    if (!launcherIn && mDist < ENG.R - 2 * rM) launcherIn = true;
+    if (!collided && launcherIn && launcherExitFrame === null && mDist >= ENG.R - rM) launcherExitFrame = f;
+    if (launcherExitFrame !== null && f >= launcherExitFrame + 6) break;
+  }
+  return { frames, collision_frame: collisionFrame, exit_frame: exitFrame,
+           exit_angle: exitAng, contact_d: contactD, collided,
+           touch_d: rM + rC };
+}
+
+// Gaussian sampler for random-α mode: σ calibrated so ~50% of raw aims hit
+// (P(|z| ≤ 0.6745) = 0.5, production calibrateSigma semantics), then
+// resample until the struck ball actually exits — collision_only parity.
+function gauss() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v);
+}
+function drawTrialSims(p) {
+  const spawn = Math.floor(Math.random() * 12) * (TAU / 12) + rad((Math.random() * 2 - 1) * 5);
+  let alpha = p.alpha;
+  if (p.randAlpha) {
+    const sigma = criticalAlpha() / 0.6745;
+    for (let tries = 0; tries < 60; tries++) {
+      alpha = gauss() * sigma;
+      const pv = simulate(spawn, alpha, p, p.egress);
+      if (pv.exit_frame !== null) return { spawn, alpha, pv };
+    }
+  }
+  return { spawn, alpha, pv: simulate(spawn, alpha, p, p.egress) };
+}
 
 // ── staircase state ───────────────────────────────────────────────────────
 let sc = null;
-function resetStaircase() {
+// phiOffDeg = marker offset FROM PV (the visible stimulus / ground truth, = 0),
+// measured TOWARD PA (the intuitive-physics reference, at |egress|). The
+// PV→PA direction flips with the sign of egress; egrSign() maps screen
+// CW/CCW responses into this offset space.
+function initScState() {
   sc = {
-    trial: 0, phiOffDeg: +els.start.value,   // marker offset from PA, degrees (CCW+)
+    trial: 0, phiOffDeg: +els.start.value,
     stepDeg: +els.sstep.value, lastDir: 0, reversals: [], history: []
   };
+}
+function resetStaircase() {
+  initScState();
   renderStats(); document.getElementById('log').textContent = '';
   document.getElementById('bar-pse').style.display = 'none';
 }
 document.getElementById('btn-reset').addEventListener('click', resetStaircase);
 document.getElementById('btn-center').addEventListener('click', () => {
-  els.start.value = Math.round((+els.egress.value) / 2);   // midpoint of PA(0) and PV(egress)
+  els.start.value = Math.round(Math.abs(+els.egress.value) / 2);  // midpoint of PV(0) and PA(|egress|)
   syncLabels(); resetStaircase();
 });
+const egrSign = () => (+els.egress.value >= 0 ? 1 : -1);
+
+// ── response mode (discrete staircase vs continuous rim click) ────────────
+const mode = () => (document.getElementById('mode-cont').checked ? 'cont' : 'disc');
+function updateModeUI() {
+  const cont = mode() === 'cont';
+  document.getElementById('btn-cw').style.display = cont ? 'none' : '';
+  document.getElementById('btn-ccw').style.display = cont ? 'none' : '';
+  document.getElementById('card-cont').style.display = cont ? '' : 'none';
+  document.getElementById('stage-legend').innerHTML = cont
+    ? 'At the go-cue, <b style="color:#00cc00">click the rim</b> where the struck ball will exit. Feedback shows your click vs the true (displayed) exit.'
+    : 'Judge which side of the <b style="color:#ffcc00">amber marker</b> the ball would exit — <b>not</b> where it actually went.';
+  if (!trial || trial.phase !== PHASE.RUN) setPrompt('Press <kbd>Space</kbd> or click <b>New trial</b> to begin.');
+  enableResp(false);
+}
+['mode-disc', 'mode-cont'].forEach(id =>
+  document.getElementById(id).addEventListener('change', updateModeUI));
+
+// ── continuous-prediction state ────────────────────────────────────────────
+// Per-click offsets from PV toward PA (same axis the staircase brackets);
+// the running mean recovers the PA bias by averaging instead of a PSE.
+let contT = [];
+function resetCont() {
+  contT = [];
+  document.getElementById('c-err').textContent = '—';
+  renderContStats();
+}
+function renderContStats() {
+  document.getElementById('c-n').textContent = contT.length;
+  const egr = Math.abs(+els.egress.value);
+  const lo = Math.min(0, egr) - 15, hi = Math.max(0, egr) + 15, span = hi - lo || 1;
+  const place = (val, id) => { document.getElementById(id).style.left = (100 * (val - lo) / span) + '%'; };
+  place(0, 'cbar-pv'); place(egr, 'cbar-pa');
+  const meanEl = document.getElementById('cbar-mean');
+  if (contT.length) {
+    const meanOff = contT.reduce((a, t) => a + t.off, 0) / contT.length;
+    document.getElementById('c-off').textContent = sgn(meanOff) + meanOff.toFixed(1) + '°';
+    const biases = contT.filter(t => t.bias != null);
+    document.getElementById('c-bias').textContent = biases.length
+      ? (biases.reduce((a, t) => a + t.bias, 0) / biases.length).toFixed(2)
+      : '— (egress 0)';
+    meanEl.style.display = 'block'; place(meanOff, 'cbar-mean');
+  } else {
+    document.getElementById('c-off').textContent = '—';
+    document.getElementById('c-bias').textContent = '—';
+    meanEl.style.display = 'none';
+  }
+}
 
 // ── trial state machine ────────────────────────────────────────────────────
-const PHASE = { IDLE:0, APPROACH:1, POSTVIS:2, OCCLUDED:3, GO:4 };
+const PHASE = { IDLE:0, RUN:1, GO:2, DONE:3 };
 let trial = null, raf = null;
 
 function newTrial() {
-  if (trial && trial.phase !== PHASE.IDLE && trial.phase !== PHASE.GO) return;
-  const spawnIdx = Math.floor(Math.random() * 12);
-  const spawn = spawnIdx * (TAU / 12) + rad((Math.random()*2-1) * 5); // 12 positions + ±5° jitter
-  const pa = wrapPi(spawn + Math.PI);          // head-on Newtonian exit = straight across
-  const egr = rad(+els.egress.value);
-  const pv = wrapPi(pa + egr);                  // displayed exit = PA rotated by egress (CCW)
-  const phi = wrapPi(pa + rad(sc.phiOffDeg));   // reference marker angle
-  trial = {
-    phase: PHASE.APPROACH, f: 0, spawn, pa, pv, phi,
-    nvis: +els.nvis.value, struckR: 0, occludeHold: 28
+  if (trial && trial.phase === PHASE.RUN) return;
+  const p = readParams();
+  const { spawn, alpha, pv } = drawTrialSims(p);
+  // PA shadow run: same spawn/α/params, egress forced to 0 (skip when 0 — PA == PV)
+  const pa = p.egress === 0 ? pv : simulate(spawn, alpha, p, 0);
+  const t = {
+    phase: PHASE.RUN, f: 0, p, spawn, alpha, sim: pv, simPA: pa,
+    pa: pa.exit_angle, pv: pv.exit_angle, phi: null,
+    answered: false, clickAng: null,
+    visEnd: pv.collision_frame === null ? Infinity : pv.collision_frame + p.nvis,
+    goFrame: pv.exit_frame === null ? null : pv.exit_frame + GO_LAG_FRAMES,
   };
+  cv.style.cursor = 'default';
+  if (t.pv !== null) {
+    // marker offset measured from PV toward PA; PA sits at −sign(egress)·|off|
+    t.phi = wrapPi(t.pv - rad(sc.phiOffDeg) * egrSign());
+  }
+  trial = t;
+  renderTrialReadout(t);
   setPrompt('Watch…'); enableResp(false);
   cancelAnimationFrame(raf); loop();
 }
 
 function loop() {
   const t = trial;
-  if (t.phase === PHASE.APPROACH) {
-    t.f++;
-    if (t.f >= 34) { t.phase = PHASE.POSTVIS; t.f = 0; }
-  } else if (t.phase === PHASE.POSTVIS) {
-    t.f++; t.struckR = Math.min(R - R_CENTER, t.struckR + 5.5);
-    if (t.f >= t.nvis) { t.phase = PHASE.OCCLUDED; t.f = 0; }
-  } else if (t.phase === PHASE.OCCLUDED) {
-    t.f++;
-    if (t.f >= t.occludeHold) { t.phase = PHASE.GO; setPrompt('Which side of the marker will it exit?'); enableResp(true); }
+  t.f++;
+  const last = t.sim.frames.length - 1;
+  if (t.goFrame !== null && t.f >= Math.min(t.goFrame, last)) {
+    t.phase = PHASE.GO;
+    if (mode() === 'cont') {
+      setPrompt('Click the rim where it will exit.');
+      cv.style.cursor = 'crosshair';
+    } else {
+      setPrompt('Which side of the marker will it exit?'); enableResp(true);
+    }
+  } else if (t.f >= last) {
+    t.phase = PHASE.DONE;
+    setPrompt(t.sim.collided
+      ? 'Glancing hit — struck ball too slow to exit (excluded in the task). Space for a new trial.'
+      : 'Miss — no collision (α beyond the grazing limit). Excluded by collision_only. Space for a new trial.');
   }
   draw();
-  if (t.phase !== PHASE.GO) raf = requestAnimationFrame(loop);
+  if (t.phase === PHASE.RUN) raf = requestAnimationFrame(loop);
 }
 
 // ── rendering ──────────────────────────────────────────────────────────────
@@ -197,30 +484,42 @@ function draw() {
   ctx.strokeStyle = (t.phase === PHASE.GO) ? COL.rimGo : COL.rimWait;
   ctx.lineWidth = 3; ctx.stroke();
 
-  const ballsVisible = (t.phase === PHASE.APPROACH || t.phase === PHASE.POSTVIS);
-  if (ballsVisible) {
-    if (t.phase === PHASE.APPROACH) {
-      // moving ball travels rim → centre
-      const p = t.f / 34;
-      const start = toPx(t.spawn, R - R_MOVE);
-      const mx = start.x + (CX - start.x) * p, my = start.y + (CY - start.y) * p;
-      dot(CX, CY, R_CENTER, COL.center);          // resting centre ball
-      dot(mx, my, R_MOVE, COL.moving);
-    } else {
-      // struck (centre) ball launches outward along PV; mover parked at centre
-      const s = toPx(t.pv, t.struckR);
-      dot(CX, CY, R_MOVE, COL.moving);
-      dot(s.x, s.y, R_CENTER, COL.center);
+  if (t.phase !== PHASE.IDLE) {
+    const { rM, rC } = radii(t.p);
+    const fi = Math.min(t.f, t.sim.frames.length - 1);
+    const fr = t.sim.frames[fi];
+    const ballsVisible = t.phase === PHASE.DONE ? !t.sim.collided : fi <= t.visEnd;
+    if (ballsVisible) {
+      const mp = engToPx(fr.mx, fr.my), cp = engToPx(fr.cx, fr.cy);
+      dot(cp.x, cp.y, rC * SCALE, COL.center);
+      dot(mp.x, mp.y, rM * SCALE, COL.moving);
+    }
+    // ground truth (optional): PA/PV rim dots + the PA shadow path
+    if (els.truth.checked && t.sim.collision_frame !== null) {
+      ctx.beginPath();
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = COL.pa; ctx.lineWidth = 1.2;
+      const paf = t.simPA.frames;
+      for (let i = t.simPA.collision_frame; i < paf.length; i++) {
+        const q = engToPx(paf[i].cx, paf[i].cy);
+        i === t.simPA.collision_frame ? ctx.moveTo(q.x, q.y) : ctx.lineTo(q.x, q.y);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      if (t.pa !== null) rimDot(t.pa, COL.pa);
+      if (t.pv !== null) rimDot(t.pv, COL.pv);
+    }
+    // response epoch — only from GO (nothing predictive is visible during motion)
+    if (t.phase === PHASE.GO) {
+      if (mode() === 'cont') {
+        if (t.answered) {                 // feedback: click tick + true displayed exit
+          drawRimBar(t.clickAng);
+          if (t.pv !== null) rimDot(t.pv, COL.pv);
+        }
+      } else if (t.phi !== null) {
+        // discrete: the reference marker the staircase places
+        els.line.checked ? drawFullLine(t.phi) : drawRimBar(t.phi);
+      }
     }
   }
-
-  // ground truth markers (optional)
-  if (els.truth.checked) {
-    rimDot(t.pa, COL.pa); rimDot(t.pv, COL.pv);
-  }
-
-  // reference marker — only from GO (so it can't be eye-tracked during motion)
-  if (t.phase === PHASE.GO) els.line.checked ? drawFullLine(t.phi) : drawRimBar(t.phi);
 }
 function dot(x, y, r, c) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = c; ctx.fill(); }
 function rimDot(a, c) { const p = toPx(a, R); dot(p.x, p.y, 5, c); }
@@ -241,49 +540,199 @@ function drawFullLine(phi) {
 }
 
 // ── response + staircase update ────────────────────────────────────────────
-function respond(side) {          // side: 'cw' or 'ccw' — where the user thinks it exits
-  if (!trial || trial.phase !== PHASE.GO) return;
-  enableResp(false);
-  // convergence: marker moves TOWARD the reported percept.
-  //  says CW  → exit is clockwise of marker → marker too high → step down
-  //  says CCW → exit is CCW of marker       → marker too low  → step up
-  const dir = (side === 'ccw') ? +1 : -1;
-  if (sc.lastDir !== 0 && dir !== sc.lastDir) {   // reversal
+// Pure staircase update (shared by manual responses and the simulated
+// observer). dirUp +1 = percept further toward PA → step the offset UP;
+// −1 = nearer PV → step DOWN.
+function stepSc(dirUp, sideLabel, { log = true } = {}) {
+  if (sc.lastDir !== 0 && dirUp !== sc.lastDir) {   // reversal
     sc.reversals.push(sc.phiOffDeg);
     sc.stepDeg = Math.max(1, sc.stepDeg / 2);
   }
-  sc.lastDir = dir;
+  sc.lastDir = dirUp;
   sc.trial++;
-  sc.history.push({ n: sc.trial, off: sc.phiOffDeg, side, step: sc.stepDeg });
-  logLine(sc.trial, sc.phiOffDeg, side);
-  sc.phiOffDeg += dir * sc.stepDeg;
+  sc.history.push({ n: sc.trial, off: sc.phiOffDeg, side: sideLabel, step: sc.stepDeg });
+  if (log) logLine(sc.trial, sc.phiOffDeg, sideLabel);
+  sc.phiOffDeg += dirUp * sc.stepDeg;
+}
+
+function respond(side) {          // side: 'cw' or 'ccw' — where the user thinks it exits
+  if (!trial || trial.phase !== PHASE.GO || mode() !== 'disc') return;
+  enableResp(false);
+  // Screen CW = decreasing math angle. Toward-PA = −sign(egress) in absolute
+  // angle, so a CW answer means "further toward PA" only when egress > 0.
+  stepSc((side === 'cw' ? 1 : -1) * egrSign(), side);
   renderStats();
   setPrompt('Press Space / New trial for the next one.');
   // auto-advance shortly so it feels like a run
   clearTimeout(window.__adv); window.__adv = setTimeout(newTrial, 450);
 }
+
+// ── continuous response: rim click → offset from PV toward PA ─────────────
+cv.addEventListener('click', (e) => {
+  if (!trial || trial.phase !== PHASE.GO || mode() !== 'cont' || trial.answered) return;
+  const rect = cv.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (W / rect.width);
+  const y = (e.clientY - rect.top) * (H / rect.height);
+  const dx = x - CX, dy = CY - y;                        // flip canvas y → math CCW+
+  // min_click_radius parity (CONFIG.DISC 0.05 height units): reject
+  // degenerate near-centre clicks where atan2 is meaningless.
+  if (Math.sqrt(dx * dx + dy * dy) < 0.05 * SCALE) return;
+  respondCont(Math.atan2(dy, dx));
+});
+function respondCont(ang) {
+  const t = trial;
+  t.answered = true; t.clickAng = ang; cv.style.cursor = 'default';
+  const s = (t.p.egress >= 0 ? 1 : -1);
+  const err = deg(wrapPi(ang - t.pv));                   // signed error vs displayed exit
+  const off = s * deg(wrapPi(t.pv - ang));               // offset from PV toward PA
+  const bias = t.p.egress !== 0 ? off / Math.abs(t.p.egress) : null;
+  contT.push({ off, bias });
+  document.getElementById('c-err').textContent = sgn(err) + err.toFixed(1) + '°';
+  renderContStats();
+  logRaw(`#${String(contT.length).padStart(2)}  click ${sgn(deg(ang))}${deg(ang).toFixed(1)}°  off ${sgn(off)}${off.toFixed(1)}°  bias ${bias == null ? '—' : bias.toFixed(2)}`);
+  setPrompt(`Error vs displayed exit: ${sgn(err)}${err.toFixed(1)}°. Space / New trial to continue.`);
+  draw();
+  clearTimeout(window.__adv); window.__adv = setTimeout(newTrial, 1000);
+}
+
+// ── simulated observer: a virtual participant with a KNOWN susceptibility ────
+// In continuous mode the observer clicks (offset = true + noise; the running
+// mean recovers the bias). In discrete mode it answers the 2AFC staircase.
+function runSimCont() {
+  const egr = Math.abs(+els.egress.value);
+  const trueSusc = (+els.simsusc.value) / 100;
+  const noise = +els.simnoise.value;
+  const nTrials = 60;
+  resetCont();
+  const trueOffset = trueSusc * egr;
+  for (let i = 0; i < nTrials; i++) {
+    const off = trueOffset + noise * gauss();
+    contT.push({ off, bias: egr !== 0 ? off / egr : null });
+  }
+  renderContStats();
+  drawTrace(trueOffset, contT.map((t, i) => ({ n: i + 1, off: t.off })));
+  const meanOff = contT.reduce((a, t) => a + t.off, 0) / contT.length;
+  document.getElementById('log').textContent =
+    `SIM (continuous)  true PA bias ${trueSusc.toFixed(2)}  (= ${trueOffset.toFixed(1)}° from PV toward PA, |egress| ${egr}°)\n` +
+    `→ recovered mean ${meanOff.toFixed(1)}° from PV   PA bias ${egr === 0 ? '—' : (meanOff / egr).toFixed(2)}\n` +
+    `${nTrials} clicks · noise ${noise}°`;
+}
+function runSim() {
+  if (mode() === 'cont') { runSimCont(); return; }
+  const egr = Math.abs(+els.egress.value);
+  const trueSusc = (+els.simsusc.value) / 100;
+  const noise = +els.simnoise.value;
+  const nTrials = 60;
+  els.start.value = Math.round(egr / 2); syncLabels();   // center start between PV and PA
+  resetStaircase();
+  const trueOffset = trueSusc * egr;                     // percept offset from PV toward PA (deg)
+  const s = egrSign();
+  for (let i = 0; i < nTrials; i++) {
+    const percept = trueOffset + noise * gauss();        // where THIS trial's percept lands
+    const dirUp = (percept >= sc.phiOffDeg) ? 1 : -1;    // further toward PA than the marker?
+    stepSc(dirUp, dirUp * s > 0 ? 'cw' : 'ccw', { log: false });
+  }
+  renderStats();
+  drawTrace(trueOffset);
+  const pse = pseEstimate();
+  document.getElementById('log').textContent =
+    `SIM  true PA bias ${trueSusc.toFixed(2)}  (= ${trueOffset.toFixed(1)}° from PV toward PA, |egress| ${egr}°)\n` +
+    `→ recovered PSE ${pse == null ? '—' : pse.toFixed(1) + '° from PV'}   ` +
+    `PA bias ${pse == null || egr === 0 ? '—' : (pse / egr).toFixed(2)}\n` +
+    `${nTrials} trials · ${sc.reversals.length} reversals · noise ${noise}°`;
+}
+function drawTrace(trueOffset, hist = sc.history) {
+  const tc = document.getElementById('trace'), g = tc.getContext('2d');
+  const w = tc.width, h = tc.height, egr = Math.abs(+els.egress.value);
+  g.fillStyle = '#111'; g.fillRect(0, 0, w, h);
+  const lo = Math.min(0, egr) - 20, hi = Math.max(0, egr) + 20, span = hi - lo || 1;
+  const Y = v => h - ((v - lo) / span) * h;              // higher offset → higher on canvas
+  const line = (v, c, dash) => {
+    g.strokeStyle = c; g.lineWidth = 1; g.setLineDash(dash || []);
+    g.beginPath(); g.moveTo(0, Y(v)); g.lineTo(w, Y(v)); g.stroke(); g.setLineDash([]);
+  };
+  line(0, COL.pv); line(egr, COL.pa); line(trueOffset, COL.marker, [4, 3]);
+  if (!hist.length) return;
+  g.strokeStyle = '#dddddd'; g.lineWidth = 1.5; g.beginPath();
+  hist.forEach((pt, i) => {
+    const x = (i / (hist.length - 1 || 1)) * w, y = Y(pt.off);
+    i ? g.lineTo(x, y) : g.moveTo(x, y);
+  });
+  g.stroke();
+}
+
+// ── recovery sweep: true pull 0→1, plot recovered vs true ──────────────────
+function runSweep() {
+  const egr = Math.abs(+els.egress.value), noise = +els.simnoise.value, nTrials = 60;
+  const startOff = Math.round(egr / 2);
+  const pts = [];
+  const cont = mode() === 'cont';
+  for (let s = 0; s <= 10; s++) {
+    const trueSusc = s / 10, trueOffset = trueSusc * egr;
+    if (cont) {
+      // continuous estimator: mean of noisy clicks
+      let sum = 0;
+      for (let i = 0; i < nTrials; i++) sum += trueOffset + noise * gauss();
+      pts.push({ t: trueSusc, r: egr === 0 ? null : (sum / nTrials) / egr });
+      continue;
+    }
+    els.start.value = startOff;
+    initScState();                                   // lightweight reset (no DOM churn per point)
+    for (let i = 0; i < nTrials; i++) {
+      const percept = trueOffset + noise * gauss();
+      stepSc((percept >= sc.phiOffDeg) ? 1 : -1, '·', { log: false });
+    }
+    const pse = pseEstimate();
+    pts.push({ t: trueSusc, r: (pse == null || egr === 0) ? null : pse / egr });
+  }
+  syncLabels();
+  drawRecovery(pts);
+  const valid = pts.filter(p => p.r != null);
+  const mae = valid.length ? valid.reduce((a, p) => a + Math.abs(p.r - p.t), 0) / valid.length : NaN;
+  document.getElementById('log').textContent =
+    `RECOVERY SWEEP (${cont ? 'continuous mean' : 'staircase PSE'})  |egress| ${egr}° · noise ${noise}° · ${nTrials} trials/point\n` +
+    pts.map(p => `true ${p.t.toFixed(2)} → recovered ${p.r == null ? '—' : p.r.toFixed(2)}`).join('\n') +
+    `\nmean abs error ${isFinite(mae) ? mae.toFixed(3) : '—'}`;
+}
+function drawRecovery(pts) {
+  const rc = document.getElementById('recovery'), g = rc.getContext('2d');
+  const w = rc.width, h = rc.height, pad = 26;
+  g.fillStyle = '#111'; g.fillRect(0, 0, w, h);
+  const X = v => pad + v * (w - 2 * pad), Y = v => h - pad - v * (h - 2 * pad);
+  g.strokeStyle = '#444'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(pad, Y(0)); g.lineTo(X(1), Y(0)); g.moveTo(pad, Y(0)); g.lineTo(pad, Y(1)); g.stroke();
+  g.strokeStyle = COL.pv; g.setLineDash([4, 3]);      // identity line
+  g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(1), Y(1)); g.stroke(); g.setLineDash([]);
+  g.fillStyle = COL.marker;
+  pts.forEach(p => {
+    if (p.r == null) return;
+    g.beginPath(); g.arc(X(p.t), Y(Math.max(0, Math.min(1, p.r))), 3, 0, TAU); g.fill();
+  });
+  g.fillStyle = '#999'; g.font = '11px sans-serif';
+  g.fillText('true PA bias →', w - 78, Y(0) + 15);
+  g.save(); g.translate(11, pad + 46); g.rotate(-Math.PI / 2); g.fillText('recovered', 0, 0); g.restore();
+}
 function pseEstimate() {
   const r = sc.reversals;
   if (r.length < 2) return null;
   const last = r.slice(-6);
-  return last.reduce((a, b) => a + b, 0) / last.length;   // mean of last ≤6 reversals (deg from PA)
+  return last.reduce((a, b) => a + b, 0) / last.length;   // mean of last ≤6 reversals (deg from PV)
 }
 
-// ── stats / bar / log ──────────────────────────────────────────────────────
+// ── stats / bar / readout / log ────────────────────────────────────────────
 function renderStats() {
   document.getElementById('s-trial').textContent = sc.trial;
   document.getElementById('s-rev').textContent = sc.reversals.length;
   document.getElementById('s-step').textContent = sc.stepDeg.toFixed(1) + '°';
   document.getElementById('s-phi').textContent = sc.phiOffDeg.toFixed(1) + '°';
-  const pse = pseEstimate(), egr = +els.egress.value;
-  const bar = document.getElementById('bar');
-  // bar axis spans a bit beyond [PA=0 .. PV=egress]
+  const pse = pseEstimate(), egr = Math.abs(+els.egress.value);
+  // bar axis = offset from PV toward PA. PV=0 (stimulus), PA=|egress|.
   const lo = Math.min(0, egr) - 15, hi = Math.max(0, egr) + 15, span = hi - lo || 1;
   const place = (val, id) => { document.getElementById(id).style.left = (100 * (val - lo) / span) + '%'; };
-  place(0, 'bar-pa'); place(egr, 'bar-pv');
+  place(0, 'bar-pv'); place(egr, 'bar-pa');
   if (pse != null) {
-    document.getElementById('s-pse').textContent = pse.toFixed(1) + '° from PA';
-    const susc = egr !== 0 ? (pse - 0) / (egr - 0) : NaN;
+    document.getElementById('s-pse').textContent = pse.toFixed(1) + '° from PV';
+    const susc = egr !== 0 ? pse / egr : NaN;
     document.getElementById('s-susc').textContent = isFinite(susc) ? susc.toFixed(2) : '— (egress 0)';
     const el = document.getElementById('bar-pse'); el.style.display = 'block'; place(pse, 'bar-pse');
   } else {
@@ -291,9 +740,23 @@ function renderStats() {
     document.getElementById('s-susc').textContent = '—';
   }
 }
+function renderTrialReadout(t) {
+  const set = (id, v) => { document.getElementById(id).textContent = v; };
+  set('r-spawn', `${deg(t.spawn).toFixed(1)}° / α ${sgn(deg(t.alpha))}${deg(t.alpha).toFixed(1)}°`);
+  set('r-coll', t.sim.collision_frame === null ? 'no collision' : `f${t.sim.collision_frame}`);
+  set('r-contact', t.sim.contact_d === null ? '—' : (t.sim.contact_d / t.sim.touch_d).toFixed(3));
+  set('r-exit', t.sim.exit_frame === null ? (t.sim.collided ? 'none (too slow)' : '—') : `f${t.sim.exit_frame}`);
+  set('r-pa', t.pa === null ? '—' : deg(t.pa).toFixed(1) + '°');
+  set('r-pv', t.pv === null ? '—' : deg(t.pv).toFixed(1) + '°');
+  set('r-dev', (t.pa === null || t.pv === null) ? '—'
+    : sgn(deg(wrapPi(t.pv - t.pa))) + deg(wrapPi(t.pv - t.pa)).toFixed(1) + '°');
+}
 function logLine(n, off, side) {
+  logRaw(`#${String(n).padStart(2)}  marker ${off>=0?'+':''}${off.toFixed(1).padStart(5)}°  → said ${side.toUpperCase()}`);
+}
+function logRaw(line) {
   const el = document.getElementById('log');
-  el.textContent += `#${String(n).padStart(2)}  marker ${off>=0?'+':''}${off.toFixed(1).padStart(5)}°  → said ${side.toUpperCase()}\n`;
+  el.textContent += line + '\n';
   el.scrollTop = el.scrollHeight;
 }
 
@@ -306,6 +769,9 @@ function enableResp(on) {
 document.getElementById('btn-cw').addEventListener('click', () => respond('cw'));
 document.getElementById('btn-ccw').addEventListener('click', () => respond('ccw'));
 document.getElementById('btn-new').addEventListener('click', newTrial);
+document.getElementById('btn-sim').addEventListener('click', runSim);
+document.getElementById('btn-sweep').addEventListener('click', runSweep);
+document.getElementById('btn-creset').addEventListener('click', resetCont);
 window.addEventListener('keydown', e => {
   if (e.code === 'ArrowRight') respond('cw');
   else if (e.code === 'ArrowLeft') respond('ccw');
@@ -313,9 +779,10 @@ window.addEventListener('keydown', e => {
 });
 
 resetStaircase();
+resetCont();
 // paint an initial empty arena
-trial = { phase: PHASE.IDLE, spawn:0, pa:0, pv:0, phi:0 }; draw();
+trial = { phase: PHASE.IDLE }; draw();
+updateModeUI();
 </script>
 </body>
 </html>
-</content>

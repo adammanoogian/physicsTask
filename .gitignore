@@ -32,3 +32,6 @@ demo_output/
 
 # Claude Code
 .claude/
+
+# Node
+node_modules/

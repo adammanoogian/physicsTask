@@ -1,0 +1,13 @@
+Disc-arena demo trial GIFs — provenance and results
+Simulated by jspsych/demos/simulate-demo-trials.mjs (production stepDiscFrame physics)
+Arena radius 0.4 height units; both balls diameter 0.06 (equal size, k = 1); speed 0.01/frame.
+Spawn at 135 deg for every type (endpoints comparable). Collision threshold |alpha| <= 8.6 deg.
+Occlusion onset at frame 60 (trail turns dotted — hidden from the participant). Rim flips red->green shortly after the true exit, mimicking the go-cue.
+Endpoints are the STRUCK CENTER BALL's rim exits (Michotte launching: the launcher knocks it to the rim; participants predict ITS exit). PA endpoint: exit of the egress-0 (un-manipulated) run. PV endpoint: exit of the displayed run (egress rotates the struck ball's launch direction). They coincide unless egress != 0. Miss trials have no struck-ball exit and are excluded by collision_only; glancing hits that leave the struck ball too slow to exit within CONFIG.DISC.max_exit_frames are resampled at generation.
+
+collision_near_headon.gif: alpha=3 deg, egress=0 deg, collision frame=35, PA exit=-64.9 deg, PV exit=-64.9 deg
+collision_glancing_up.gif: alpha=6 deg, egress=0 deg, collision frame=36, PA exit=-86.9 deg, PV exit=-86.9 deg
+collision_glancing_dn.gif: alpha=-6 deg, egress=0 deg, collision frame=36, PA exit=-3.1 deg, PV exit=-3.1 deg
+false_egress_plus25.gif: alpha=5 deg, egress=25 deg, collision frame=35, PA exit=-75.7 deg, PV exit=-50.7 deg
+false_egress_minus25.gif: alpha=5 deg, egress=-25 deg, collision frame=35, PA exit=-75.7 deg, PV exit=-100.7 deg
+miss_excluded.gif: alpha=12 deg, egress=0 deg, collision frame=none, PA exit=none (no exit), PV exit=none (no exit)
