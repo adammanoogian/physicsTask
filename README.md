@@ -24,9 +24,11 @@ physicsTask/
 │   ├── visualize.py           # CLI: PyGame playback of results
 │   └── generate_gifs.py       # CLI: generate GIFs (--failures for failed trials)
 ├── config/                    # Versioned experiment configurations (v2-v5)
-└── examples/
-    ├── example_batch_data.npy # Pre-computed 5-trial dataset (ready to visualize)
-    └── example_gifs/          # Pre-rendered GIFs of example trials
+├── examples/
+│   ├── example_batch_data.npy # Pre-computed 5-trial dataset (ready to visualize)
+│   └── example_gifs/          # Pre-rendered GIFs (rectangular arena)
+└── jspsych/                   # In-browser jsPsych experiment (circular disc arena)
+    └── demos/gifs/            # Pre-rendered GIFs (disc arena trial types)
 ```
 
 ## Quick Start
@@ -54,6 +56,26 @@ python -m physicsTask.scripts.generate_gifs data/batch_data.npy --output gifs/
 All CLI scripts support `--help` for full usage details.
 
 ## Examples
+
+### Circular disc arena (current setup — jsPsych)
+
+The current in-browser experiment uses a radial disc arena: a moving ball strikes a center ball, launching it toward the rim; participants predict the struck ball's rim exit. The dashed green path is the physics-aligned (egress = 0) reference; the orange marker is the displayed (possibly manipulated) exit. Trails turn dotted at occlusion onset — the epoch hidden from the participant — and the rim flips red→green as the go-cue.
+
+**Near-head-on collision** — baseline, no manipulation (α = 3°, egress = 0°): displayed and physics-aligned exits coincide.
+
+![Near-head-on disc collision](jspsych/demos/gifs/collision_near_headon.gif)
+
+**False egress (+25°)** — the struck ball's launch direction is rotated 25° from the physics-aligned path, separating the displayed exit (−50.7°) from the physics-aligned exit (−75.7°):
+
+![False egress disc trial](jspsych/demos/gifs/false_egress_plus25.gif)
+
+**Miss (excluded)** — the moving ball passes without striking (α = 12°); no rim exit, so the trial is excluded under `collision_only`:
+
+![Miss disc trial](jspsych/demos/gifs/miss_excluded.gif)
+
+More trial types (glancing collisions, negative egress) in `jspsych/demos/gifs/`, with provenance and result numbers in `gifs/captions.txt`. Regenerate with `node jspsych/demos/simulate-demo-trials.mjs` followed by `python jspsych/demos/render_demo_gifs.py`.
+
+### Rectangular arena (publication baseline — Python/PsychoPy pipeline)
 
 Each trial shows side-by-side the full trajectory (left) and the occluded participant view (right). Conditions are labeled as O=overlap, E=egress angle, T=temporal delay, M=mass ratio, S=size ratio.
 
